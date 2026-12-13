@@ -2295,6 +2295,57 @@ first-round decisions took 22 thread-hours, so one round costs about
 125 thread-hours, and the one-hole universes below it all died by
 losing their holed boards.
 
+### Closed families do not shrink: 136,697 boards for six kinds (worker-1)
+
+Branch `experiment/w1-funnel`, integrated 2026-12-13. The question:
+how small can a closed family containing the empty board be? It was
+asked of the six-kind game without O, where a family of 221,514
+boards exists (above), because the Bend check costs about 4 ms per
+strategy edge and a strategy has 500 or more edges per board.
+
+The smallest family found has **136,697 boards**, 62% of the full
+one. It came from `PRUNE_SHRINK=0.3`: of the 215,278 boards reachable
+from the empty board, the 30% used least often as end boards were
+taken out and the rest pruned to a fixed point. Confirmed by the
+director with a plain prune of that list: `ROUND 1 live=136697
+removed=0`, `PRUNE_FIXED_POINT live=136697 root=in rounds=1`. A second
+step was still losing 7% a round when the worker stopped it.
+
+Everything else emptied or was cut undecided (worker's runs; the
+bumpiness 6 row and the seven-kind row rerun by the director):
+
+| Sub-list of the 221,514 boards | Live per round |
+|---|---|
+| bumpiness up to 6 (17,526) | 1,193, 26, 0 |
+| bumpiness up to 8 | 33,996, ..., 0 |
+| adjacent height steps up to 1 (6,625) | 227, 0 |
+| at most 8 cells | 173, 0 |
+| the empty board and 14 to 22 cells | 87,165, ..., 298, 0 |
+| the 16,384 most used end boards | 4,128, 0 |
+| adjacent steps up to 2 (115,864) | 93,698, 82,366, 75,155, 69,672, 65,349, 61,339, cut, undecided |
+| bumpiness up to 10 | 111,737, cut, undecided |
+
+Growing from the empty board fares no better: the worker's `funnel`
+mode reached 212,356 boards and was still growing; the empty board
+alone ends a bag on 160 different boards under the most frugal
+strategy found; the director's `close -m count` run was cut at
+19,057 boards after 691 decided, about 27 new end boards per decided
+board.
+
+Seven kinds on a sub-universe built the same way (`gensky 6 2 7`:
+even hole-free boards with heights up to 6, steps up to 2, bumpiness
+up to 7; 69,211 boards): 11,187, 26, 0, exact for that list only.
+
+What it means. In this game the adversary's choice of order spreads
+one board's end boards over a hundred or more boards, and no simple
+rule picks a closed core. A closed family for seven kinds, if one
+exists among hole-free boards, should be expected to hold at least
+as many boards. At 4 ms an edge a family of 100,000 boards is
+hundreds of CPU-hours of checking, so a seven-kind witness found by
+search will need a cheaper certificate or a much longer, resumable
+check before it becomes a Bend proof. This is the main risk on the
+current route.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

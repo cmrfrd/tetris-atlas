@@ -984,6 +984,21 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   2026-12-13); the compact layout also reads 1 and 2. In the compact
   layout the per-thread memo is capped at 64 MiB (`PRUNE_MEMO_MB`
   overrides): it is almost never hit on hole-free universes.
+  Experimental, for shrinking a closed family: `PRUNE_SHRINK=F`
+  (compact layout, `-y 0 -e 1`) goes on after a fixed point with the
+  empty board in: it keeps the boards reachable from the empty board
+  under the stored strategies, takes out the fraction F used least
+  often as end boards, and runs to the next fixed point, writing
+  `DIR/shrink_best.txt` at each one that keeps the empty board
+  (`SHRINK_OK`) and undoing a step that loses it (`SHRINK_UNDO`).
+  `symbolic funnel -H H -k MASK -o DIR UNIVERSE.txt` grows a family
+  from the empty board inside a closed list, preferring end boards
+  already chosen. Both leave every decision exact and only choose
+  among winning strategies; confirm any family they write with a
+  plain `prune` (one round, nothing removed). `scripts/gensky.c`
+  (`gensky B D BUMPMAX [OUT]`) lists the even hole-free boards with
+  heights up to B, adjacent height steps up to D and bumpiness up to
+  BUMPMAX.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

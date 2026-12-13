@@ -21,6 +21,8 @@
  *                  [-n N -r SEED]               (explicit greatest fixed point over a board list, see "prune")
  *   symbolic close -H ROWS -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
  *                  [-M GIB] [-v] -o DIR          (exact root-directed closure inside a predicate universe, see "close")
+ *   symbolic funnel -H ROWS -k MASK -o DIR [-t THREADS] [-s SECONDS] [-M GIB] [-i ITERS] [-n CHUNK] [-v] UNIVERSE.txt
+ *                  (a small closed family grown from the empty board inside a closed list, see "funnel")
  *
  *   Partitioned mode (-T 1, row order top only). Every set is kept as its parts by the top-row
  *   pattern (see "partitioned sets" below) in a SYMPARTS2 file; a worker computes one subset
@@ -4466,6 +4468,7 @@ typedef struct PT {
     uint64_t kfw, kfl, lvl[8], lwin[8], lgen[8], lrec[8], lzero[8], ltp, plays, shits, mhits; /* -v counters only */
     const uint32_t *todo;
     uint64_t ntodo;
+    const uint64_t *tgt; /* funnel: the target bit set of this table (NULL: PALIVEW) */
     _Atomic uint64_t *ctr;
     int bad;
     uint8_t kord[128][7];  /* kinds in the order they are generated at (., S): most refutations first */
@@ -4572,7 +4575,7 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
                     if (PSKY) { /* the index and one bit: no probe */
                         int64_t x = psky_index(&nbs[n]);
                         t->ltp++;
-                        if (x >= 0 && pbit(PALIVEW, (uint64_t)x)) {
+                        if (x >= 0 && pbit(t->tgt ? t->tgt : PALIVEW, (uint64_t)x)) {
                             t->singles++;
                             return 1;
                         }
@@ -4748,6 +4751,11 @@ static void pend_add(PT *t, uint32_t i) {
     t->ekey[h] = i, t->egen[h] = t->egn, t->elist[t->en++] = i;
 }
 
+/* funnel only (compact layout): a preference rank per index, lower first; at the last piece of a
+ * walk the live end board of least rank is taken (NULL: the first live one). It changes which
+ * end board the walk records, never a decision. */
+static uint32_t *FRANK;
+
 /* follows the found strategy from a won (b, S), collecting end boards; 0 on a stop */
 static int pwalk(PT *t, const Board *b, uint32_t S) {
     if (!S) {
@@ -4758,12 +4766,20 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
     }
     if (!(S & (S - 1))) {
         int p = __builtin_ctz(S);
+        Board best;
+        uint32_t br = UINT32_MAX;
+        int any = 0;
         for (int rot = 0; rot < NROT[p]; rot++)
             for (int col = 0; col < 10; col++) {
                 Board nb;
                 int lines;
-                if (play(b, p, rot, col, &nb, &lines) == OUT_PLAYED && xwithin(&nb) && plive(&nb)) return pwalk(t, &nb, 0);
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
+                int64_t x = plive_idx(&nb);
+                if (x < 0) continue;
+                if (!FRANK) return pwalk(t, &nb, 0);
+                if (!any || FRANK[x] < br) best = nb, br = FRANK[x], any = 1;
             }
+        if (any) return pwalk(t, &best, 0);
         t->bad = 1;
         return 1;
     }
@@ -5453,6 +5469,96 @@ static void pwrite_live(FILE *f) {
     }
 }
 
+static const uint32_t *FPOP;
+static int fpop_cmp(const void *x, const void *y);
+/* PRUNE_SHRINK=F (experimental, compact layout, -y 0, end lists on): after a fixed point with the
+ * empty board in, keep only the boards reachable from it through the saved end lists (they are
+ * closed under those strategies), rank them by in-degree (how many of them end on the board) and
+ * take the bottom fraction F (never the empty board) out of the live set; the rounds then go on
+ * to the next fixed point, the boards that lost an end board searching again, preferring end
+ * boards of high in-degree at the last piece. A fixed point with the empty board in is kept
+ * (DIR/shrink_best.txt, SHRINK_OK); one without it is undone (the live set and lists of the last
+ * kept fixed point come back) and F is halved (SHRINK_UNDO). Stops when F times the family is
+ * below one board. Every fixed point here is exact for its live set; the choice of what to take
+ * out is a heuristic. The snapshot lives in memory only: after a -s cut the resumed run keeps
+ * shrinking but cannot undo the step that was running; DIR/shrink_best.txt stays the last kept
+ * family. Measured on the 221,514-board six-kind family (mask 126, F = 0.3, 2026-12-13): the
+ * first fixed point keeps 215,278 reachable boards; taking out 64,583 gave a fixed point whose
+ * reachable part is 136,697 boards with the empty board in (16 rounds); the second step
+ * (41,009 out) was still losing about 7% a round when stopped. */
+static double SHR_F = 0.0;
+static uint64_t *SHR_LIVE;
+static uint32_t *SHR_ARR, *SHR_LEN, *SHR_ORD, SHR_N, SHR_BEST = UINT32_MAX;
+static uint64_t *SHR_OFF, SHR_ARRN;
+static int SHR_FAILS;
+static int pshrink_next(const char *dir, int64_t root) {
+    if (SHR_F <= 0.0 || !PSKY || !PDLEN || root < 0) return 0;
+    uint64_t na = ((uint64_t)PN + 63) / 64;
+    if (!palive((uint64_t)root)) {
+        if (!SHR_LIVE) return 0;
+        memcpy(PALIVEW, SHR_LIVE, na * 8);
+        free(PDARR);
+        PDARR = malloc((SHR_ARRN ? SHR_ARRN : 1) * 4), PDN = SHR_ARRN;
+        memcpy(PDARR, SHR_ARR, SHR_ARRN * 4);
+        for (uint32_t i = 0; i < PN; i++) PDLEN[i] = SHR_LEN[i], PDOFF[i] = SHR_OFF[i], PDTH[i] = 255;
+        SHR_F /= 2, SHR_FAILS++;
+        printf("SHRINK_UNDO back_to=%u next_fraction=%.4f\n", SHR_N, SHR_F);
+        if (SHR_F * SHR_N < 1.0) return 0;
+    } else {
+        /* the reachable part of the fixed point and its in-degrees */
+        uint32_t *deg = calloc(PN, 4), *qq = malloc((size_t)PN * 4);
+        uint64_t *rw = calloc(na, 8);
+        uint32_t qh = 0, qt = 0;
+        rw[root >> 6] |= 1ull << (root & 63), qq[qt++] = (uint32_t)root;
+        while (qh < qt) {
+            uint32_t i = qq[qh++];
+            if (PDLEN[i] == PD_UNKNOWN) {
+                fprintf(stderr, "prune: shrink: a live board has no end list\n");
+                exit(4);
+            }
+            for (uint32_t j = 0; j < PDLEN[i]; j++) {
+                uint32_t y = PDARR[PDOFF[i] + j];
+                deg[y]++;
+                if (!pbit(rw, y)) rw[y >> 6] |= 1ull << (y & 63), qq[qt++] = y;
+            }
+        }
+        memcpy(PALIVEW, rw, na * 8);
+        SHR_N = qt;
+        char fp[4200];
+        snprintf(fp, sizeof fp, "%s/shrink_best.txt", dir);
+        FILE *f = fopen(fp, "w");
+        if (!f) return 0;
+        pwrite_live(f);
+        if (fclose(f) != 0) return 0;
+        if (qt < SHR_BEST) SHR_BEST = qt;
+        printf("SHRINK_OK family=%u (reachable from the empty board under the kept strategies, closed) file=%s secs=%.1f\n", qt,
+               fp, now_s() - T0);
+        /* snapshot */
+        if (!SHR_LIVE) SHR_LIVE = malloc(na * 8), SHR_LEN = malloc((size_t)PN * 4), SHR_OFF = malloc((size_t)PN * 8);
+        memcpy(SHR_LIVE, PALIVEW, na * 8);
+        free(SHR_ARR);
+        SHR_ARR = malloc((PDN ? PDN : 1) * 4), SHR_ARRN = PDN;
+        memcpy(SHR_ARR, PDARR, PDN * 4);
+        for (uint32_t i = 0; i < PN; i++) SHR_LEN[i] = PDLEN[i], SHR_OFF[i] = PDOFF[i];
+        /* rank by in-degree, ascending (the empty board last) */
+        deg[root] = UINT32_MAX;
+        free(SHR_ORD);
+        SHR_ORD = qq;
+        FPOP = deg;
+        if (!FRANK) FRANK = malloc((size_t)PN * 4);
+        for (uint32_t j = 0; j < qt; j++) FRANK[qq[j]] = qq[j];
+        qsort(qq, qt, 4, fpop_cmp); /* descending in-degree */
+        for (uint32_t j = 0; j < qt; j++) FRANK[qq[j]] = j;
+        free(deg), free(rw);
+        SHR_FAILS = 0;
+    }
+    uint32_t k = (uint32_t)(SHR_F * SHR_N);
+    if (k < 1) return 0;
+    for (uint32_t j = 0; j < k && j + 1 < SHR_N; j++) palive_set(SHR_ORD[SHR_N - 1 - j], 0);
+    printf("SHRINK_TRY remove=%u of %u fraction=%.4f\n", k, SHR_N, SHR_F);
+    return 1;
+}
+
 static int prune_mode(const char *dir, const char *uspec, int ymirror, long sample, uint32_t seed) {
     double tl = now_s();
     if (!pload_universe(uspec)) return 2;
@@ -5614,6 +5720,14 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     printf("PRUNE_ENDS %s\n", PENDS > 0 ? "on (-e 1)" : PENDS < 0 ? "on while they fit in a fifth of -M (-e auto)"
                                                                : "off (every live board is decided again each round)");
     PDARR = NULL, PDN = 0;
+    {
+        const char *sh = getenv("PRUNE_SHRINK");
+        SHR_F = sh ? atof(sh) : 0.0;
+        if (SHR_F > 0.0 && (!PSKY || PMIRROR || !PKEEP)) {
+            fprintf(stderr, "PRUNE_SHRINK needs the compact layout, -y 0 and end lists\n");
+            return 2;
+        }
+    }
     int round = 1, rs = pload(dir, &round);
     if (rs < 0) return 2;
     int resumed = rs == 1;
@@ -5638,7 +5752,11 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             if (s == 2) kept++;
             if (s == 1 && (!PMIRROR || pmir((uint32_t)i) >= i)) nt++;
         }
-        if (live0 == 0) break;
+        if (live0 == 0) {
+            Board e0 = {{0}};
+            if (pshrink_next(dir, plookup(&e0))) continue;
+            break;
+        }
         if (PLAST > 0 && round > PLAST) {
             printf("PRUNE_STOP after_round=%d live=%u H=%d K=%u (L_%d is not a fixed point; rerun with a larger -l to "
                    "continue)\n", round - 1, live0, H, KINDS, round - 1);
@@ -5704,7 +5822,11 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             pwrite_live(rf);
             if (fclose(rf) != 0) return 2;
         }
-        if (removed == 0) break;
+        if (removed == 0) {
+            Board e0 = {{0}};
+            if (pshrink_next(dir, plookup(&e0))) continue;
+            break;
+        }
     }
     uint32_t live = (uint32_t)pcount_alive();
     char fp[4200];
@@ -5717,6 +5839,516 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     int64_t ei = plookup(&e);
     printf("PRUNE_FIXED_POINT live=%u root=%s H=%d K=%u rounds=%d secs=%.1f family=%s\n", live,
            ei >= 0 && palive((uint64_t)ei) ? "in" : "out", H, KINDS, done_rounds, now_s() - T0, fp);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ funnel: a small closed family inside a closed one
+ *
+ *   symbolic funnel -H H -k MASK -o DIR [-t THREADS] [-s SECONDS] [-M GIB] [-i ITERS] [-n CHUNK] [-v] UNIVERSE.txt
+ *
+ * UNIVERSE is a list of hole-free boards (compact layout) that should be closed (a prune fixed
+ * point) and holds the empty board. A ranking orders the universe: FUNNEL_POP=FILE (lines of a
+ * board, optionally followed by a count; listed boards first, in file order), the rest by fewer
+ * cells, then lower height. Each iteration grows a family F from the empty board, CHUNK queued
+ * boards at a time (default 64, first in first out); each queued board is decided and given a
+ * strategy by the tiered walk (`fwalk`, above): tier 0 is F, tier j the first k_j ranked boards
+ * with F for each k_j of FUNNEL_TIERS below the universe size (comma-separated, increasing;
+ * default 64,512,4096,32768), the last tier the whole universe of the iteration; FUNNEL_SKIPF=1
+ * searches no F-only tier (F is then only preferred at the last piece). The end boards of each
+ * strategy join F. When the queue is empty every board of F has won a bag against a target
+ * inside the final F, so F is closed. A board that loses every tier stops the run with
+ * FUNNEL_DEAD (the universe is not closed). The next iteration's universe is F (closed), ranked
+ * by popularity (the number of family boards whose strategy ends on it; the empty board first).
+ * Stops after ITERS iterations (default 8) or when the family size repeats. Writes
+ * DIR/family_<i>.txt and DIR/pop_<i>.txt (by popularity, with counts) per iteration and
+ * DIR/family.txt (the smallest); a -s cut writes DIR/funnel.state (the same command resumes the
+ * iteration from its last finished chunk) and DIR/pop_cut.txt, and prints FUNNEL_CUT, which
+ * proves nothing. The decisions are those of prune; tiers and ranking only choose strategies.
+ * Measured on the 221,514-board six-kind family (mask 126), 2026-12-13: the families grown from
+ * the empty board reach most of the universe (212,356 boards and still growing with a plain
+ * search; the root alone has 160 end boards under the tiered walk), so this mode did not find a
+ * small family; `PRUNE_SHRINK` (see prune) did better. Every family must still be
+ * confirmed by `prune` (one round, every board kept). */
+static int fpop_cmp(const void *x, const void *y) {
+    uint32_t a = *(const uint32_t *)x, b = *(const uint32_t *)y;
+    if (FPOP[a] != FPOP[b]) return FPOP[a] > FPOP[b] ? -1 : 1;
+    return FRANK[a] < FRANK[b] ? -1 : FRANK[a] > FRANK[b];
+}
+static void fwrite_list(const char *path, const uint32_t *ix, uint32_t n, const uint32_t *cnt) {
+    FILE *f = fopen(path, "w");
+    if (!f) {
+        fprintf(stderr, "funnel: cannot write %s\n", path);
+        exit(2);
+    }
+    for (uint32_t j = 0; j < n; j++) {
+        Board b;
+        pboard(ix[j], &b);
+        xprint_board(f, &b);
+        if (cnt) fprintf(f, " %u", cnt[ix[j]]);
+        fputc('\n', f);
+    }
+    if (fclose(f) != 0) exit(2);
+}
+/* The funnel walk. Tier j has the target bit set FTGT[j] (0: F; 1 .. FNT - 2: F and a prefix of
+ * the ranking; FNT - 1: F and the universe; nested) and per thread its own search table. The
+ * level of a position is the least j whose exact search wins it. The walk decides a root and
+ * builds its strategy at once: at every position (b, S) with two or more kinds left, for every
+ * kind it takes the placement whose child has the least level (ties: fewer cells, lower height,
+ * as prune), so every part of the bag that can end in F does; at the last kind the end board of
+ * least (level, rank). A root wins iff every kind of every reached position has a child of some
+ * level, which is the exact search against the largest target; the levels only choose. */
+typedef struct { Board b; uint32_t gen; uint32_t S; } FVis;
+typedef struct {
+    PT *tt[34];
+    FVis *vis;
+    uint64_t vcap, vn;
+    uint32_t vgen;
+    int bad;
+    const uint32_t *todo;
+    uint64_t ntodo;
+    _Atomic uint64_t *ctr;
+} FT;
+static int FNT, FJ0; /* tiers; the first tier searched (1 with FUNNEL_SKIPF=1: F is only preferred at the last piece) */
+static uint64_t *FTGT[34];
+static uint8_t *FLEVEL; /* per index: the least tier whose target holds the board, 255 outside U */
+static FT *FTS;
+static int fvisit(FT *f, const Board *b, uint32_t S) { /* 1 if (b, S) was already walked for this root */
+    if ((f->vn + 1) * 10 > f->vcap * 7) {
+        uint64_t nc = f->vcap * 2;
+        FVis *n = calloc(nc, sizeof(FVis));
+        if (!n) {
+            fprintf(stderr, "funnel: out of memory (walk)\n");
+            exit(4);
+        }
+        for (uint64_t i = 0; i < f->vcap; i++)
+            if (f->vis[i].gen == f->vgen) {
+                uint64_t h = xhash(&f->vis[i].b, f->vis[i].S) & (nc - 1);
+                while (n[h].gen == f->vgen) h = (h + 1) & (nc - 1);
+                n[h] = f->vis[i];
+            }
+        free(f->vis);
+        f->vis = n, f->vcap = nc;
+    }
+    uint64_t h = xhash(b, S) & (f->vcap - 1);
+    while (f->vis[h].gen == f->vgen) {
+        if (f->vis[h].S == S && !memcmp(&f->vis[h].b, b, sizeof *b)) return 1;
+        h = (h + 1) & (f->vcap - 1);
+    }
+    f->vis[h].b = *b, f->vis[h].S = S, f->vis[h].gen = f->vgen, f->vn++;
+    return 0;
+}
+static int fwalk(FT *f, const Board *b, uint32_t S) {
+    PT *t0 = f->tt[0];
+    if (!S) {
+        int64_t x = psky_index(b);
+        if (x < 0 || FLEVEL[x] == 255) f->bad = 1;
+        else pend_add(t0, (uint32_t)x);
+        return 1;
+    }
+    if (fvisit(f, b, S)) return 1;
+    if (!(S & (S - 1))) {
+        int p = __builtin_ctz(S);
+        Board best;
+        uint64_t bk = UINT64_MAX;
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++) {
+                Board nb;
+                int lines;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
+                int64_t x = psky_index(&nb);
+                if (x < 0 || FLEVEL[x] == 255) continue;
+                uint64_t k = (uint64_t)FLEVEL[x] << 32 | FRANK[x];
+                if (k < bk) bk = k, best = nb;
+            }
+        if (bk == UINT64_MAX) {
+            f->bad = 1;
+            return 1;
+        }
+        return fwalk(f, &best, 0);
+    }
+    PSt st;
+    pst_init(b, &st, 1);
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        uint32_t S2 = S & ~(1u << p);
+        Board cand[40];
+        int n = 0, ord[40], sc[40];
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++)
+                if (pchild(b, &st, p, rot, col, S2, &cand[n])) {
+                    sc[n] = pscore(&cand[n]), ord[n] = n;
+                    for (int k = n; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
+                        int x = ord[k];
+                        ord[k] = ord[k - 1], ord[k - 1] = x;
+                    }
+                    n++;
+                }
+        int bj = FNT, bc = -1;
+        for (int i = 0; i < n && bj > FJ0; i++)
+            for (int j = FJ0; j < bj; j++) {
+                int r = pdecide(f->tt[j], &cand[ord[i]], S2);
+                if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
+                if (r) {
+                    bj = j, bc = ord[i];
+                    break;
+                }
+            }
+        if (bc < 0) {
+            f->bad = 1; /* this kind has no winning placement: the root loses */
+            return 1;
+        }
+        if (!fwalk(f, &cand[bc], S2)) return 0;
+        if (f->bad) return 1;
+    }
+    return 1;
+}
+static void *fworker(void *arg) {
+    FT *f = arg;
+    PT *t0 = f->tt[0];
+    for (;;) {
+        uint64_t j = atomic_fetch_add(f->ctr, 1);
+        if (j >= f->ntodo || atomic_load(&PSTOPF)) break;
+        if (now_s() - T0 > WALL) atomic_store(&PSTOPF, 1);
+        if (atomic_load(&PSTOPF)) break;
+        uint32_t i = f->todo[j];
+        Board b;
+        pboard(i, &b);
+        f->bad = 0, f->vgen++, f->vn = 0, t0->egn++, t0->en = 0;
+        int ok = fwalk(f, &b, KINDS);
+        if (!ok) break;
+        if (f->bad) {
+            pstat_set(i, 3);
+            continue;
+        }
+        if (t0->an + t0->en > t0->acap) {
+            while (t0->an + t0->en > t0->acap) t0->acap = t0->acap ? t0->acap * 2 : 1u << 20;
+            t0->ar = realloc(t0->ar, t0->acap * 4);
+            if (!t0->ar) {
+                fprintf(stderr, "funnel: out of memory (end lists)\n");
+                exit(4);
+            }
+        }
+        memcpy(t0->ar + t0->an, t0->elist, (size_t)t0->en * 4);
+        PDTH[j] = (uint8_t)t0->id, PDOFF[j] = t0->an, PDLEN[j] = t0->en;
+        t0->an += t0->en;
+        pstat_set(i, 2);
+    }
+    return NULL;
+}
+static void ftiers_init(int ntier) {
+    FNT = ntier;
+    FTS = calloc((size_t)PTHREADS, sizeof(FT));
+    uint64_t cm = 1u << 16, share = (uint64_t)(0.4 * (double)MEMCAP / PTHREADS / ntier);
+    if (share > (64ull << 20)) share = 64ull << 20;
+    while (cm * 2 * sizeof(PEnt) <= share) cm *= 2;
+    for (int i = 0; i < PTHREADS; i++) {
+        FT *f = &FTS[i];
+        f->vcap = 1u << 14, f->vis = calloc(f->vcap, sizeof(FVis));
+        for (int j = 0; j < ntier; j++) {
+            PT *t = calloc(1, sizeof(PT));
+            t->id = i, t->cap = 1u << 16, t->capmax = cm, t->gen = 1;
+            for (int S = 0; S < 128; S++)
+                for (int q = 0; q < 7; q++) t->kord[S][q] = (uint8_t)q;
+            t->m = aligned_alloc(64, t->cap * sizeof(PEnt));
+            if (t->m) memset(t->m, 0, t->cap * sizeof(PEnt));
+            t->ecap = 1u << 12;
+            t->ekey = malloc(t->ecap * 4), t->egen = calloc(t->ecap, 4), t->elist = malloc(t->ecap * 4);
+            if (!t->m || !t->ekey || !t->egen || !t->elist || !f->vis) {
+                fprintf(stderr, "funnel: out of memory\n");
+                exit(4);
+            }
+            f->tt[j] = t;
+        }
+    }
+}
+static void frun(const uint32_t *todo, uint64_t n) {
+    _Atomic uint64_t ctr = 0;
+    pthread_t th[64];
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    pthread_attr_setstacksize(&at, (size_t)16 << 20);
+    for (int i = 0; i < PTHREADS; i++) {
+        FT *f = &FTS[i];
+        for (int j = 0; j < FNT; j++) f->tt[j]->gen++, f->tt[j]->n = 0;
+        f->tt[0]->an = 0, f->todo = todo, f->ntodo = n, f->ctr = &ctr;
+        if (pthread_create(&th[i], &at, fworker, f) != 0) {
+            fprintf(stderr, "funnel: cannot start a thread\n");
+            exit(2);
+        }
+    }
+    for (int i = 0; i < PTHREADS; i++) pthread_join(th[i], NULL);
+}
+
+/* DIR/funnel.state: the running iteration (family, queue, counts, ranking); atomic rename */
+typedef struct {
+    uint64_t magic, uhash, it, nF, qh, qt, no, best, prevn, ends, won[34];
+    uint32_t H, K, nt, pad;
+} FState;
+static int fsave(const char *dir, FState *h, const uint64_t *Fw, const uint32_t *q, const uint32_t *pop, const uint32_t *order,
+                 uint64_t na) {
+    char fp[4200], tp[4300];
+    snprintf(fp, sizeof fp, "%s/funnel.state", dir), snprintf(tp, sizeof tp, "%s.tmp", fp);
+    FILE *f = fopen(tp, "wb");
+    if (!f) return 0;
+    int ok = fwrite(h, sizeof *h, 1, f) == 1 && fwrite(Fw, 8, na, f) == na && fwrite(q, 4, h->qt, f) == h->qt &&
+             fwrite(pop, 4, PN, f) == PN && fwrite(order, 4, h->no, f) == h->no;
+    ok &= fclose(f) == 0;
+    return ok && rename(tp, fp) == 0;
+}
+static int fload(const char *dir, FState *h, uint64_t *Fw, uint32_t *q, uint32_t *pop, uint32_t *order, uint64_t na, uint64_t uh) {
+    char fp[4200];
+    snprintf(fp, sizeof fp, "%s/funnel.state", dir);
+    FILE *f = fopen(fp, "rb");
+    if (!f) return 0;
+    FState x;
+    int ok = fread(&x, sizeof x, 1, f) == 1 && x.magic == 0x464e4c31ull && x.uhash == uh && x.H == (uint32_t)H &&
+             x.K == KINDS && x.no <= PNL && x.qt <= PNL;
+    ok = ok && fread(Fw, 8, na, f) == na && fread(q, 4, x.qt, f) == x.qt && fread(pop, 4, PN, f) == PN &&
+         fread(order, 4, x.no, f) == x.no;
+    fclose(f);
+    if (!ok) return fprintf(stderr, "funnel: %s does not match this universe and options\n", fp), -1;
+    *h = x;
+    return 1;
+}
+static int funnel_mode(const char *dir, const char *uspec, int iters, long chunk) {
+    double tl = now_s();
+    if (!pload_universe(uspec)) return 2;
+    if (!PSKY || PN > (1u << 28)) return fprintf(stderr, "funnel: needs a hole-free list (compact layout, small heights)\n"), 2;
+    uint64_t na = ((uint64_t)PN + 63) / 64;
+    Board e = {{0}};
+    int64_t root = plookup(&e);
+    if (root < 0) return fprintf(stderr, "funnel: the empty board is not in the universe\n"), 2;
+    long tiers[32];
+    int nt = 0;
+    {
+        const char *ts = getenv("FUNNEL_TIERS");
+        if (!ts) ts = "64,512,4096,32768";
+        for (const char *c = ts; *c && nt < 32;) {
+            long k = strtol(c, (char **)&c, 10);
+            if (k > 0) tiers[nt++] = k;
+            while (*c == ',' || *c == ' ') c++;
+            if (*c && (*c < '0' || *c > '9')) break;
+        }
+    }
+    if (chunk <= 0) chunk = 64;
+    PALIVEW = malloc(na * 8), PSTATW = calloc(((uint64_t)PN + 31) / 32, 8);
+    uint64_t *Fw = calloc(na, 8), *Nw = calloc(na, 8);
+    uint32_t *pop = calloc(PN, 4), *q = malloc((size_t)PNL * 4), *pend = malloc((size_t)PNL * 4), *lose = malloc((size_t)PNL * 4);
+    uint32_t *order = malloc((size_t)PNL * 4), *tmp = malloc((size_t)PNL * 4);
+    FRANK = malloc((size_t)PN * 4);
+    PDOFF = calloc((size_t)PNL + 1, 8), PDLEN = malloc(((size_t)PNL + 1) * 4), PDTH = malloc((size_t)PNL + 1);
+    if (!PALIVEW || !PSTATW || !Fw || !Nw || !pop || !q || !pend || !lose || !order || !tmp || !FRANK || !PDOFF || !PDLEN || !PDTH)
+        return fprintf(stderr, "funnel: out of memory\n"), 4;
+    /* the first ranking: FUNNEL_POP boards in file order, then fewer cells, lower height */
+    uint32_t no = 0, nfile = 0;
+    for (uint64_t i = 0; i < PN; i++) FRANK[i] = UINT32_MAX;
+    {
+        const char *pf = getenv("FUNNEL_POP");
+        if (pf) {
+            FILE *f = fopen(pf, "r");
+            if (!f) return fprintf(stderr, "cannot read %s\n", pf), 2;
+            char line[512];
+            while (fgets(line, sizeof line, f)) {
+                Board b;
+                if (!xparse_board(line, &b)) continue;
+                int64_t j = plookup(&b);
+                if (j < 0 || FRANK[j] != UINT32_MAX) continue;
+                FRANK[j] = no, order[no++] = (uint32_t)j;
+            }
+            fclose(f);
+            nfile = no;
+        }
+        uint32_t m = 0;
+        for (uint64_t i = 0; i < PN; i++)
+            if (plisted(i) && FRANK[i] == UINT32_MAX) {
+                Board b;
+                pboard(i, &b);
+                FRANK[i] = (1u << 30) + (uint32_t)pscore(&b), tmp[m++] = (uint32_t)i;
+            }
+        memset(pop, 0, (size_t)PN * 4), FPOP = pop;
+        qsort(tmp, m, 4, fpop_cmp);
+        memcpy(order + no, tmp, (size_t)m * 4), no += m;
+    }
+    printf("FUNNEL H=%d K=%u universe=%u (%s) threads=%d chunk=%ld ranked_from_file=%u tiers=", H, KINDS, PNL, uspec, PTHREADS,
+           chunk, nfile);
+    for (int i = 0; i < nt; i++) printf("%s%ld", i ? "," : "", tiers[i]);
+    printf(" load_secs=%.1f\n", now_s() - tl);
+    PMIRROR = 0, PKEEP = 1, PENDS = 1, PEBUDGET = INT64_MAX;
+    memcpy(PALIVEW, PLISTW, na * 8);
+    pbounds(); /* the cuts of the largest target hold for every smaller one */
+    int nmid = 0;
+    long mids[32];
+    for (int i = 0; i < nt; i++)
+        if ((uint64_t)tiers[i] < no) mids[nmid++] = tiers[i];
+    (void)nmid, (void)mids;
+    uint64_t *Uw = malloc(na * 8); /* this iteration's universe: the previous family (closed), at first the list */
+    for (int j = 1; j <= nt; j++) FTGT[j] = malloc(na * 8);
+    FLEVEL = malloc(PN);
+    if (!FLEVEL || !Uw) return fprintf(stderr, "funnel: out of memory\n"), 4;
+    ftiers_init(nt + 2);
+    {
+        const char *sk = getenv("FUNNEL_SKIPF");
+        FJ0 = sk && atoi(sk) ? 1 : 0;
+    }
+    char cmd[4300], fp[4200];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    uint32_t best = UINT32_MAX, prevn = UINT32_MAX;
+    uint64_t uh = puniverse_hash(), ncb = 0, capcb = 1u << 16;
+    uint32_t *cb = malloc(capcb * 4);
+    FState st;
+    int rs = fload(dir, &st, Fw, q, pop, order, na, uh), it0 = 0;
+    if (rs < 0) return 2;
+    if (rs) {
+        it0 = (int)st.it, best = (uint32_t)st.best, prevn = (uint32_t)st.prevn, no = (uint32_t)st.no;
+        printf("FUNNEL_RESUME iter=%d family=%llu decided=%llu queued=%llu\n", it0, (unsigned long long)st.nF,
+               (unsigned long long)st.qh, (unsigned long long)(st.qt - st.qh));
+    }
+    for (int it = it0; it < iters; it++) {
+        double ti = now_s();
+        for (uint32_t j = 0; j < no; j++) FRANK[order[j]] = 1 + j;
+        uint32_t nF = 1, qh = 0, qt = 0;
+        uint64_t won[34] = {0}, ends = 0;
+        if (rs) {
+            nF = (uint32_t)st.nF, qh = (uint32_t)st.qh, qt = (uint32_t)st.qt, ends = st.ends;
+            memcpy(won, st.won, sizeof won);
+            for (uint64_t k = 0; k < na; k++)
+                for (uint64_t m = Fw[k]; m; m &= m - 1) FRANK[k * 64 + (uint64_t)__builtin_ctzll(m)] = 0;
+            rs = 0;
+        } else {
+            memset(Fw, 0, na * 8), memset(pop, 0, (size_t)PN * 4);
+            Fw[root >> 6] |= 1ull << (root & 63), FRANK[root] = 0, q[qt++] = (uint32_t)root;
+        }
+        /* the universe of this iteration (the ranked boards), the tier targets and levels of its
+         * ranking, with F inside every target */
+        memset(Uw, 0, na * 8);
+        for (uint32_t j = 0; j < no; j++) Uw[order[j] >> 6] |= 1ull << (order[j] & 63);
+        nmid = 0;
+        for (int i = 0; i < nt; i++)
+            if ((uint64_t)tiers[i] < no) mids[nmid++] = tiers[i];
+        FNT = nmid + 2, FTGT[0] = Fw, FTGT[nmid + 1] = Uw;
+        for (int i = 0; i < PTHREADS; i++)
+            for (int j = 0; j < FNT; j++) FTS[i].tt[j]->tgt = FTGT[j];
+        if (FJ0 >= FNT) FJ0 = FNT - 1;
+        memset(FLEVEL, 255, PN);
+        for (uint32_t j = 0; j < no; j++) FLEVEL[order[j]] = (uint8_t)(nmid + 1);
+        for (int t = nmid; t >= 1; t--) {
+            memcpy(FTGT[t], Fw, na * 8);
+            for (long j = 0; j < mids[t - 1]; j++) FTGT[t][order[j] >> 6] |= 1ull << (order[j] & 63), FLEVEL[order[j]] = (uint8_t)t;
+        }
+        for (uint64_t k = 0; k < na; k++)
+            for (uint64_t m = Fw[k]; m; m &= m - 1) FLEVEL[k * 64 + (uint64_t)__builtin_ctzll(m)] = 0;
+        while (qh < qt) {
+            uint32_t qh0 = qh;
+            uint64_t wonc[34] = {0};
+            ncb = 0;
+            uint32_t np = 0, nn = 0;
+            while (qh < qt && np < (uint32_t)chunk) pend[np++] = q[qh++];
+            for (int pass = 0; pass < 1 && np; pass++) {
+                for (uint32_t j = 0; j < np; j++) PDLEN[j] = PD_UNKNOWN, PDTH[j] = 255, pstat_set(pend[j], 1);
+                frun(pend, np);
+                if (PSTOPF) {
+                    memset(&st, 0, sizeof st);
+                    st.magic = 0x464e4c31ull, st.uhash = uh, st.it = (uint64_t)it, st.nF = nF, st.qh = qh0, st.qt = qt,
+                    st.no = no, st.best = best, st.prevn = prevn, st.ends = ends, st.H = (uint32_t)H, st.K = KINDS;
+                    memcpy(st.won, won, sizeof won);
+                    /* the chunk restarts from its first board; its counts were not added */
+                    int saved = fsave(dir, &st, Fw, q, pop, order, na);
+                    uint32_t m = 0;
+                    for (uint64_t i = 0; i < PN; i++)
+                        if (pop[i] || pbit(Fw, i)) tmp[m++] = (uint32_t)i;
+                    FPOP = pop;
+                    qsort(tmp, m, 4, fpop_cmp);
+                    snprintf(fp, sizeof fp, "%s/pop_cut.txt", dir);
+                    fwrite_list(fp, tmp, m, pop);
+                    printf("FUNNEL_CUT iter=%d family=%u queued=%u won_per_tier=", it, nF, qt - qh + np);
+                    for (int i = 0; i < FNT; i++) printf("%s%llu", i ? "/" : "", (unsigned long long)won[i]);
+                    printf(" secs=%.1f pop=%s saved=%d (proves nothing; the same command resumes)\n", now_s() - T0, fp, saved);
+                    return 3;
+                }
+                uint32_t nl = 0;
+                for (uint32_t j = 0; j < np; j++) {
+                    uint32_t i = pend[j];
+                    if (pstat(i) != 2 || PDLEN[j] == PD_UNKNOWN) {
+                        lose[nl++] = i;
+                        continue;
+                    }
+                    const uint32_t *src = FTS[PDTH[j]].tt[0]->ar + PDOFF[j];
+                    int lv = 0;
+                    for (uint32_t x = 0; x < PDLEN[j]; x++)
+                        if (FLEVEL[src[x]] > lv) lv = FLEVEL[src[x]];
+                    wonc[lv]++;
+                    if (ncb + PDLEN[j] > capcb) {
+                        while (ncb + PDLEN[j] > capcb) capcb *= 2;
+                        cb = realloc(cb, capcb * 4);
+                        if (!cb) return fprintf(stderr, "funnel: out of memory\n"), 4;
+                    }
+                    for (uint32_t x = 0; x < PDLEN[j]; x++) {
+                        uint32_t y = src[x];
+                        cb[ncb++] = y;
+                        if (pbit(Fw, y) || pbit(Nw, y)) continue;
+                        Nw[y >> 6] |= 1ull << (y & 63), nn++;
+                    }
+                }
+                memcpy(pend, lose, (size_t)nl * 4), np = nl;
+            }
+            if (np) {
+                Board b;
+                pboard(pend[0], &b);
+                printf("FUNNEL_DEAD iter=%d losers=%u first=", it, np);
+                xprint_board(stdout, &b);
+                printf(" (the universe is not closed)\n");
+                return 3;
+            }
+            /* the chunk is complete: its counts join */
+            for (uint64_t x = 0; x < ncb; x++) pop[cb[x]]++;
+            for (int i = 0; i < 34; i++) won[i] += wonc[i];
+            ends += ncb;
+            for (uint64_t k = 0; k < na; k++)
+                for (uint64_t m = Nw[k]; m; m &= m - 1) {
+                    uint32_t y = (uint32_t)(k * 64 + (uint64_t)__builtin_ctzll(m));
+                    q[qt++] = y, FRANK[y] = 0, FLEVEL[y] = 0;
+                    for (int j = 1; j < FNT - 1; j++) FTGT[j][y >> 6] |= 1ull << (y & 63);
+                }
+            for (uint64_t k = 0; k < na; k++) Fw[k] |= Nw[k], Nw[k] = 0;
+            nF += nn;
+            if (VERBOSE >= 2 || (VERBOSE && (qh / (uint32_t)chunk) % 32 == 0)) {
+                printf("FUNNEL_STEP iter=%d family=%u decided=%u queued=%u won_per_tier=", it, nF, qh, qt - qh);
+                for (int i = 0; i < FNT; i++) printf("%s%llu", i ? "/" : "", (unsigned long long)won[i]);
+                printf(" secs=%.1f\n", now_s() - T0);
+            }
+        }
+        /* the family by popularity (the empty board first), then the rest of the old order */
+        for (uint32_t j = 0; j < no; j++) FRANK[order[j]] = 1 + j;
+        uint32_t n = 0, m = 0;
+        for (uint32_t j = 0; j < no; j++) {
+            if (pbit(Fw, order[j])) tmp[n++] = order[j];
+            else lose[m++] = order[j];
+        }
+        pop[root] = UINT32_MAX;
+        FPOP = pop;
+        qsort(tmp, n, 4, fpop_cmp);
+        pop[root] = 0;
+        snprintf(fp, sizeof fp, "%s/family_%d.txt", dir, it);
+        fwrite_list(fp, tmp, n, NULL);
+        printf("FUNNEL_ITER %d family=%u ends=%llu won_per_tier=", it, nF, (unsigned long long)ends);
+        for (int i = 0; i < FNT; i++) printf("%s%llu", i ? "/" : "", (unsigned long long)won[i]);
+        printf(" secs=%.1f file=%s\n", now_s() - ti, fp);
+        snprintf(fp, sizeof fp, "%s/pop_%d.txt", dir, it);
+        fwrite_list(fp, tmp, n, pop);
+        if (nF < best) {
+            best = nF;
+            snprintf(fp, sizeof fp, "%s/family.txt", dir);
+            fwrite_list(fp, tmp, n, NULL);
+        }
+        memcpy(order, tmp, (size_t)n * 4), no = n; /* the family is closed: the next universe */
+        (void)m;
+        if (nF == prevn) break;
+        prevn = nF;
+    }
+    snprintf(fp, sizeof fp, "%s/funnel.state", dir);
+    remove(fp);
+    printf("FUNNEL_BEST family=%u file=%s/family.txt secs=%.1f H=%d K=%u (confirm with prune)\n", best, dir, now_s() - T0, H, KINDS);
     return 0;
 }
 
@@ -7043,7 +7675,9 @@ static void usage(void) {
             "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u ...)\n"
             "       symbolic close -H ROWS -k MASK -u PRED [-b \"c0 .. c9\"] [-m count|worst|first] [-y 0|1] [-s SECONDS] "
             "[-M GIB] [-v] -o DIR\n"
-            "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n");
+            "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n"
+            "       symbolic funnel -H ROWS -k MASK -o DIR [-t THREADS] [-s SECONDS] [-M GIB] [-i ITERS] [-n CHUNK] [-v] "
+            "UNIVERSE.txt\n");
     exit(2);
 }
 
@@ -7135,6 +7769,10 @@ int main(int argc, char **argv) {
     if (strcmp(mode, "extract") == 0) {
         if (!out || optind != argc - 1 || !hset || !kset || H < 1 || H > 20) usage();
         return extract_mode(out, argv[optind], bopt, shrink);
+    }
+    if (strcmp(mode, "funnel") == 0) {
+        if (!hset || !kset || H < 1 || H > 20 || !out || optind != argc - 1) usage();
+        return funnel_mode(out, argv[optind], maxiter == 1 << 30 ? 8 : maxiter, nopt ? atol(nopt) : 64);
     }
     if (strcmp(mode, "prune") == 0) {
         long sample = nopt ? atol(nopt) : 0;
