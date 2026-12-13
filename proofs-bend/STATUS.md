@@ -1907,13 +1907,10 @@ cannot help (about 2% of child lookups hit); most of the remaining time
 is in positions with two kinds left; a much smaller memo is about 7%
 faster on a sample. Keeping losses across rounds was not built.
 
-Paused: the hole-free boards with heights up to 4 (8,717,049 boards,
-`p/sky4-H20`). Round 1 is complete and saved: 2,044,762 boards (23.5%)
-win one bag back into the universe. The run was stopped in round 2 on
-2026-12-12 to give its threads to the one-hole universe below; half of
-its boards have an odd cell count and cannot follow the empty board,
-and the findings below say a hole-free family is unlikely on the even
-half. The same command resumes it.
+The hole-free boards with heights up to 4 (8,717,049 boards,
+`p/sky4-H20`): 2,044,762 (23.5%) win one bag back into the universe.
+Later rounds are reported under "One hole up to height 4 is not
+enough" below.
 
 ### What the boards that survive share (worker-1 scout)
 
@@ -2086,6 +2083,39 @@ height changes and holes above the bottom row do not help. Boards with
 a hole land almost only on boards with a hole. Of the 343 boards that
 win two bags in the rerun universe above, 97.7% win a third when
 one-hole boards are added as landing boards.
+
+### One hole up to height 4 is not enough: empty after six rounds
+
+Director's run, 2026-12-12 and 13, `artifacts/director/symbolic/p/h4e1h-b8`:
+exact prune for seven kinds, real 20 rows inside the bag, of the
+2,278,629 even boards with heights up to 4, bumpiness up to 8 and at
+most one hole (`genu.py 4 1 8 0`). Live boards after each round, from
+the round files:
+
+| Round | Live | Hole-free | One hole | Empty board |
+| --- | --- | --- | --- | --- |
+| start | 2,278,629 | 163,605 | 2,115,024 | in |
+| 1 | 702,974 | 161,968 | 541,006 | in |
+| 2 | 206,257 | 145,469 | 60,788 | in |
+| 3 | 82,621 | 80,251 | 2,370 | in |
+| 4 | 22,642 | 22,318 | 324 | out |
+| 5 | 427 | 353 | 74 | out |
+| 6 | 0 | | | |
+
+`PRUNE_FIXED_POINT live=0 root=out rounds=6`. No family closes inside
+this universe. Two things are new. The empty board wins three bags in
+a row with every bag ending in this universe, one more than the two
+links proven in Bend (that is a search result, not a proof in the
+checker). And the two kinds of board behave differently: hole-free
+boards hold while boards with a hole remain to land on, and the boards
+with a hole fall by a factor of 4, 9 and 26 in the first three rounds.
+The family dies because the holed boards cannot sustain themselves.
+
+The hole-free universe up to height 4 (`p/sky4-H20`, 8,717,049 boards
+of both parities) was resumed: 2,044,762 after round 1 and 1,095,155
+after round 2 (556,429 even, 538,726 odd), a much slower fall than at
+height 3 (201,929, then 52,274). The empty board is still in after
+round 2. Round 3 is running.
 
 ### Two long plan-search slices ended without an answer
 
