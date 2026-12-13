@@ -2020,6 +2020,31 @@ The director's reruns on the build of the integrated file:
 The exact prune of the height-4 one-hole universe (`p/h4e1h-b8`) was
 resumed from its first slice on this build.
 
+### One hole within two rows is not enough, for seven kinds or six
+
+Director's runs, 2026-12-12, `artifacts/director/symbolic/p6`: the
+127,423 even boards with heights up to 2 and at most one hole
+(`genu.py 2 1 -1 0`), exact prune with the real 20 rows inside the bag,
+live boards after each round:
+
+| Kinds | Live per round | Result |
+| --- | --- | --- |
+| all seven (127) | 4,030, 18, 0 | empty |
+| without O (126) | 21,860, 4,101, 720, 64, 0 | empty |
+| without I (125) | 14,897, 649, 0 | empty |
+| without S (123) | 41,556, 16,132, 9,019, 4,437, 1,446, 446, 56, 12, 1, 0 | empty |
+| without T (111) | 27,997, 4,949, 976, 102, 0 | empty |
+| without L (95) | 27,607, 3,364, 481, 59, 0 | empty |
+
+The five kinds O, I, S, L, J close on the same universe with 10,851
+boards and the empty board inside (section above). For seven kinds the
+empty board does not win even one bag into this universe. Of the 4,030
+boards that win one bag, 3,910 are hole-free; the 18 that win two are
+all hole-free with 6 or 8 cells. One-hole boards serve as landing
+boards for hole-free ones but almost never survive themselves (120 of
+about 98,000), so the set collapses one round later than without the
+hole (hole-free heights up to 2: 1,427, then none).
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
