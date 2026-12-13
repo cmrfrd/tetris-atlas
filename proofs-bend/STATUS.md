@@ -2162,6 +2162,19 @@ they prove nothing about a fixed point):
 So every universe tried so far dies from its cap inward, whether the
 cap is on height, bumpiness or holes.
 
+### Closure from the root does not scale to all boards within three rows
+
+Director's trial, 2026-12-13: `symbolic close -H 20 -k 127 -u rows:3`
+from the empty board, one thread, cut at 3,000 seconds. It decided
+5,144 boards (1.7 a second): 2,043 won, 1,565 proven dead, and the
+family held 470,851 boards, 468,808 of them still undecided. Each
+winning board adds about 230 boards to decide, as in the worker's
+earlier short cuts. A cut proves nothing. A complete universe cannot be
+decided from the root at this rate, so the programme stays with listed
+universes: next the hole-free boards of each height with no other cap
+(height 4 running; heights 5 and 6 are 30 and 141 million even boards
+and need the memory work of `experiment/w1-big`).
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
