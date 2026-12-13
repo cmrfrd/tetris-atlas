@@ -2045,6 +2045,48 @@ boards for hole-free ones but almost never survive themselves (120 of
 about 98,000), so the set collapses one round later than without the
 hole (hole-free heights up to 2: 1,427, then none).
 
+### Which freedom makes boards last (worker-1 grid)
+
+Worker-1 (`experiment/w1-grid`, integrated 2026-12-12) pruned ten
+small even universes completely for seven kinds and added
+`PRUNE_ROOTS=FILE` (decide listed boards instead of a random sample).
+None kept a board; every one was empty within three rounds and the
+empty board lost round 1 in each.
+
+Rerun by the director on universes from `genu.py`:
+
+- Even hole-free boards with heights up to 3 and bumpiness up to 8
+  (80,577 boards, the worker's count): 18,550, 343, none, the worker's
+  counts. This was the longest-lived of the ten.
+- Even boards with heights up to 5, bumpiness up to 8 and at most one
+  hole, in the bottom row (2,762,657 boards, the worker's count): 138
+  of a 300-board sample (seed 71) win one bag, all 23 hole-free boards
+  and 115 of 277 one-hole boards. The worker's 400-board sample gave
+  52%. This is now the highest one-bag survival of a seven-kind
+  universe; a sample proves nothing about the fixed point.
+
+The worker's measurements, not rerun (live boards per round):
+
+| Even universe | Boards | Live per round |
+| --- | --- | --- |
+| heights ≤ 3, bumpiness ≤ 4 | 2,311 | 0 |
+| heights ≤ 3 or 4, at most 3 height changes | 3,875 / 10,085 | 0 |
+| heights ≤ 3, bumpiness ≤ 6 | 19,931 | 286, 0 |
+| heights ≤ 3, at most 4 height changes | 21,251 | 40, 0 |
+| heights ≤ 3 or 6, at most 8 cells | 22,421 / 29,986 | 2, 0 |
+| heights ≤ 3, at most 10 cells | 67,223 | 137, 0 |
+| heights ≤ 3, bumpiness ≤ 4, one bottom-row hole | 20,211 | 63, 0 |
+| heights ≤ 4, bumpiness ≤ 4, one bottom-row hole | 29,863 | 113, 0 |
+
+Its one-bag tests of chosen boards against a universe plus extra
+landing boards (samples, they prove nothing) rank the freedoms:
+roughness first, then a hole in the bottom row, then height, which
+helps only boards that already have a hole. A cell limit, a limit on
+height changes and holes above the bottom row do not help. Boards with
+a hole land almost only on boards with a hole. Of the 343 boards that
+win two bags in the rerun universe above, 97.7% win a third when
+one-hole boards are added as landing boards.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

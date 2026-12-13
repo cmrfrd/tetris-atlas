@@ -957,7 +957,10 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   wins or loses, and with `-v -v` the mask of first kinds that refute
   a losing board (`PRUNE_REFUTE` prints the counts). A bag never
   changes the parity of the cell count, so list boards of one parity
-  only (even, to follow the empty board).
+  only (even, to follow the empty board). With the environment
+  variable `PRUNE_ROOTS=FILE` a sample decides exactly the boards
+  listed in FILE (each must be in the universe) instead of a random
+  draw; `-n` must still be positive.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

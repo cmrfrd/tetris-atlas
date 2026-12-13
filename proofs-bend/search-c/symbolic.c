@@ -5102,6 +5102,24 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             uint32_t tmp = idx[i];
             idx[i] = idx[i + r], idx[i + r] = tmp;
         }
+        /* PRUNE_ROOTS=FILE: decide exactly the listed boards (each must be in the universe) instead
+         * of a random draw; -n must still be positive. */
+        const char *rf = getenv("PRUNE_ROOTS");
+        if (rf) {
+            FILE *f = fopen(rf, "r");
+            if (!f) return fprintf(stderr, "cannot read %s\n", rf), 2;
+            char line[512];
+            long m = 0;
+            while (fgets(line, sizeof line, f) && (uint64_t)m < PN) {
+                Board b;
+                if (!xparse_board(line, &b)) continue;
+                int64_t j = plookup(&b);
+                if (j < 0) return fprintf(stderr, "PRUNE_ROOTS board not in universe: %s", line), 2;
+                idx[m++] = (uint32_t)j;
+            }
+            fclose(f);
+            sample = m;
+        }
         memset(PSTAT, 1, PN);
         if (dir && VERBOSE >= 2) PREF = calloc(PN, 1);
         pbounds();
