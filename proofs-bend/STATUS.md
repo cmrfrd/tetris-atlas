@@ -2175,6 +2175,35 @@ universes: next the hole-free boards of each height with no other cap
 (height 4 running; heights 5 and 6 are 30 and 141 million even boards
 and need the memory work of `experiment/w1-big`).
 
+### Six kinds without O close on hole-free boards up to height 3
+
+Director's run, 2026-12-13, `artifacts/director/symbolic/p6/sky3e-k126`:
+exact prune of the 494,763 even hole-free boards with heights up to 3
+(`genu.py 3 0 -1 0`) for the six kinds I, S, Z, T, L, J (mask 126), real
+20 rows inside the bag. Live boards per round: 275,136, 239,386,
+229,031, 224,808, 222,944, 222,092, 221,774, 221,630, 221,568, 221,542,
+221,520, 221,514, 221,514.
+
+**`PRUNE_FIXED_POINT live=221514 root=in rounds=13`.** From each of
+these 221,514 boards the player wins a whole bag of the six kinds,
+against every order, ending on one of them, and the empty board is one
+of them. This is the first closed family containing the empty board
+for a game with S, Z and T together, and it is hole-free at every bag
+boundary. It is a search result for a six-kind game: the Bend model
+has seven kinds, so nothing here is a proof in the checker, and it
+says nothing directly about the standard game.
+
+The family is 45% of its universe: every board with at most 2 cells,
+95% of those with 4, falling to about 40% from 14 cells up; 196,534 of
+its boards reach height 3; all five cell-count residues hold 41,000 to
+46,000 boards. The same universe with O added (seven kinds, both
+parities) is empty after four rounds, and the scout's height-2 run for
+these six kinds died in five. So for six kinds the step from height 2
+to height 3 is the step from nothing to a large family. The seven-kind
+run on hole-free boards up to height 4 (2,044,762, then 1,095,155) is
+in round 3. The other six-kind games (without I, S, T, L) are running
+on this universe.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
