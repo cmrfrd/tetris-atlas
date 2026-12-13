@@ -5119,12 +5119,23 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             }
             fclose(f);
             sample = m;
+            /* PRUNE_ROOTS_OUT=1: the listed boards are roots only, not end boards (targets = U minus them) */
+            const char *ro = getenv("PRUNE_ROOTS_OUT");
+            if (ro && atoi(ro)) {
+                for (long i = 0; i < m; i++) PALIVE[idx[i]] = 0;
+                printf("PRUNE_ROOTS_OUT targets=%u\n", PN - (uint32_t)m);
+            }
         }
         memset(PSTAT, 1, PN);
         if (dir && VERBOSE >= 2) PREF = calloc(PN, 1);
         pbounds();
         plive_build();
-        PKEEP = 0;
+        /* with -o DIR keep each survivor's end boards (of the ONE strategy found) for ends.txt */
+        PKEEP = dir != NULL;
+        if (PKEEP) {
+            PDOFF = calloc(PN, 8), PDLEN = malloc((size_t)PN * 4), PDTH = malloc(PN);
+            for (uint32_t i = 0; i < PN; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
+        }
         double t0 = now_s();
         prun_todo(idx, (uint32_t)sample);
         double secs = now_s() - t0;
@@ -5153,6 +5164,18 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
                     none += PREF[j] == 0;
                     for (int p = 0; p < 7; p++) kc[p] += PREF[j] >> p & 1;
                 }
+            }
+            if (fclose(f) != 0) return 2;
+            /* DIR/ends.txt: per won board "R board n", then its n end boards "E board" (one strategy) */
+            snprintf(fp, sizeof fp, "%s/ends.txt", dir);
+            f = fopen(fp, "w");
+            if (!f) return 2;
+            for (long i = 0; i < sample; i++) {
+                uint32_t j = idx[i];
+                if (PSTAT[j] != 2 || PDLEN[j] == PD_UNKNOWN) continue;
+                const uint32_t *src = PTS[PDTH[j]].ar + PDOFF[j];
+                fputs("R ", f), xprint_board(f, &PB[j]), fprintf(f, " %u\n", PDLEN[j]);
+                for (uint32_t e = 0; e < PDLEN[j]; e++) fputs("E ", f), xprint_board(f, &PB[src[e]]), fputc('\n', f);
             }
             if (fclose(f) != 0) return 2;
             if (PREF) printf("PRUNE_REFUTE lost=%u O=%u I=%u S=%u Z=%u T=%u L=%u J=%u no_single_first_kind=%u file=%s\n", lost,

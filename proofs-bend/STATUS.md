@@ -2117,6 +2117,51 @@ after round 2 (556,429 even, 538,726 odd), a much slower fall than at
 height 3 (201,929, then 52,274). The empty board is still in after
 round 2. Round 3 is running.
 
+### Holes are repaired; the need moves toward rougher boards (worker-1)
+
+Worker-1 (`experiment/w1-debt`, integrated 2026-12-13) added two
+sample options to `prune` (`ends.txt`, the end boards of the one
+strategy found for each winning board, and `PRUNE_ROOTS_OUT=1`, listed
+boards are not landing boards) and studied the boards with a hole in
+the run above. The director rebuilt the tool and ran the end-board
+listing on 40 boards of round 5 (all win; 46,139 end boards), and
+tabulated the round files by bumpiness:
+
+| Round | Hole-free, bumpiness 0-1, 2-3, 4-5, 6-7, 8 | One hole, same classes |
+| --- | --- | --- |
+| start | 9, 570, 9,330, 63,916, 89,780 | 50, 5,950, 116,804, 833,642, 1,158,578 |
+| 1 | 9, 570, 9,329, 63,611, 88,449 | 48, 4,668, 69,066, 267,278, 199,946 |
+| 2 | 9, 570, 9,257, 60,087, 75,546 | 24, 1,508, 12,296, 29,176, 17,784 |
+| 3 | 9, 548, 7,907, 37,400, 34,387 | 0, 84, 366, 1,020, 900 |
+| 4 | 6, 420, 4,006, 10,950, 6,936 | 0, 2, 12, 88, 222 |
+| 5 | 0, 22, 69, 140, 122 | 0, 0, 0, 10, 64 |
+
+Smooth hole-free boards hold almost completely for three rounds and
+then fall with the rest.
+
+The worker's measurements, not rerun (samples of 100 to 324 boards;
+they prove nothing about a fixed point):
+
+- No quantity gets worse along every chain of holed boards. In the
+  late rounds 99% of the end boards of holed boards are hole-free: a
+  hole is paid off within one bag.
+- A holed board can often force a repair when rougher hole-free
+  landing boards are allowed: into hole-free boards up to height 6 and
+  bumpiness 10, 17 of 200 holed boards of round 1, 60 of 200 of round
+  2 and 171 of 200 of round 3 win a bag; into the universe's own
+  hole-free boards 1, 4 and 82.
+- The best holed boards have the hole in the bottom row under a single
+  cell; all 74 holed boards of round 5 are of that kind, at bumpiness
+  7 or 8, the cap.
+- Boards that die in round 2 are rescued by rougher landing boards
+  (bumpiness 10 with a bottom-row hole: 68%; with height 5 as well:
+  88%), and the rescuers then need rougher boards again. In universes
+  with bumpiness up to 10 or 12 the boards at the cap win one bag only
+  7 to 8% of the time. The need moves in bumpiness, not in holes.
+
+So every universe tried so far dies from its cap inward, whether the
+cap is on height, bumpiness or holes.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

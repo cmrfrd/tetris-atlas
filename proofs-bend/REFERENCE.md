@@ -960,7 +960,10 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   only (even, to follow the empty board). With the environment
   variable `PRUNE_ROOTS=FILE` a sample decides exactly the boards
   listed in FILE (each must be in the universe) instead of a random
-  draw; `-n` must still be positive.
+  draw; `-n` must still be positive. `PRUNE_ROOTS_OUT=1` removes the
+  listed boards from the landing boards. A sample with `-o DIR` also
+  writes `DIR/ends.txt`: an `R` line per winning board, then `E` lines
+  with the end boards of the one strategy the search found.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the
