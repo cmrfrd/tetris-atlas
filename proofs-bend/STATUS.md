@@ -2201,8 +2201,74 @@ parities) is empty after four rounds, and the scout's height-2 run for
 these six kinds died in five. So for six kinds the step from height 2
 to height 3 is the step from nothing to a large family. The seven-kind
 run on hole-free boards up to height 4 (2,044,762, then 1,095,155) is
-in round 3. The other six-kind games (without I, S, T, L) are running
-on this universe.
+in round 3.
+
+The other six-kind games on the same universe
+(`p6/sky3e-k{125,123,111,95}`, exact):
+
+| Game | Live boards per round | Result |
+|---|---|---|
+| without O (126) | 275,136 ... 221,514 | closed, 221,514 boards, empty board in, 13 rounds |
+| without S (123) | 315,188, 293,054, 288,679, 287,602, 287,349, 287,288, 287,275, 287,274, 287,274 | closed, 287,274 boards, empty board in, 9 rounds |
+| without I (125) | 120,877, 56,299, 24,329, 5,773, 241, 0 | empty after 6 rounds |
+| without T (111) | 242,838, 173,058, 144,779, ... 26, 18, 10, 2, 0 | empty after 28 rounds |
+| without L (95) | 210,123, 152,034, 128,862, 115,922, 107,306, 101,202, 96,387, ... | running |
+
+The game without Z is the mirror image of the one without S. So on
+hole-free boards up to height 3 the six-kind games split: dropping O,
+S or Z leaves a large closed family, dropping I or T leaves none.
+Without I the family collapses in six rounds; without T it shrinks by
+a tenth to a quarter each round for 28 rounds.
+
+### Hole-free universes without a list: 8 times less memory (worker-1)
+
+Branch `experiment/w1-big`, integrated 2026-12-13. `symbolic prune`
+now takes `-u sky:B[,even]`: every hole-free board with heights up to
+B and no full row, never listed. A board is its ten heights and its
+index a base-(B+1) number; the universe, the live set and the status
+take 4 bits per index and the live test is one bit, with no hash
+table. `-e 0` keeps no end lists and decides every live board again
+each round. The per-thread memo is capped at 64 MiB on these
+universes (549 hits in 21 million states: it was nearly useless).
+Three speed ideas (no memo at two kinds left, a faster leaf test, a
+lazy two-kinds decision) each gained under 3% and are not in the
+code.
+
+Checked by the director with the branch build against the binary
+before it: the built-in `check` ends `CHECK_OK`; heights up to 2 for
+the six kinds without O gives 14,182, 2,675, 522, 42, 0 with every
+round file byte-identical in the compact layout with `-e 0`, in the
+table layout, and across nine cuts and resumes; `-u sky:3,even`
+against the listed file gives the same 1,200-board sample file; the
+one-hole universe (table layout) gives the same sample and end
+files; `-u sky:4,even` lists 4,358,525 boards, the count of even
+boards in the listed height-4 file. The end-board file of a sample
+differs between layouts and thread counts (another strategy for the
+same decisions; every end board is in the universe).
+
+Worker's measurements, not rerun: a 2,000-board sample of the even
+height-3 universe takes 264 MB instead of 2.03 GB at the same CPU
+time; `-u sky:5,even` (25,350,275 boards) runs in about 300 MB and
+about 42 thread-hours a round; `-u sky:6,even` (111,004,537 boards)
+in about 400 MB and 150 to 450 thread-hours a round.
+
+### Hole-free boards up to height 4: three rounds, still shrinking
+
+Director's run, `artifacts/director/symbolic/p/sky4-H20`, seven
+kinds, real 20 rows, 8,717,049 boards of both parities. Live boards:
+2,044,762, 1,095,155, 688,452 (355,254 even, 333,198 odd; 448,671 of
+them reach height 4). The empty board is still in after round 3. The
+share kept per round rises (23%, 54%, 63%) but has not reached 100%.
+From round 4 the run continues on the even boards alone
+(`p/sky4e-r3`, universe = the 355,254 even boards left after round
+3, which has the same fixed point as the even half): only even
+boards can follow the empty board, and this halves each round.
+
+The run on heights up to 6 with one bottom-row hole (`p/h6b8r1`,
+3,586,745 boards) is stopped, not refuted: 319,502 of 1,793,533
+first-round decisions took 22 thread-hours, so one round costs about
+125 thread-hours, and the one-hole universes below it all died by
+losing their holed boards.
 
 ### Two long plan-search slices ended without an answer
 

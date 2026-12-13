@@ -963,7 +963,27 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   draw; `-n` must still be positive. `PRUNE_ROOTS_OUT=1` removes the
   listed boards from the landing boards. A sample with `-o DIR` also
   writes `DIR/ends.txt`: an `R` line per winning board, then `E` lines
-  with the end boards of the one strategy the search found.
+  with the end boards of the one strategy the search found (which
+  strategy is found depends on the thread count and the layout; the
+  decisions do not).
+  `-u sky:B[,even]` (B up to 8) is the universe of every hole-free
+  board with heights up to B and no full row, with `,even` only the
+  even cell counts; it is never listed. It uses the compact layout:
+  a board is its ten heights, its index a base-(B+1) number, and the
+  universe, the live set and the status take 4 bits per index, with
+  no hash table. A file whose boards are all hole-free with heights
+  up to 8 switches to the same layout (`PRUNE_SKY=0` keeps the old
+  table). Boards, round files, samples and the universe hash are the
+  same in both layouts. `-e 0` keeps no end lists, so every live
+  board is decided again each round (the same live sets, far less
+  memory); `-e 1` always keeps them; the default keeps them while
+  they fit in a fifth of `-M` and drops them at the end of the round
+  that passes it (`PRUNE_ENDS off`). State files: `PRUNE_STATE1`
+  (table, no lists), `PRUNE_STATE2` (table, lists), `PRUNE_STATE3`
+  (compact; refused by the table layout and by binaries before
+  2026-12-13); the compact layout also reads 1 and 2. In the compact
+  layout the per-thread memo is capped at 64 MiB (`PRUNE_MEMO_MB`
+  overrides): it is almost never hit on hole-free universes.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

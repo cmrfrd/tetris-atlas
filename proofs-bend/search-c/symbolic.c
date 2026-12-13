@@ -16,7 +16,8 @@
  *   symbolic export -o FILE [-n LIMIT] PARTS     (every board of a parts file, ten columns per line)
  *   symbolic extract -H ROWS -k MASK -o DIR [-b "c0 .. c9"] [-m count|worst] [-x 0|1|2] PARTS
  *                                                (a closed family and its table, see "export and extract")
- *   symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] -o DIR (UNIVERSE.txt | -u rows:B)
+ *   symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] [-e 0|1] -o DIR
+ *                  (UNIVERSE.txt | -u rows:B | -u sky:B[,even])
  *                  [-n N -r SEED]               (explicit greatest fixed point over a board list, see "prune")
  *   symbolic close -H ROWS -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
  *                  [-M GIB] [-v] -o DIR          (exact root-directed closure inside a predicate universe, see "close")
@@ -3768,14 +3769,19 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
 
 /* ------------------------------------------------------------------ prune: explicit greatest fixed point
  *
- *   symbolic prune -H H -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] -o DIR (UNIVERSE.txt | -u rows:B)
- *   symbolic prune -H H -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u rows:B)   (sample)
+ *   symbolic prune -H H -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] [-e 0|1] -o DIR
+ *                  (UNIVERSE.txt | -u rows:B | -u sky:B[,even])
+ *   symbolic prune -H H -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u ...)   (sample)
  *
  * Decides the largest F inside a finite list U of boards such that from every board of F the
  * player wins one whole bag of the kinds MASK against every order (the player sees the current
  * piece and the kinds left) with every board after a placement within H rows and the end board
  * in F. U is a file of lines of ten column words (the `export` / family.txt format; duplicates
- * are merged) or, with -u rows:B, every board within B rows without a full row (B <= H, B <= 2).
+ * are merged) or, with -u rows:B, every board within B rows without a full row (B <= H, B <= 2),
+ * or, with -u sky:B[,even] (B <= 8), every hole-free board with column heights <= B and some
+ * empty column (no full row), with ",even" only those with an even cell count; it is never
+ * listed: the compact layout below indexes it arithmetically (the same boards in the same order
+ * as the file of those boards, so the same round files, samples and state files).
  *
  * Rounds (Jacobi): L_0 = U, L_i = the boards of L_{i-1} that win one bag into L_{i-1}; stop when
  * a round removes nothing (then L_i = F). A board is decided by an exact win/lose search over
@@ -3827,10 +3833,23 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * Threads: -t N workers take roots from a shared counter; the live set is read only during a
  * round; each worker has its own memo (half of -M split across workers). Decisions are exact,
  * so the live sets do not depend on -t.
+ * End lists (-e): with -e 1 every survivor keeps its end boards (above), with -e 0 none are kept
+ * and every live board is decided again each round (the same L_i by definition; no per-board
+ * offsets, no lists, no strategy replay); the default keeps them while the offsets (13 bytes
+ * per index) and the lists (4 bytes per end board) fit in a fifth of -M, and drops them all at
+ * the end of the round in which they pass it (PRUNE_ENDS off).
  * Resume: DIR/prune.state (round, live set L_{i-1}, the decisions made in the running round)
  * is written at the end of every round and at a cut; a rerun with the same U, H and MASK
- * continues, incrementally (the end boards of every decided survivor are saved with it). A cut
- * (-s, checked between roots and inside searches) prints PRUNE_CUT and proves nothing.
+ * continues, incrementally when end lists are kept (they are saved with it). A cut (-s, checked
+ * between roots and inside searches) prints PRUNE_CUT and proves nothing. Formats (see `psave`):
+ * PRUNE_STATE1 (table layout, no lists: the bytes only; older binaries read it too),
+ * PRUNE_STATE2 (table layout with lists, as before) and PRUNE_STATE3 (compact layout, refused by
+ * older binaries and by the table layout); 1 and 2 are read into the compact layout as well.
+ * Memory: the table layout holds per listed board the Board (40 bytes), hash slots, PALIVE,
+ * PSTAT and (mirror) PMIR, and per live board a 64-byte live-table slot; the compact layout
+ * holds 4 bits per index ((B + 1)^10 indices: listed, live, 2 status bits), about 1 byte per
+ * listed board of sky:6,even, plus the search memory (per-thread memo: half of -M split across
+ * the threads, at most 64 MiB per thread in the compact layout unless PRUNE_MEMO_MB is set).
  * Output: ROUND i live=N removed=M decided=D kept=K secs=S per round, then
  *   PRUNE_FIXED_POINT live=N root=in|out H=.. K=.. rounds=.. and DIR/family.txt (the live
  *   boards, sorted by column words). root = the empty board.
@@ -3862,6 +3881,64 @@ static _Atomic int PSTOPF;
 static uint8_t *PREF;      /* sample with -o: refuting first kinds of each lost root */
 static int PLAST = -1;     /* -l K: write round files; K > 0 also stops after round K */
 #define PD_UNKNOWN UINT32_MAX
+/* Compact hole-free universe (PSKY; -u sky:B[,even], or a file whose boards are all hole-free
+ * with heights <= 8, unless PRUNE_SKY=0): a board is its ten column heights h_0 .. h_9, its index
+ * the base-(B + 1) number h_0 h_1 .. h_9 (h_0 most significant), so the index order is the order
+ * of PB (column words compared from column 0, and a hole-free column word 2^h - 1 grows with h)
+ * and the listed boards keep the indices of a file universe in rank order. PN is then the
+ * number of indices, PNL the number of listed boards; U, L_{i-1} are bit sets over the indices
+ * and PSTAT holds 2 bits per index (atomic updates). No hash table: the live test of a board is
+ * a hole-free test, the heights, the index and one bit; the mirror image reverses the digits. */
+static int PSKY = 0, PSKYH = 0, PSKYB = 1;
+static uint64_t *PLISTW, *PALIVEW, *PSTATW;
+static uint32_t PB5 = 1, *PDIG5, *PREV5; /* B^5; per 5-digit value the digits (4 bits each, first = most significant) and its reversal */
+static uint8_t *PMAX5, *PSUM5, *PMIN5;
+static uint32_t PNL;                     /* listed boards (= PN without PSKY) */
+/* End lists (-e): 1 keep, 0 never, -1 (default) keep while they fit in a fifth of -M, then drop them */
+static int PENDS = -1;
+static _Atomic int PEDROP;
+static _Atomic uint64_t PEUSED;
+static int64_t PEBUDGET;
+static inline void psky_board(uint64_t i, Board *b) {
+    uint32_t x = PDIG5[i / PB5], y = PDIG5[i % PB5];
+    for (int k = 0; k < 5; k++) b->c[k] = (1u << (x >> 4 * k & 15)) - 1, b->c[5 + k] = (1u << (y >> 4 * k & 15)) - 1;
+}
+/* the index of a hole-free board with heights <= PSKYH, else -1 */
+static inline int64_t psky_index(const Board *b) {
+    uint64_t x = 0;
+    for (int k = 0; k < 10; k++) {
+        uint32_t w = b->c[k];
+        int h = __builtin_popcount(w);
+        if ((w & (w + 1)) || h > PSKYH) return -1;
+        x = x * (uint64_t)PSKYB + (uint64_t)h;
+    }
+    return (int64_t)x;
+}
+static inline int pbit(const uint64_t *w, uint64_t i) { return (int)(w[i >> 6] >> (i & 63) & 1); }
+static inline int palive(uint64_t i) { return PSKY ? pbit(PALIVEW, i) : PALIVE[i]; }
+static inline int plisted(uint64_t i) { return PSKY ? pbit(PLISTW, i) : 1; }
+static inline void palive_set(uint64_t i, int v) { /* main thread only */
+    if (!PSKY) PALIVE[i] = (uint8_t)v;
+    else if (v) PALIVEW[i >> 6] |= 1ull << (i & 63);
+    else PALIVEW[i >> 6] &= ~(1ull << (i & 63));
+}
+static inline int pstat(uint64_t i) {
+    return PSKY ? (int)(__atomic_load_n(&PSTATW[i >> 5], __ATOMIC_RELAXED) >> (2 * (i & 31)) & 3) : PSTAT[i];
+}
+static inline void pstat_set(uint64_t i, int v) {
+    if (!PSKY) {
+        PSTAT[i] = (uint8_t)v;
+        return;
+    }
+    uint64_t *w = &PSTATW[i >> 5], sh = 2 * (i & 31), o = __atomic_load_n(w, __ATOMIC_RELAXED), n;
+    do n = (o & ~(3ull << sh)) | (uint64_t)v << sh;
+    while (!__atomic_compare_exchange_n(w, &o, n, 1, __ATOMIC_RELAXED, __ATOMIC_RELAXED));
+}
+static inline void pboard(uint64_t i, Board *b) {
+    if (PSKY) psky_board(i, b);
+    else *b = PB[i];
+}
+static inline uint32_t pmir(uint32_t i) { return PSKY ? PREV5[i % PB5] * PB5 + PREV5[i / PB5] : PMIR[i]; }
 
 static int pboard_cmp(const void *x, const void *y) {
     const Board *a = x, *b = y;
@@ -3870,6 +3947,10 @@ static int pboard_cmp(const void *x, const void *y) {
     return 0;
 }
 static int64_t plookup(const Board *b) {
+    if (PSKY) {
+        int64_t x = psky_index(b);
+        return x >= 0 && plisted((uint64_t)x) ? x : -1;
+    }
     uint64_t h = xhash(b, 0) & (PSCAP - 1);
     while (PSLOTS[h]) {
         uint32_t i = PSLOTS[h] - 1;
@@ -3890,6 +3971,7 @@ static int PHOLECOLS = 10; /* no target board has a hole in more than this many 
 static int PHOLEJ = 20;    /* no target board has more than this many holes in one column */
 static uint64_t PCELLS[4];
 static void plive_build(void) {
+    if (PSKY) return; /* the live test is the bit of PALIVEW */
     uint64_t n = 0;
     for (uint32_t i = 0; i < PN; i++) n += PALIVE[i];
     free(LT);
@@ -3921,7 +4003,12 @@ static inline int64_t plive_at(const Board *b, uint64_t h) {
     return -1;
 }
 static inline int64_t plive_idx(const Board *b) {
-    return pfits(b) ? plive_at(b, xhash(b, 0) & (LTCAP - 1)) : -1;
+    if (!pfits(b)) return -1;
+    if (PSKY) {
+        int64_t x = psky_index(b);
+        return x >= 0 && pbit(PALIVEW, (uint64_t)x) ? x : -1;
+    }
+    return plive_at(b, xhash(b, 0) & (LTCAP - 1));
 }
 static inline int plive(const Board *b) { return plive_idx(b) >= 0; }
 static inline Board pmirror(const Board *b) {
@@ -4378,8 +4465,8 @@ typedef struct PT {
     uint64_t states, singles, roots, won, clears, nst;
     uint64_t kfw, kfl, lvl[8], lwin[8], lgen[8], lrec[8], lzero[8], ltp, plays, shits, mhits; /* -v counters only */
     const uint32_t *todo;
-    uint32_t ntodo;
-    _Atomic uint32_t *ctr;
+    uint64_t ntodo;
+    _Atomic uint64_t *ctr;
     int bad;
     uint8_t kord[128][7];  /* kinds in the order they are generated at (., S): most refutations first */
     uint32_t kcnt[128][7]; /* refutations by each kind at kinds left S (ordering only) */
@@ -4482,6 +4569,15 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
                 }
 #endif
                 if (pleaf(b, &st, p, rot, col, &nbs[n])) {
+                    if (PSKY) { /* the index and one bit: no probe */
+                        int64_t x = psky_index(&nbs[n]);
+                        t->ltp++;
+                        if (x >= 0 && pbit(PALIVEW, (uint64_t)x)) {
+                            t->singles++;
+                            return 1;
+                        }
+                        continue;
+                    }
                     hs[n] = xhash(&nbs[n], 0) & (LTCAP - 1), cm[n] = (uint8_t)(rot * 16 + col);
                     __builtin_prefetch(&LT[hs[n]]);
                     n++;
@@ -4656,7 +4752,7 @@ static void pend_add(PT *t, uint32_t i) {
 static int pwalk(PT *t, const Board *b, uint32_t S) {
     if (!S) {
         int64_t i = plive_idx(b);
-        if (i < 0 || !PALIVE[i]) t->bad = 1;
+        if (i < 0 || !palive((uint64_t)i)) t->bad = 1;
         else pend_add(t, (uint32_t)i);
         return 1;
     }
@@ -4723,19 +4819,30 @@ static uint8_t prefute(PT *t, const Board *b) {
     return m;
 }
 
-static void proot(PT *t, uint32_t i, int keep_ends) {
+/* decides root i; its end list and refutation go to slot `slot` of PDOFF / PDLEN / PDTH / PREF
+ * (i in a round, the position in the draw in a sample) */
+static void proot(PT *t, uint32_t i, uint32_t slot, int keep_ends) {
     t->roots++;
-    int r = pdecide(t, &PB[i], KINDS);
+    Board b;
+    pboard(i, &b);
+    int r = pdecide(t, &b, KINDS);
     if (atomic_load(&PSTOPF)) return;
     if (!r) {
-        if (PREF) PREF[i] = prefute(t, &PB[i]);
-        PSTAT[i] = 3;
+        if (PREF) PREF[slot] = prefute(t, &b);
+        pstat_set(i, 3);
         return;
     }
     t->won++;
     if (keep_ends) {
         t->wgen++, t->egn++, t->en = 0;
-        if (!pwalk(t, &PB[i], KINDS)) return;
+        if (!pwalk(t, &b, KINDS)) return;
+        /* -e auto: the lists would pass their share of -M; every list is dropped at the end of
+         * the round (every live board is then decided again each round: the same L_i) */
+        if (PENDS < 0 && (int64_t)(atomic_fetch_add(&PEUSED, t->en) + t->en) * 4 > PEBUDGET) atomic_store(&PEDROP, 1);
+        if (atomic_load(&PEDROP)) {
+            pstat_set(i, 2);
+            return;
+        }
         if (t->an + t->en > t->acap) {
             while (t->an + t->en > t->acap) t->acap = t->acap ? t->acap * 2 : 1u << 20;
             t->ar = realloc(t->ar, t->acap * 4);
@@ -4745,22 +4852,27 @@ static void proot(PT *t, uint32_t i, int keep_ends) {
             }
         }
         memcpy(t->ar + t->an, t->elist, (size_t)t->en * 4);
-        PDTH[i] = (uint8_t)t->id, PDOFF[i] = t->an, PDLEN[i] = t->en;
+        PDTH[slot] = (uint8_t)t->id, PDOFF[slot] = t->an, PDLEN[slot] = t->en;
         t->an += t->en;
     }
-    PSTAT[i] = 2;
+    pstat_set(i, 2);
 }
 
 static int PKEEP = 1;
+/* with a todo list (a sample): its entries, slot = position; without (a round): every index i
+ * with PSTAT 1 that is decided (not the larger image of a mirror pair), slot = i */
 static void *pworker(void *arg) {
     PT *t = arg;
+    uint64_t ch = t->todo ? 64 : 256;
     for (;;) {
-        uint32_t s = atomic_fetch_add(t->ctr, 64);
+        uint64_t s = atomic_fetch_add(t->ctr, ch);
         if (s >= t->ntodo || atomic_load(&PSTOPF)) break;
-        for (uint32_t j = s; j < s + 64 && j < t->ntodo; j++) {
+        for (uint64_t j = s; j < s + ch && j < t->ntodo; j++) {
+            uint32_t i = t->todo ? t->todo[j] : (uint32_t)j;
+            if (!t->todo && (pstat(i) != 1 || (PMIRROR && pmir(i) < i))) continue;
             if (now_s() - T0 > WALL) atomic_store(&PSTOPF, 1);
             if (atomic_load(&PSTOPF)) break;
-            proot(t, t->todo[j], PKEEP);
+            proot(t, i, (uint32_t)j, PKEEP && !atomic_load_explicit(&PEDROP, memory_order_relaxed));
         }
     }
     return NULL;
@@ -4770,6 +4882,12 @@ static PT *PTS;
 static void pthreads_init(void) {
     PTS = calloc((size_t)PTHREADS, sizeof(PT));
     uint64_t share = (uint64_t)(0.5 * (double)MEMCAP / PTHREADS), cm = 1u << 16;
+    /* the memo is nearly useless on hole-free universes (sky3e -n 2000 -r 1, 2 threads: 549
+     * hits in 21M states; 29.3 user seconds with 16 MiB per thread, 31.1 with 512 MiB), so the
+     * compact layout caps it at 64 MiB per thread; PRUNE_MEMO_MB=X sets the cap (MiB per thread) */
+    const char *mm = getenv("PRUNE_MEMO_MB");
+    uint64_t mcap = mm ? (uint64_t)(atof(mm) * (double)(1u << 20)) : PSKY ? 64ull << 20 : UINT64_MAX;
+    if (share > mcap) share = mcap;
     while (cm * 2 * sizeof(PEnt) <= share) cm *= 2;
     for (int i = 0; i < PTHREADS; i++) {
         PT *t = &PTS[i];
@@ -4830,8 +4948,8 @@ static void phcheck(const Board *b, uint32_t S) {
     }
 }
 #endif
-static void prun_todo(const uint32_t *todo, uint32_t n) {
-    _Atomic uint32_t ctr = 0;
+static void prun_todo(const uint32_t *todo, uint64_t n) {
+    _Atomic uint64_t ctr = 0;
     pthread_t th[64];
     pthread_attr_t at;
     pthread_attr_init(&at);
@@ -4854,6 +4972,21 @@ static void prun_todo(const uint32_t *todo, uint32_t n) {
 static void pbounds(void) {
     PHMAX = 0, PHOLECOLS = 0, PHOLEJ = 0;
     memset(PCELLS, 0, sizeof PCELLS);
+    if (PSKY) { /* hole-free: the heights and cell counts from the two 5-digit halves */
+        uint8_t seenh[16] = {0};
+        for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64; w++)
+            for (uint64_t m = PALIVEW[w]; m; m &= m - 1) {
+                uint64_t i = w * 64 + (uint64_t)__builtin_ctzll(m);
+                uint32_t x = (uint32_t)(i / PB5), y = (uint32_t)(i % PB5);
+                int h = PMAX5[x] > PMAX5[y] ? PMAX5[x] : PMAX5[y], c = PSUM5[x] + PSUM5[y];
+                seenh[h] = 1;
+                PCELLS[c >> 6] |= 1ull << (c & 63);
+            }
+        for (int h = 0; h < 16; h++)
+            if (seenh[h]) PHMAX = h;
+        PNOHOLE = 1;
+        return;
+    }
     for (uint32_t i = 0; i < PN; i++) {
         if (!PALIVE[i]) continue;
         int c = xcells(&PB[i]), h = xheight(&PB[i]), hc = 0;
@@ -4870,17 +5003,69 @@ static void pbounds(void) {
     PNOHOLE = PHOLECOLS == 0;
 }
 
-static uint64_t puniverse_hash(void) {
+static uint64_t puniverse_hash(void) { /* over the listed boards in index order (the same value in both layouts) */
     uint64_t h = 1469598103934665603ull;
+    if (PSKY) {
+        for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64; w++)
+            for (uint64_t m = PLISTW[w]; m; m &= m - 1) {
+                Board b;
+                psky_board(w * 64 + (uint64_t)__builtin_ctzll(m), &b);
+                for (int k = 0; k < 10; k++) h = (h ^ b.c[k]) * 1099511628211ull;
+            }
+        return h;
+    }
     for (uint32_t i = 0; i < PN; i++)
         for (int k = 0; k < 10; k++) h = (h ^ PB[i].c[k]) * 1099511628211ull;
     return h;
 }
 
+/* the compact layout for heights <= B (B <= 8, so that the (B + 1)^10 indices fit 32 bits) */
+static void psky_setup(int B) {
+    PSKY = 1, PSKYH = B, PSKYB = B + 1, PB5 = 1;
+    for (int k = 0; k < 5; k++) PB5 *= (uint32_t)PSKYB;
+    PN = PB5 * PB5;
+    PDIG5 = malloc((size_t)PB5 * 4), PREV5 = malloc((size_t)PB5 * 4);
+    PMAX5 = malloc(PB5), PSUM5 = malloc(PB5), PMIN5 = malloc(PB5);
+    PLISTW = calloc(((uint64_t)PN + 63) / 64, 8);
+    if (!PDIG5 || !PREV5 || !PMAX5 || !PSUM5 || !PMIN5 || !PLISTW) {
+        fprintf(stderr, "prune: out of memory (universe)\n");
+        exit(4);
+    }
+    for (uint32_t v = 0; v < PB5; v++) {
+        uint32_t d[5], y = v, packed = 0, rev = 0;
+        for (int k = 4; k >= 0; k--) d[k] = y % (uint32_t)PSKYB, y /= (uint32_t)PSKYB; /* d[0] most significant */
+        int mx = 0, mn = 15, sm = 0;
+        for (int k = 0; k < 5; k++) {
+            packed |= d[k] << 4 * k, rev = rev * (uint32_t)PSKYB + d[4 - k], sm += (int)d[k];
+            if ((int)d[k] > mx) mx = (int)d[k];
+            if ((int)d[k] < mn) mn = (int)d[k];
+        }
+        PDIG5[v] = packed, PREV5[v] = rev, PMAX5[v] = (uint8_t)mx, PSUM5[v] = (uint8_t)sm, PMIN5[v] = (uint8_t)mn;
+    }
+}
+
 static int pload_universe(const char *spec) {
     uint64_t cap = 1u << 16;
-    PB = malloc(cap * sizeof(Board)), PN = 0;
-    if (!strncmp(spec, "rows:", 5)) {
+    PB = NULL, PN = 0;
+    const char *env = getenv("PRUNE_SKY");
+    int skyok = !env || atoi(env) != 0;
+    if (!strncmp(spec, "sky:", 4)) {
+        /* every hole-free board with heights <= B and some empty column (no full row); ",even":
+         * an even cell count */
+        int B = atoi(spec + 4), even = strstr(spec, ",even") != NULL;
+        if (B < 1 || B > 8) {
+            fprintf(stderr, "-u sky:B[,even] needs 1 <= B <= 8\n");
+            return 0;
+        }
+        psky_setup(B);
+        for (uint32_t x = 0; x < PB5; x++)
+            for (uint32_t y = 0; y < PB5; y++)
+                if ((!PMIN5[x] || !PMIN5[y]) && (!even || !((PSUM5[x] + PSUM5[y]) & 1))) {
+                    uint64_t i = (uint64_t)x * PB5 + y;
+                    PLISTW[i >> 6] |= 1ull << (i & 63);
+                }
+    } else if (!strncmp(spec, "rows:", 5)) {
+        PB = malloc(cap * sizeof(Board));
         int B = atoi(spec + 5);
         if (B < 0 || B > 2 || B > H) {
             fprintf(stderr, "-u rows:B needs 0 <= B <= 2 and B <= H\n");
@@ -4902,6 +5087,11 @@ static int pload_universe(const char *spec) {
             fprintf(stderr, "cannot read %s\n", spec);
             return 0;
         }
+        /* while every board is hole-free with heights <= 8, keep only the heights (4 bits each,
+         * column 0 in the top nibble); the first other board turns the list into column words */
+        uint64_t *hv = skyok ? malloc(cap * 8) : NULL;
+        int hmax = 0;
+        if (!hv) PB = malloc(cap * sizeof(Board));
         char line[512];
         while (fgets(line, sizeof line, f)) {
             Board b;
@@ -4911,17 +5101,65 @@ static int pload_universe(const char *spec) {
                 fclose(f);
                 return 0;
             }
+            if (hv) {
+                uint64_t v = 0;
+                int ok = 1;
+                for (int k = 0; k < 10 && ok; k++) {
+                    uint32_t w = b.c[k];
+                    int h = __builtin_popcount(w);
+                    ok = !(w & (w + 1)) && h <= 8;
+                    if (h > hmax) hmax = h;
+                    v = v << 4 | (uint64_t)h;
+                }
+                if (ok) {
+                    if (PN == cap) hv = realloc(hv, (cap *= 2) * 8);
+                    if (!hv) return 0;
+                    hv[PN++] = v;
+                    continue;
+                }
+                PB = malloc(cap * sizeof(Board));
+                if (!PB) return 0;
+                for (uint32_t i = 0; i < PN; i++)
+                    for (int k = 0; k < 10; k++) PB[i].c[k] = (1u << (hv[i] >> 4 * (9 - k) & 15)) - 1;
+                free(hv), hv = NULL;
+            }
             if (PN == cap) PB = realloc(PB, (cap *= 2) * sizeof(Board));
             if (!PB) return 0;
             PB[PN++] = b;
         }
         fclose(f);
+        if (hv) {
+            uint64_t space = 1;
+            for (int k = 0; k < 10; k++) space *= (uint64_t)(hmax + 1);
+            if (space <= (1ull << 24) || space <= 64ull * PN) {
+                uint32_t n = PN;
+                psky_setup(hmax);
+                for (uint32_t j = 0; j < n; j++) {
+                    uint64_t i = 0;
+                    for (int k = 0; k < 10; k++) i = i * (uint64_t)PSKYB + (hv[j] >> 4 * (9 - k) & 15);
+                    PLISTW[i >> 6] |= 1ull << (i & 63);
+                }
+                free(hv), hv = NULL;
+            } else {
+                PB = malloc((PN ? PN : 1) * sizeof(Board));
+                if (!PB) return 0;
+                for (uint32_t i = 0; i < PN; i++)
+                    for (int k = 0; k < 10; k++) PB[i].c[k] = (1u << (hv[i] >> 4 * (9 - k) & 15)) - 1;
+                free(hv), hv = NULL;
+            }
+        }
+    }
+    if (PSKY) {
+        uint64_t n = 0;
+        for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64; w++) n += (uint64_t)__builtin_popcountll(PLISTW[w]);
+        PNL = (uint32_t)n;
+        return 1;
     }
     qsort(PB, PN, sizeof(Board), pboard_cmp);
     uint32_t m = 0;
     for (uint32_t i = 0; i < PN; i++)
         if (!m || pboard_cmp(&PB[m - 1], &PB[i])) PB[m++] = PB[i];
-    PN = m;
+    PN = m, PNL = m;
     for (PSCAP = 1024; PSCAP < 2ull * PN; PSCAP *= 2);
     PSLOTS = calloc(PSCAP, 4);
     for (uint32_t i = 0; i < PN; i++) {
@@ -4968,17 +5206,32 @@ static int pmirror_check(int trials) {
     return 1;
 }
 
+/* State files. PRUNE_STATE1 (no end lists) and PRUNE_STATE2 (with them): bytes PALIVE and PSTAT
+ * per listed board in index order, then (2) per board the length and indices of its end list.
+ * PRUNE_STATE3 (compact layout only, `layout=sky:B ends=0|1`): the bit set PALIVEW and the 2-bit
+ * PSTATW as 64-bit words, then with ends=1 the lists per index as in 2. N is the number of
+ * listed boards and hash the universe hash, the same in both layouts, so a state written in one
+ * layout is read by the other (from 1 / 2 into the compact layout the lists are not read: they
+ * name ranks, not indices; a dropped list only costs a decision). */
 static int psave(const char *dir, int round) {
     char p[4200], q[4200];
     snprintf(p, sizeof p, "%s/prune.state.tmp", dir);
     snprintf(q, sizeof q, "%s/prune.state", dir);
     FILE *f = fopen(p, "wb");
     if (!f) return 0;
-    fprintf(f, "PRUNE_STATE2 H=%d K=%u N=%u hash=%016llx round=%d\n", H, KINDS, PN,
-            (unsigned long long)puniverse_hash(), round);
-    int ok = fwrite(PALIVE, 1, PN, f) == PN && fwrite(PSTAT, 1, PN, f) == PN;
+    int ends = PDLEN != NULL, ok;
+    if (PSKY) {
+        fprintf(f, "PRUNE_STATE3 H=%d K=%u N=%u hash=%016llx round=%d layout=sky:%d ends=%d\n", H, KINDS, PNL,
+                (unsigned long long)puniverse_hash(), round, PSKYH, ends);
+        uint64_t na = ((uint64_t)PN + 63) / 64, ns = ((uint64_t)PN + 31) / 32;
+        ok = fwrite(PALIVEW, 8, na, f) == na && fwrite(PSTATW, 8, ns, f) == ns;
+    } else {
+        fprintf(f, "PRUNE_STATE%d H=%d K=%u N=%u hash=%016llx round=%d\n", ends ? 2 : 1, H, KINDS, PN,
+                (unsigned long long)puniverse_hash(), round);
+        ok = fwrite(PALIVE, 1, PN, f) == PN && fwrite(PSTAT, 1, PN, f) == PN;
+    }
     /* the end boards of every decided survivor (so a resume stays incremental) */
-    for (uint32_t i = 0; i < PN && ok; i++) {
+    for (uint32_t i = 0; i < PN && ok && ends; i++) {
         uint32_t len = PDLEN[i];
         ok = fwrite(&len, 4, 1, f) == 1;
         if (ok && len != PD_UNKNOWN && len) {
@@ -4994,41 +5247,74 @@ static int pload(const char *dir, int *round) {
     snprintf(p, sizeof p, "%s/prune.state", dir);
     FILE *f = fopen(p, "rb");
     if (!f) return 0;
-    int h, r;
+    int h, r, lay = -1, fe = 0;
     unsigned k, n;
     unsigned long long hs;
     char line[256];
     int ver = 0;
     if (fgets(line, sizeof line, f)) {
-        if (sscanf(line, "PRUNE_STATE2 H=%d K=%u N=%u hash=%llx round=%d", &h, &k, &n, &hs, &r) == 5) ver = 2;
+        if (sscanf(line, "PRUNE_STATE3 H=%d K=%u N=%u hash=%llx round=%d layout=sky:%d ends=%d", &h, &k, &n, &hs, &r, &lay, &fe) == 7)
+            ver = 3;
+        else if (sscanf(line, "PRUNE_STATE2 H=%d K=%u N=%u hash=%llx round=%d", &h, &k, &n, &hs, &r) == 5) ver = 2, fe = 1;
         else if (sscanf(line, "PRUNE_STATE1 H=%d K=%u N=%u hash=%llx round=%d", &h, &k, &n, &hs, &r) == 5) ver = 1;
     }
-    if (!ver) {
+    if (!ver || (ver == 3 && (!PSKY || lay != PSKYH || (fe != 0 && fe != 1)))) {
         fclose(f);
+        fprintf(stderr, "%s: not a prune state of this layout (%s)\n", p, PSKY ? "compact" : "table");
         return -1;
     }
-    if (h != H || k != KINDS || n != PN || hs != puniverse_hash()) {
+    if (h != H || k != KINDS || n != PNL || hs != puniverse_hash()) {
         fclose(f);
-        fprintf(stderr, "%s holds H=%d K=%u N=%u, another prune (this one: H=%d K=%u N=%u)\n", p, h, k, n, H, KINDS, PN);
+        fprintf(stderr, "%s holds H=%d K=%u N=%u, another prune (this one: H=%d K=%u N=%u)\n", p, h, k, n, H, KINDS, PNL);
         return -1;
     }
-    int ok = fread(PALIVE, 1, PN, f) == PN && fread(PSTAT, 1, PN, f) == PN;
+    int ok = 1;
+    if (ver == 3) {
+        uint64_t na = ((uint64_t)PN + 63) / 64, ns = ((uint64_t)PN + 31) / 32;
+        ok = fread(PALIVEW, 8, na, f) == na && fread(PSTATW, 8, ns, f) == ns;
+        for (uint64_t w = 0; w < na && ok; w++) ok = !(PALIVEW[w] & ~PLISTW[w]); /* live boards are listed */
+    } else if (!PSKY) {
+        ok = fread(PALIVE, 1, PN, f) == PN && fread(PSTAT, 1, PN, f) == PN;
+        for (uint32_t i = 0; i < PN && ok; i++) ok = PALIVE[i] <= 1 && PSTAT[i] <= 3;
+    } else { /* bytes per listed board, in index order, into the bit sets */
+        uint8_t buf[1 << 16];
+        for (int pass = 0; pass < 2 && ok; pass++) {
+            uint64_t i = 0;
+            for (uint32_t done = 0; done < PNL && ok;) {
+                uint32_t m = PNL - done < sizeof buf ? PNL - done : (uint32_t)sizeof buf;
+                ok = fread(buf, 1, m, f) == m;
+                for (uint32_t j = 0; j < m && ok; j++, i++) {
+                    while (!pbit(PLISTW, i)) i++;
+                    ok = buf[j] <= (pass ? 3 : 1);
+                    if (pass) pstat_set(i, buf[j]);
+                    else palive_set(i, buf[j]);
+                }
+                done += m;
+            }
+        }
+        fe = 0;
+    }
     uint64_t cap = 1u << 20, o = 0;
-    free(PDARR);
-    PDARR = malloc(cap * 4);
-    for (uint32_t i = 0; i < PN && ok && ver == 2; i++) { /* version 1 has no end boards */
-        uint32_t len;
-        ok = fread(&len, 4, 1, f) == 1;
-        PDTH[i] = 255, PDLEN[i] = PD_UNKNOWN;
-        if (!ok || len == PD_UNKNOWN) continue;
-        while (o + len > cap) PDARR = realloc(PDARR, (cap *= 2) * 4);
-        ok = !PDARR ? 0 : fread(PDARR + o, 4, len, f) == len;
-        for (uint32_t j = 0; j < len && ok; j++) ok = PDARR[o + j] < PN;
-        PDOFF[i] = o, PDLEN[i] = len, o += len;
+    if (fe && PDLEN) { /* the lists are read only when this run keeps lists */
+        free(PDARR);
+        PDARR = malloc(cap * 4);
+        for (uint32_t i = 0; i < PN && ok; i++) {
+            uint32_t len;
+            ok = fread(&len, 4, 1, f) == 1;
+            PDTH[i] = 255, PDLEN[i] = PD_UNKNOWN;
+            if (!ok || len == PD_UNKNOWN) continue;
+            while (o + len > cap) PDARR = realloc(PDARR, (cap *= 2) * 4);
+            ok = !PDARR ? 0 : fread(PDARR + o, 4, len, f) == len;
+            for (uint32_t j = 0; j < len && ok; j++) ok = PDARR[o + j] < PN;
+            PDOFF[i] = o, PDLEN[i] = len, o += len;
+        }
     }
     PDN = o;
     fclose(f);
-    if (!ok) return -1;
+    if (!ok) {
+        fprintf(stderr, "%s: a truncated or invalid prune state\n", p);
+        return -1;
+    }
     *round = r;
     return 1;
 }
@@ -5060,31 +5346,158 @@ static void pstats_line(double secs, uint32_t n) {
             (unsigned long long)mh);
 }
 
+/* the n draws of a sample: the partial Fisher-Yates shuffle of the ranks 0 .. PNL - 1 (idx[i] <->
+ * idx[i + r]) of the dense version, kept in a small map, then rank -> index */
+static uint32_t *pdraw(long n, uint32_t seed) {
+    uint64_t cap = 16;
+    while (cap < 4 * (uint64_t)n) cap *= 2;
+    uint32_t *key = malloc(cap * 4), *val = malloc(cap * 4), *out = malloc((size_t)(n ? n : 1) * 4);
+    uint8_t *used = calloc(cap, 1);
+    if (!key || !val || !out || !used) {
+        fprintf(stderr, "prune: out of memory (sample)\n");
+        exit(4);
+    }
+#define PDSLOT(K) ({ uint64_t h_ = ((uint64_t)(K) * 0x9E3779B97F4A7C15ull >> 20) & (cap - 1); \
+                     while (used[h_] && key[h_] != (K)) h_ = (h_ + 1) & (cap - 1); h_; })
+    uint32_t x = seed ? seed : 1;
+    for (long i = 0; i < n; i++) {
+        uint32_t r = (uint32_t)(((uint64_t)xs_next(&x) << 32 | xs_next(&x)) % (PNL - i));
+        uint32_t pi = (uint32_t)i, pj = (uint32_t)i + r;
+        uint64_t si = PDSLOT(pi), sj = PDSLOT(pj);
+        uint32_t a = used[si] ? val[si] : pi, b = used[sj] ? val[sj] : pj;
+        used[si] = 1, key[si] = pi, val[si] = b;
+        sj = PDSLOT(pj); /* the insert above may have taken its slot */
+        used[sj] = 1, key[sj] = pj, val[sj] = a;
+        out[i] = b;
+    }
+#undef PDSLOT
+    free(key), free(val), free(used);
+    if (PSKY) { /* rank -> index: count listed boards per word, then search */
+        uint64_t na = ((uint64_t)PN + 63) / 64;
+        uint32_t *pre = malloc((na + 1) * 4);
+        pre[0] = 0;
+        for (uint64_t w = 0; w < na; w++) pre[w + 1] = pre[w] + (uint32_t)__builtin_popcountll(PLISTW[w]);
+        for (long i = 0; i < n; i++) {
+            uint64_t lo = 0, hi = na; /* the last word w with pre[w] <= rank */
+            while (hi - lo > 1) {
+                uint64_t mid = (lo + hi) / 2;
+                if (pre[mid] <= out[i]) lo = mid;
+                else hi = mid;
+            }
+            uint64_t m = PLISTW[lo];
+            for (uint32_t s = out[i] - pre[lo]; s; s--) m &= m - 1;
+            out[i] = (uint32_t)(lo * 64 + (uint64_t)__builtin_ctzll(m));
+        }
+        free(pre);
+    }
+    return out;
+}
+
+/* 2-bit fields 01 where a bit of the low 32 bits of x is set */
+static inline uint64_t pspread(uint64_t x) {
+    x &= 0xFFFFFFFFull;
+    x = (x | x << 16) & 0x0000FFFF0000FFFFull;
+    x = (x | x << 8) & 0x00FF00FF00FF00FFull;
+    x = (x | x << 4) & 0x0F0F0F0F0F0F0F0Full;
+    x = (x | x << 2) & 0x3333333333333333ull;
+    x = (x | x << 1) & 0x5555555555555555ull;
+    return x;
+}
+/* PSTAT = 1 on live boards, 0 elsewhere (keep = 1: keep the status of live boards) */
+static void pstat_from_alive(int keep) {
+    if (PSKY) {
+        for (uint64_t w = 0; w < ((uint64_t)PN + 31) / 32; w++) {
+            uint64_t s = pspread(PALIVEW[w >> 1] >> (32 * (w & 1)));
+            PSTATW[w] = keep ? PSTATW[w] & (s | s << 1) : s;
+        }
+        return;
+    }
+    for (uint32_t i = 0; i < PN; i++) PSTAT[i] = !PALIVE[i] ? 0 : keep ? PSTAT[i] : 1;
+}
+static uint64_t pcount_alive(void) {
+    uint64_t n = 0;
+    if (PSKY)
+        for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64; w++) n += (uint64_t)__builtin_popcountll(PALIVEW[w]);
+    else
+        for (uint32_t i = 0; i < PN; i++) n += PALIVE[i];
+    return n;
+}
+/* the next live index at or after i (PN if none) */
+static inline uint64_t pnext_alive(uint64_t i) {
+    if (!PSKY) {
+        while (i < PN && !PALIVE[i]) i++;
+        return i;
+    }
+    if (i >= PN) return PN;
+    uint64_t w = i >> 6, m = PALIVEW[w] & (~0ull << (i & 63));
+    while (!m) {
+        if (++w >= ((uint64_t)PN + 63) / 64) return PN;
+        m = PALIVEW[w];
+    }
+    return w * 64 + (uint64_t)__builtin_ctzll(m);
+}
+#define PFOR_ALIVE(i) for (uint64_t i = pnext_alive(0); i < PN; i = pnext_alive(i + 1))
+static void pdrop_ends(void) {
+    free(PDARR), free(PDOFF), free(PDLEN), free(PDTH);
+    PDARR = NULL, PDOFF = NULL, PDLEN = NULL, PDTH = NULL, PDN = 0;
+    for (int i = 0; i < PTHREADS; i++) free(PTS[i].ar), PTS[i].ar = NULL, PTS[i].an = PTS[i].acap = 0;
+    PKEEP = 0, PENDS = 0;
+    printf("PRUNE_ENDS off (the end lists passed a fifth of -M; every live board is decided again each round)\n");
+}
+static void pwrite_live(FILE *f) {
+    setvbuf(f, NULL, _IOFBF, 1 << 20);
+    PFOR_ALIVE(i) {
+        Board b;
+        pboard(i, &b);
+        xprint_board(f, &b), fputc('\n', f);
+    }
+}
+
 static int prune_mode(const char *dir, const char *uspec, int ymirror, long sample, uint32_t seed) {
     double tl = now_s();
     if (!pload_universe(uspec)) return 2;
-    PALIVE = malloc(PN), PSTAT = malloc(PN);
-    memset(PALIVE, 1, PN);
+    if (PSKY) {
+        uint64_t na = ((uint64_t)PN + 63) / 64;
+        PALIVEW = malloc(na * 8), PSTATW = calloc(((uint64_t)PN + 31) / 32, 8);
+        if (!PALIVEW || !PSTATW) return fprintf(stderr, "prune: out of memory\n"), 4;
+        memcpy(PALIVEW, PLISTW, na * 8);
+    } else {
+        PALIVE = malloc(PN ? PN : 1), PSTAT = malloc(PN ? PN : 1);
+        memset(PALIVE, 1, PN);
+    }
     int empty_in = 0;
     {
         Board e = {{0}};
         empty_in = plookup(&e) >= 0;
     }
     int above = 0;
-    for (uint32_t i = 0; i < PN; i++) above += !xwithin(&PB[i]);
-    printf("PRUNE H=%d K=%u universe=%u (%s) above_H=%d empty_in_U=%d threads=%d load_secs=%.1f\n", H, KINDS, PN, uspec,
+    if (!PSKY || PSKYH > H)
+        for (uint64_t i = 0; i < PN; i++)
+            if (plisted(i)) {
+                Board b;
+                pboard(i, &b);
+                above += !xwithin(&b);
+            }
+    printf("PRUNE H=%d K=%u universe=%u (%s) above_H=%d empty_in_U=%d threads=%d load_secs=%.1f\n", H, KINDS, PNL, uspec,
            above, empty_in, PTHREADS, now_s() - tl);
+    if (PSKY) printf("PRUNE_LAYOUT compact heights<=%d indices=%u (hole-free; 4 bits per index)\n", PSKYH, PN);
     pthreads_init();
     PMIR = NULL, PMIRROR = 0;
     int ksym = pmirror_mask(KINDS) == KINDS;
     if (ymirror && ksym) {
-        PMIR = malloc((size_t)PN * 4);
         int usym = 1;
-        for (uint32_t i = 0; i < PN && usym; i++) {
-            Board m = pmirror(&PB[i]);
-            int64_t j = plookup(&m);
-            if (j < 0) usym = 0;
-            else PMIR[i] = (uint32_t)j;
+        if (PSKY) {
+            for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64 && usym; w++)
+                for (uint64_t m = PLISTW[w]; m && usym; m &= m - 1)
+                    usym = plisted(pmir((uint32_t)(w * 64 + (uint64_t)__builtin_ctzll(m))));
+        } else {
+            PMIR = malloc((size_t)PN * 4);
+            for (uint32_t i = 0; i < PN && usym; i++) {
+                Board m = pmirror(&PB[i]);
+                int64_t j = plookup(&m);
+                if (j < 0) usym = 0;
+                else PMIR[i] = (uint32_t)j;
+            }
         }
         int eq = usym && pmirror_check(20000);
         printf("MIRROR_CHECK kinds_closed=1 universe_closed=%d engine_commutes=%s\n", usym, usym ? (eq ? "yes" : "NO") : "-");
@@ -5093,15 +5506,8 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     }
     printf("PRUNE_MIRROR %s\n", PMIRROR ? "on (decides boards not larger than their mirror image)" : "off");
     if (sample > 0) {
-        if ((uint64_t)sample > PN) sample = PN;
-        uint32_t *idx = malloc((size_t)PN * 4);
-        for (uint32_t i = 0; i < PN; i++) idx[i] = i;
-        uint32_t x = seed ? seed : 1;
-        for (long i = 0; i < sample; i++) {
-            uint32_t r = (uint32_t)(((uint64_t)xs_next(&x) << 32 | xs_next(&x)) % (PN - i));
-            uint32_t tmp = idx[i];
-            idx[i] = idx[i + r], idx[i + r] = tmp;
-        }
+        if ((uint64_t)sample > PNL) sample = PNL;
+        uint32_t *idx = pdraw(sample, seed);
         /* PRUNE_ROOTS=FILE: decide exactly the listed boards (each must be in the universe) instead
          * of a random draw; -n must still be positive. */
         const char *rf = getenv("PRUNE_ROOTS");
@@ -5109,12 +5515,13 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             FILE *f = fopen(rf, "r");
             if (!f) return fprintf(stderr, "cannot read %s\n", rf), 2;
             char line[512];
-            long m = 0;
-            while (fgets(line, sizeof line, f) && (uint64_t)m < PN) {
+            long m = 0, cap = sample;
+            while (fgets(line, sizeof line, f) && (uint64_t)m < PNL) {
                 Board b;
                 if (!xparse_board(line, &b)) continue;
                 int64_t j = plookup(&b);
                 if (j < 0) return fprintf(stderr, "PRUNE_ROOTS board not in universe: %s", line), 2;
+                if (m == cap) idx = realloc(idx, (size_t)(cap *= 2) * 4);
                 idx[m++] = (uint32_t)j;
             }
             fclose(f);
@@ -5122,26 +5529,28 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             /* PRUNE_ROOTS_OUT=1: the listed boards are roots only, not end boards (targets = U minus them) */
             const char *ro = getenv("PRUNE_ROOTS_OUT");
             if (ro && atoi(ro)) {
-                for (long i = 0; i < m; i++) PALIVE[idx[i]] = 0;
-                printf("PRUNE_ROOTS_OUT targets=%u\n", PN - (uint32_t)m);
+                for (long i = 0; i < m; i++) palive_set(idx[i], 0);
+                printf("PRUNE_ROOTS_OUT targets=%u\n", PNL - (uint32_t)m);
             }
         }
-        memset(PSTAT, 1, PN);
-        if (dir && VERBOSE >= 2) PREF = calloc(PN, 1);
+        if (PSKY) memset(PSTATW, 0x55, (((uint64_t)PN + 31) / 32) * 8);
+        else memset(PSTAT, 1, PN);
+        if (dir && VERBOSE >= 2) PREF = calloc((size_t)sample + 1, 1);
         pbounds();
         plive_build();
-        /* with -o DIR keep each survivor's end boards (of the ONE strategy found) for ends.txt */
-        PKEEP = dir != NULL;
+        /* with -o DIR keep each survivor's end boards (of the ONE strategy found) for ends.txt;
+         * per position in the draw */
+        PKEEP = dir != NULL, PENDS = 1, PEBUDGET = INT64_MAX;
         if (PKEEP) {
-            PDOFF = calloc(PN, 8), PDLEN = malloc((size_t)PN * 4), PDTH = malloc(PN);
-            for (uint32_t i = 0; i < PN; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
+            PDOFF = calloc((size_t)sample + 1, 8), PDLEN = malloc(((size_t)sample + 1) * 4), PDTH = malloc((size_t)sample + 1);
+            for (long i = 0; i < sample; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
         }
         double t0 = now_s();
-        prun_todo(idx, (uint32_t)sample);
+        prun_todo(idx, (uint64_t)sample);
         double secs = now_s() - t0;
         if (VERBOSE) pstats_line(secs, (uint32_t)sample);
         uint32_t won = 0, lost = 0;
-        for (long i = 0; i < sample; i++) won += PSTAT[idx[i]] == 2, lost += PSTAT[idx[i]] == 3;
+        for (long i = 0; i < sample; i++) won += pstat(idx[i]) == 2, lost += pstat(idx[i]) == 3;
         uint64_t st = 0;
         for (int i = 0; i < PTHREADS; i++) st += PTS[i].states;
         printf("%s n=%ld decided=%u won=%u lost=%u survival=%.4f secs=%.2f roots_per_sec_per_thread=%.2f states=%llu "
@@ -5158,11 +5567,14 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             uint32_t kc[7] = {0}, none = 0;
             for (long i = 0; i < sample; i++) {
                 uint32_t j = idx[i];
-                xprint_board(f, &PB[j]);
-                fprintf(f, " %d %u\n", PSTAT[j] == 2, PSTAT[j] == 3 && PREF ? PREF[j] : 0u);
-                if (PSTAT[j] == 3 && PREF) {
-                    none += PREF[j] == 0;
-                    for (int p = 0; p < 7; p++) kc[p] += PREF[j] >> p & 1;
+                int s = pstat(j);
+                Board b;
+                pboard(j, &b);
+                xprint_board(f, &b);
+                fprintf(f, " %d %u\n", s == 2, s == 3 && PREF ? PREF[i] : 0u);
+                if (s == 3 && PREF) {
+                    none += PREF[i] == 0;
+                    for (int p = 0; p < 7; p++) kc[p] += PREF[i] >> p & 1;
                 }
             }
             if (fclose(f) != 0) return 2;
@@ -5172,10 +5584,12 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             if (!f) return 2;
             for (long i = 0; i < sample; i++) {
                 uint32_t j = idx[i];
-                if (PSTAT[j] != 2 || PDLEN[j] == PD_UNKNOWN) continue;
-                const uint32_t *src = PTS[PDTH[j]].ar + PDOFF[j];
-                fputs("R ", f), xprint_board(f, &PB[j]), fprintf(f, " %u\n", PDLEN[j]);
-                for (uint32_t e = 0; e < PDLEN[j]; e++) fputs("E ", f), xprint_board(f, &PB[src[e]]), fputc('\n', f);
+                if (pstat(j) != 2 || PDLEN[i] == PD_UNKNOWN) continue;
+                const uint32_t *src = PTS[PDTH[i]].ar + PDOFF[i];
+                Board b;
+                pboard(j, &b);
+                fputs("R ", f), xprint_board(f, &b), fprintf(f, " %u\n", PDLEN[i]);
+                for (uint32_t e = 0; e < PDLEN[i]; e++) pboard(src[e], &b), fputs("E ", f), xprint_board(f, &b), fputc('\n', f);
             }
             if (fclose(f) != 0) return 2;
             if (PREF) printf("PRUNE_REFUTE lost=%u O=%u I=%u S=%u Z=%u T=%u L=%u J=%u no_single_first_kind=%u file=%s\n", lost,
@@ -5187,36 +5601,42 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     char cmd[4300];
     snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
     if (system(cmd) != 0) return 2;
-    PDOFF = calloc(PN, 8), PDLEN = malloc((size_t)PN * 4), PDTH = malloc(PN);
-    for (uint32_t i = 0; i < PN; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
+    /* end lists: 13 bytes per index for the offsets, then 4 per end board; -e auto keeps them
+     * while all of it fits in a fifth of -M */
+    PEBUDGET = (int64_t)(MEMCAP / 5) - 13 * (int64_t)PN;
+    if (PENDS < 0 && PEBUDGET < 16 * (int64_t)PN) PENDS = 0;
+    PKEEP = PENDS != 0;
+    if (PKEEP) {
+        PDOFF = calloc(PN ? PN : 1, 8), PDLEN = malloc((size_t)(PN ? PN : 1) * 4), PDTH = malloc(PN ? PN : 1);
+        if (!PDOFF || !PDLEN || !PDTH) return fprintf(stderr, "prune: out of memory (end lists)\n"), 4;
+        for (uint32_t i = 0; i < PN; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
+    }
+    printf("PRUNE_ENDS %s\n", PENDS > 0 ? "on (-e 1)" : PENDS < 0 ? "on while they fit in a fifth of -M (-e auto)"
+                                                               : "off (every live board is decided again each round)");
     PDARR = NULL, PDN = 0;
     int round = 1, rs = pload(dir, &round);
     if (rs < 0) return 2;
     int resumed = rs == 1;
     if (resumed) printf("PRUNE_RESUME round=%d\n", round);
-    uint32_t *todo = malloc((size_t)PN * 4);
     int done_rounds = round - 1;
     for (;; round++) {
         double tr = now_s();
-        uint32_t live0 = 0, kept = 0, nt = 0;
-        for (uint32_t i = 0; i < PN; i++) live0 += PALIVE[i];
+        uint32_t live0 = (uint32_t)pcount_alive(), kept = 0, nt = 0;
+        pstat_from_alive(resumed);
         /* a survivor of the last round whose end boards all stay live keeps its strategy */
-        for (uint32_t i = 0; i < PN; i++) {
-            if (!PALIVE[i]) {
-                PSTAT[i] = 0;
-                continue;
+        if (PDLEN)
+            PFOR_ALIVE(i) {
+                if (pstat(i) != 1 || PDLEN[i] == PD_UNKNOWN) continue;
+                int ok = 1;
+                for (uint32_t j = 0; j < PDLEN[i] && ok; j++) ok = palive(PDARR[PDOFF[i] + j]);
+                if (ok) pstat_set(i, 2), PDTH[i] = 255;
+                else PDLEN[i] = PD_UNKNOWN;
             }
-            if (!resumed) PSTAT[i] = 1;
-            if (PSTAT[i] != 1 || PDLEN[i] == PD_UNKNOWN) continue;
-            int ok = 1;
-            for (uint32_t j = 0; j < PDLEN[i] && ok; j++) ok = PALIVE[PDARR[PDOFF[i] + j]];
-            if (ok) PSTAT[i] = 2, PDTH[i] = 255;
-            else PDLEN[i] = PD_UNKNOWN;
-        }
         resumed = 0;
-        for (uint32_t i = 0; i < PN; i++) {
-            if (PSTAT[i] == 2 && PDTH[i] == 255) kept++;
-            if (PSTAT[i] == 1 && (!PMIRROR || PMIR[i] >= i)) todo[nt++] = i;
+        PFOR_ALIVE(i) {
+            int s = pstat(i);
+            if (s == 2) kept++;
+            if (s == 1 && (!PMIRROR || pmir((uint32_t)i) >= i)) nt++;
         }
         if (live0 == 0) break;
         if (PLAST > 0 && round > PLAST) {
@@ -5227,12 +5647,14 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
         pbounds();
         plive_build();
         pthreads_newround();
+        atomic_store(&PEUSED, PDN);
         double td = now_s();
-        prun_todo(todo, nt);
+        prun_todo(NULL, PN);
         if (VERBOSE) pstats_line(now_s() - td, nt);
+        if (atomic_load(&PEDROP)) pdrop_ends();
         if (PSTOPF) {
             uint32_t left = 0;
-            for (uint32_t i = 0; i < nt; i++) left += PSTAT[todo[i]] == 1;
+            PFOR_ALIVE(i) left += pstat(i) == 1 && (!PMIRROR || pmir((uint32_t)i) >= i);
             int ok = psave(dir, round);
             printf("PRUNE_CUT round=%d live_before=%u undecided=%u of %u saved=%d secs=%.1f H=%d K=%u (a cut proves "
                    "nothing; rerun to continue)\n",
@@ -5240,62 +5662,61 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             return 3;
         }
         if (PMIRROR)
-            for (uint32_t i = 0; i < PN; i++)
-                if (PALIVE[i] && PMIR[i] < i) PSTAT[i] = PSTAT[PMIR[i]];
-        /* the new end-board lists: kept ones from PDARR, new ones from the worker arenas */
-        uint64_t tot = 0;
-        for (uint32_t i = 0; i < PN; i++)
-            if (PSTAT[i] == 2 && PDLEN[i] != PD_UNKNOWN) tot += PDLEN[i];
-        uint32_t *na = malloc((tot ? tot : 1) * 4);
-        uint64_t o = 0;
-        for (uint32_t i = 0; i < PN; i++) {
-            if (PSTAT[i] != 2 || PDLEN[i] == PD_UNKNOWN) {
-                PDLEN[i] = PD_UNKNOWN;
-                continue;
+            PFOR_ALIVE(i) {
+                uint32_t j = pmir((uint32_t)i);
+                if (j < i) pstat_set(i, pstat(j));
             }
-            const uint32_t *src = PDTH[i] == 255 ? PDARR + PDOFF[i] : PTS[PDTH[i]].ar + PDOFF[i];
-            memcpy(na + o, src, (size_t)PDLEN[i] * 4);
-            PDOFF[i] = o, PDTH[i] = 255, o += PDLEN[i];
+        if (PDLEN) { /* the new end-board lists: kept ones from PDARR, new ones from the worker arenas */
+            uint64_t tot = 0;
+            for (uint32_t i = 0; i < PN; i++)
+                if (PDLEN[i] != PD_UNKNOWN && pstat(i) == 2) tot += PDLEN[i];
+            uint32_t *na = malloc((tot ? tot : 1) * 4);
+            uint64_t o = 0;
+            for (uint32_t i = 0; i < PN; i++) {
+                if (PDLEN[i] == PD_UNKNOWN || pstat(i) != 2) {
+                    PDLEN[i] = PD_UNKNOWN;
+                    continue;
+                }
+                const uint32_t *src = PDTH[i] == 255 ? PDARR + PDOFF[i] : PTS[PDTH[i]].ar + PDOFF[i];
+                memcpy(na + o, src, (size_t)PDLEN[i] * 4);
+                PDOFF[i] = o, PDTH[i] = 255, o += PDLEN[i];
+            }
+            free(PDARR);
+            PDARR = na, PDN = o;
         }
-        free(PDARR);
-        PDARR = na, PDN = o;
         uint32_t live = 0, removed = 0;
-        for (uint32_t i = 0; i < PN; i++) {
-            removed += PALIVE[i] && PSTAT[i] == 3;
-            PALIVE[i] = PALIVE[i] && PSTAT[i] == 2;
-            live += PALIVE[i];
+        PFOR_ALIVE(i) {
+            int s = pstat(i);
+            removed += s == 3;
+            if (s != 2) palive_set(i, 0);
+            else live++;
         }
         done_rounds = round;
         printf("ROUND %d live=%u removed=%u decided=%u kept=%u ends=%llu secs=%.1f\n", round, live, removed, nt, kept,
                (unsigned long long)PDN, now_s() - tr);
-        for (uint32_t i = 0; i < PN; i++) PSTAT[i] = PALIVE[i] ? 1 : 0;
+        pstat_from_alive(0);
         if (!psave(dir, round + 1)) fprintf(stderr, "prune: cannot write %s/prune.state\n", dir);
         if (PLAST >= 0) {
             char rp[4200];
             snprintf(rp, sizeof rp, "%s/round_%d.txt", dir, round);
             FILE *rf = fopen(rp, "w");
             if (!rf) return 2;
-            setvbuf(rf, NULL, _IOFBF, 1 << 20);
-            for (uint32_t i = 0; i < PN; i++)
-                if (PALIVE[i]) xprint_board(rf, &PB[i]), fputc('\n', rf);
+            pwrite_live(rf);
             if (fclose(rf) != 0) return 2;
         }
         if (removed == 0) break;
     }
-    uint32_t live = 0;
-    for (uint32_t i = 0; i < PN; i++) live += PALIVE[i];
+    uint32_t live = (uint32_t)pcount_alive();
     char fp[4200];
     snprintf(fp, sizeof fp, "%s/family.txt", dir);
     FILE *f = fopen(fp, "w");
     if (!f) return 2;
-    setvbuf(f, NULL, _IOFBF, 1 << 20);
-    for (uint32_t i = 0; i < PN; i++)
-        if (PALIVE[i]) xprint_board(f, &PB[i]), fputc('\n', f);
+    pwrite_live(f);
     if (fclose(f) != 0) return 2;
     Board e = {{0}};
     int64_t ei = plookup(&e);
     printf("PRUNE_FIXED_POINT live=%u root=%s H=%d K=%u rounds=%d secs=%.1f family=%s\n", live,
-           ei >= 0 && PALIVE[ei] ? "in" : "out", H, KINDS, done_rounds, now_s() - T0, fp);
+           ei >= 0 && palive((uint64_t)ei) ? "in" : "out", H, KINDS, done_rounds, now_s() - T0, fp);
     return 0;
 }
 
@@ -6617,9 +7038,9 @@ static void usage(void) {
             "       symbolic export -o FILE [-n LIMIT] [-M GIB] PARTS\n"
             "       symbolic extract -H ROWS -k MASK -o DIR [-b \"c0 .. c9\"] [-m count|worst] [-x 0|1|2] [-M GIB] [-s SECONDS] "
             "PARTS\n"
-            "       symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] [-v] -o DIR "
-            "(UNIVERSE.txt | -u rows:B)\n"
-            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u rows:B)\n"
+            "       symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] [-e 0|1] [-v] -o DIR "
+            "(UNIVERSE.txt | -u rows:B | -u sky:B[,even])\n"
+            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u ...)\n"
             "       symbolic close -H ROWS -k MASK -u PRED [-b \"c0 .. c9\"] [-m count|worst|first] [-y 0|1] [-s SECONDS] "
             "[-M GIB] [-v] -o DIR\n"
             "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n");
@@ -6650,7 +7071,7 @@ int main(int argc, char **argv) {
     int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0, kset = 0, shrink = 1, ymirror = 1, mset = 0, xset = 0, mgiven = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:t:u:y:l:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:t:u:y:l:e:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
         case 'b': BCAP = atoi(optarg), bopt = optarg; break;
@@ -6691,6 +7112,7 @@ int main(int argc, char **argv) {
         case 'u': uopt = optarg; break;
         case 'y': ymirror = atoi(optarg) != 0; break;
         case 'l': PLAST = atoi(optarg) < 0 ? 0 : atoi(optarg); break;
+        case 'e': PENDS = atoi(optarg) != 0; break;
         default: usage();
         }
     }
