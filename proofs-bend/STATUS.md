@@ -2309,6 +2309,16 @@ rounds. So three rounds do not tell which way this goes. Round 1 cost
 about 45 thread-hours, round 3 about 2 hours of wall time on a loaded
 machine.
 
+Round 4: 1,822,411 live (82% kept); round 5 running.
+
+More headroom does not funnel play into a small family either
+(`close -m count` from the empty board, 50 minutes each, both cut,
+so nothing is proven): six kinds without O among hole-free boards up
+to height 6 reached 61,996 boards after 2,020 decided (about 31 new
+end boards per decided board, 15 dead); seven kinds up to height 8
+reached 115,569 boards after 380 decided (about 300 per decided
+board, 40 dead).
+
 Also tried: the 26,281 boards made of five flat two-column lanes
 with heights up to 8 (`fn/pf8`). None wins one bag.
 
