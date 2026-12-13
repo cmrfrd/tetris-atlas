@@ -2295,6 +2295,23 @@ first-round decisions took 22 thread-hours, so one round costs about
 125 thread-hours, and the one-hole universes below it all died by
 losing their holed boards.
 
+### Hole-free boards up to height 5: three rounds so far
+
+Director's run, `artifacts/director/symbolic/p/sky5e`
+(`prune -H 20 -k 127 -e 0 -u sky:5,even`, 25,350,275 boards, ten
+threads, 3.5-hour slices). Live boards: 5,028,062 after round 1
+(20%), 2,977,928 after round 2 (59% kept), 2,220,691 after round 3
+(75% kept). The empty board is in after each. Height 4 kept 54%, 63%
+and 63% in its second to fourth rounds before emptying; the six-kind
+games that closed kept 87% or more from their second round on; the
+six-kind game without T kept 71%, 84%, 88% and still emptied after 28
+rounds. So three rounds do not tell which way this goes. Round 1 cost
+about 45 thread-hours, round 3 about 2 hours of wall time on a loaded
+machine.
+
+Also tried: the 26,281 boards made of five flat two-column lanes
+with heights up to 8 (`fn/pf8`). None wins one bag.
+
 ### Closed families do not shrink: 136,697 boards for six kinds (worker-1)
 
 Branch `experiment/w1-funnel`, integrated 2026-12-13. The question:
