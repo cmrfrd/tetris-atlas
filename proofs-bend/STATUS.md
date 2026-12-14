@@ -2335,19 +2335,62 @@ board, 40 dead).
 Also tried: the 26,281 boards made of five flat two-column lanes
 with heights up to 8 (`fn/pf8`). None wins one bag.
 
-### Hole-free boards up to height 6: six rounds so far
+### A closed family for the seven kinds: 4,628,646 hole-free boards up to height 6
 
-Director's run, `artifacts/director/symbolic/p/sky6e`
-(`prune -H 20 -k 127 -e 0 -u sky:6,even`, 111,004,537 boards, ten
-threads, 3.5-hour slices; round 1 in the plain mode, the rest with
-`PRUNE_CHAOTIC=1`, so later rounds are not comparable one to one with
-the plain rounds of the lower universes). Live boards: 17,202,197
-after round 1 (15.5%, the empty board in), then 9,133,987, 6,749,881,
-5,762,357, 5,284,611, 5,025,299. Removed per round: 8,068,210,
-2,384,106, 987,524, 477,746, 259,312, so each round removes 0.30,
-0.41, 0.48, 0.54 of the one before. Height 5 showed the same rising
-ratio; there it passed 1 at round 15 and the universe emptied. Not
-decided.
+Director's run, 2026-12-14, `artifacts/director/symbolic/p/sky6e` and
+`p/sky6e-r14`. The exact prune of the 111,004,537 even hole-free
+boards with column heights up to 6 (`-u sky:6,even`, seven kinds, the
+real 20 rows inside the bag) ends in a fixed point that is not empty:
+
+**`PRUNE_FIXED_POINT live=4628646 root=in H=20 K=127`.**
+
+From each of these 4,628,646 boards the player wins a whole bag of
+the seven kinds against every order, seeing only the current piece
+and the kinds left, and ends on one of them; the empty board is one
+of them. This is the first closed family found for the standard game
+in this project: a search witness that the game can be played
+forever from the empty board. It is not a Bend proof, and F1 and F2
+stay open (see the next sections for why a family of this size
+cannot be checked as tables).
+
+How it was computed. Round 1 in the plain mode: 17,202,197 boards win
+one bag. Rounds 2 to 14 with `PRUNE_CHAOTIC=1`: 9,133,987, 6,749,881,
+5,762,357, 5,284,611, 5,025,299, 4,874,473, 4,783,875, 4,727,350,
+4,692,291, 4,670,089, 4,655,864, 4,646,618, 4,636,434; from round 9
+each round removed about 0.63 of the one before, where height 5 kept
+rising past 1. The 4,636,434 boards left were then pruned as a list
+with strategy end boards kept (`PRUNE_SKY=0 -e 1`), so that only
+boards whose end boards were removed are decided again: 18 more
+rounds, removing 1,798, 1,242, 1,200, 870, 680, 520, 406, 376, 274,
+204, 70, 46, 54, 26, 10, 10, 2, 0, in 45 minutes. The greatest fixed
+point of a sub-list that contains it is the same set, so the result
+is the greatest fixed point of the whole universe.
+
+The family is `artifacts/director/witness/sky6e-k127-family.txt`
+(not committed; 110 MB; sha256 `c2b7e0569bb72d520e01be95c4cd07aedf995ba751f7dfe50412e9c8a10a3aad`).
+
+Checks so far:
+
+- An independent replay in Python with its own drop and clear code
+  (the engine of `search-c/verify_share_cert.py`): the stored
+  strategies of 1,500 family boards, the empty board first and then
+  boards reached from it (`share` with `SHARE_ROOTS=1500
+  SHARE_ORDER=bfs SHARE_DUMP=1`), followed through every order:
+  2,458,661 states, 197,563 different end boards, every end board in
+  the family, no board above 10 rows inside a bag. `PY_OK`.
+- The C replay of the same 1,500 strategies: `REPLAY_OK`, same counts.
+- Running: one plain round over the whole family with the binary from
+  before the speed work (744bf656), which must remove nothing.
+
+What it does not give. The universe was chosen by the search (no
+holes at a bag boundary, heights up to 6); nothing in a statement
+depends on it. The strategies exist only as search results: the
+first 1,500 boards alone need 5,161,395 edges (3,441 a board, before
+sharing levels off), so a certificate for the whole family would run
+to billions of edges, against about 3 million for one Bend check.
+
+Lifetimes of the hole-free universes: empty after 4 rounds at height
+3, 9 at height 4, 28 at height 5; closed at height 6.
 
 ### Closed families do not shrink: 136,697 boards for six kinds (worker-1)
 
