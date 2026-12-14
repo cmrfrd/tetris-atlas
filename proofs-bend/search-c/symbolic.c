@@ -3864,6 +3864,18 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * losing board, the mask of the first kinds that refute it (every placement of that kind
  * first loses; exact, by the same search, several times the cost of the sample), and
  * PRUNE_REFUTE prints per-kind counts. Kind bits as -k.
+ * Chaotic rounds (PRUNE_CHAOTIC=1, compact layout, off by default): a board found losing leaves
+ * the live set at once (its live bit and its mirror image's are cleared atomically; workers read
+ * the bits with relaxed loads), so later decisions of the same round use the smaller set. A loss
+ * is still sound (every set used contains F), a win may use a board removed later in the round
+ * (it only keeps the board one more round), and a round that removes nothing ran on one constant
+ * set, so the stop is the same greatest fixed point F; the per-round sets are no longer the L_i
+ * above (round files and counts differ, F does not). End lists stay valid (each is checked at
+ * the start of the next round); a strategy walk that meets a removed board keeps the root this
+ * round without a list. At a cut every in-round decision is dropped from the state (a resume
+ * decides every live board again, in either mode). Checked: the same family.txt as the Jacobi
+ * rounds for k103 sky:2,even (4,808), k126 sky:2 (empty), k111 sky:2,even, k99 sky:3,even
+ * (349,294) and k19 sky:3,even (230,674).
  * Rounds (-l K): writes DIR/round_<i>.txt (L_i, family.txt format) after every finished round
  * i and, with K > 0, stops before round K + 1 with PRUNE_STOP (no family.txt; L_K is not a
  * fixed point unless the round removed nothing); a rerun with a larger K continues. */
@@ -3900,6 +3912,10 @@ static uint8_t *PMAX5, *PSUM5, *PMIN5;
 static uint32_t PNL;                     /* listed boards (= PN without PSKY) */
 /* End lists (-e): 1 keep, 0 never, -1 (default) keep while they fit in a fifth of -M, then drop them */
 static int PENDS = -1;
+/* PRUNE_CHAOTIC=1 (rounds, compact layout): a board found losing leaves the live set at once
+ * (Gauss-Seidel), see the prune comment */
+static int PCHAOS = 0;
+static _Atomic uint64_t PCHAOS_N;
 static _Atomic int PEDROP;
 static _Atomic uint64_t PEUSED;
 static int64_t PEBUDGET;
@@ -3918,7 +3934,8 @@ static inline int64_t psky_index(const Board *b) {
     }
     return (int64_t)x;
 }
-static inline int pbit(const uint64_t *w, uint64_t i) { return (int)(w[i >> 6] >> (i & 63) & 1); }
+/* relaxed: PRUNE_CHAOTIC clears live bits while other workers read them (a plain load on arm64) */
+static inline int pbit(const uint64_t *w, uint64_t i) { return (int)(__atomic_load_n(&w[i >> 6], __ATOMIC_RELAXED) >> (i & 63) & 1); }
 static inline int palive(uint64_t i) { return PSKY ? pbit(PALIVEW, i) : PALIVE[i]; }
 static inline int plisted(uint64_t i) { return PSKY ? pbit(PLISTW, i) : 1; }
 static inline void palive_set(uint64_t i, int v) { /* main thread only */
@@ -4148,7 +4165,32 @@ static inline void padd(uint32_t P[4], uint32_t w) {
     P[2] ^= c1;
     P[3] |= c2;
 }
-static inline int pbound_core(uint32_t a, int c, uint32_t cov, const uint32_t P0[4], const uint32_t *D, int nd, uint32_t S) {
+/* the column cut (w = the board's columns, or NULL to skip it): every empty cell of a row that must
+ * be cleared is filled by a cell of one of the |S| pieces still to come, in the same column (rows
+ * are never split and columns never move); a piece spans at most 4 consecutive columns (I), 3
+ * (S, Z, T, L, J) or 2 (O), so the columns holding such empty cells are covered by |S| intervals
+ * of the widest width in S. Measured on sky3e -n 2000 -r 1, 2 threads: 21.1M to 14.1M states, 29.3
+ * to 20.8 user seconds (same sample.txt); an exact cover by the multiset of widths of S gained
+ * 0.4% of the states, a column cut on the forced set of every L nothing. A -DCCCHECK build decides
+ * every position this cut rejects and the cut without it accepts without it (its own memo) and
+ * aborts with `CCCHECK:` if one wins; it prints the count at exit. */
+#ifdef CCCHECK
+static _Thread_local int PCOLOFF = 0; /* the cut without the column cut (the CCCHECK reference search) */
+#else
+#define PCOLOFF 0
+#endif
+static inline int pcolcut(const uint32_t *w, uint32_t F, uint32_t S) {
+    uint32_t X = 0;
+    for (int k = 0; k < 10; k++) X |= (uint32_t)((F & ~w[k]) != 0) << k;
+    int wd = S & 2 ? 4 : S & 124 ? 3 : 2, n = 0, m = __builtin_popcount(S);
+    uint32_t bl = (1u << wd) - 1;
+    while (X) {
+        if (++n > m) return 0;
+        X &= ~(bl << __builtin_ctz(X));
+    }
+    return 1;
+}
+static __attribute__((always_inline)) inline int pbound_core(uint32_t a, int c, uint32_t cov, const uint32_t P0[4], const uint32_t *D, int nd, uint32_t S, const uint32_t *w) {
     int h = height_of(a), add = 4 * __builtin_popcount(S), tot = c + add, nr = __builtin_popcount(a), L = nr - PHMAX;
     if (L < 0) L = 0;
     if (!PROWS || (h <= PHMAX && !cov)) {
@@ -4166,6 +4208,7 @@ static inline int pbound_core(uint32_t a, int c, uint32_t cov, const uint32_t P0
         uint32_t F = a & (cov | (PHMAX + Lx >= 32 ? 0 : ~0u << (PHMAX + Lx)));
         int nf = __builtin_popcount(F);
         if (nf > Lx || 10 * nf - psum(P, F) > add) return 0;
+        if (w && !PCOLOFF && !pcolcut(w, F, S)) return 0;
     }
     for (; 10 * L <= tot; L++) {
         int f = tot - 10 * L;
@@ -4272,7 +4315,7 @@ static inline int phole1_tail(uint32_t a, int c, const uint32_t *w, const uint32
          * (The other columns add nothing: all their cells above a hole are forced already.) */
         uint32_t m = cov & ~w[k] & ((1u << height_of(w[k])) - 1); /* forced rows with a hole of E */
         if (m) cov |= w[k] & ~((m & -m) - 1);                       /* the cells of E above the lowest */
-        if (cov == base || pbound_core(a, c, cov, P, NULL, 0, S)) return 1;
+        if (cov == base || pbound_core(a, c, cov, P, NULL, 0, S, w)) return 1;
     }
     return 0;
 }
@@ -4280,16 +4323,16 @@ static inline int phole1(uint32_t a, int c, const uint32_t *w, const uint32_t *c
     uint32_t U = 0, M2 = 0, base = 0;
     for (int k = 0; k < 10; k++) M2 |= U & cv[k], U |= cv[k], base |= cv2[k];
     base |= M2;
-    if (!pbound_core(a, c, base, P, NULL, 0, S)) return 0;
+    if (!pbound_core(a, c, base, P, NULL, 0, S, w)) return 0;
     if (base == U) return 1;
     return phole1_tail(a, c, w, cv, cv2, U, M2, base, P, S);
 }
 /* the cut with the hole rule of the live set: cv = pcover of each column, cv2 = pcoverj(., PHOLEJ)
  * of each column (read only when PHOLECOLS == 1) */
 static inline int pcut(uint32_t a, int c, const uint32_t *w, const uint32_t *cv, const uint32_t *cv2, const uint32_t P[4], uint32_t S) {
-    if (!PROWS) return pbound_core(a, c, 0, P, NULL, 0, S);
+    if (!PROWS) return pbound_core(a, c, 0, P, NULL, 0, S, w);
     if (PHOLECOLS == 1 && !PHOLD) return phole1(a, c, w, cv, cv2, P, S);
-    return pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S);
+    return pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S, w);
 }
 #ifdef HCCHECK
 /* new cut rejects (b, S), old cut accepts: decide (b, S) with the old rule only, in a separate
@@ -4310,9 +4353,18 @@ static inline int pbound(const Board *b, uint32_t S);
 typedef struct {
     uint32_t ht[10], pre[11], suf[11], a, cv[10], cv2[10], cvpre[11], cvsuf[11], P[4];
     uint32_t pu[11], pm[11], pb[11], su[11], sm[11], sb[11]; /* PHOLECOLS == 1: prefix / suffix U, M2, cv2 rows */
-    int c;
+    uint32_t T; /* rows forced in every child without a clear (see pst_init) */
+    int c, tneed;
 } PSt;
-static inline void pst_init(const Board *b, PSt *s, int full) {
+/* full: also the covering cells and, for the children (kinds left S minus one), the early reject of
+ * `pchild`. A child without a clear has the same total tot = cells + 4 |kinds left| as b, so the
+ * same Lx = tot / 10 and the same high rows (>= hmax + Lx) in the first test of `pbound_core`;
+ * its nonempty rows and covering cells (holes stay under the cells above them; every hole rule
+ * here is monotone in the covering cells: the union, the rows covered in more than K columns,
+ * and base = M2 | cv2 rows) contain those of b. So its forced set there contains T = a & (cov |
+ * high rows) of b, and each row of T costs def(r) minus the new cells in r: a child that puts
+ * fewer than tneed = cost(T) - 4 (|S| - 1) new cells into the rows of T fails that test. */
+static inline void pst_init(const Board *b, PSt *s, int full, uint32_t S) {
     s->a = 0, s->c = 0, s->pre[0] = ~0u, s->suf[10] = ~0u;
     for (int k = 0; k < 10; k++) {
         uint32_t w = b->c[k];
@@ -4334,10 +4386,20 @@ static inline void pst_init(const Board *b, PSt *s, int full) {
             s->sm[k] = s->sm[k + 1] | (s->su[k + 1] & s->cv[k]), s->su[k] = s->su[k + 1] | s->cv[k], s->sb[k] = s->sb[k + 1] | s->cv2[k];
     }
     pslice(b->c, s->P);
+    s->T = 0, s->tneed = INT32_MIN;
+    if (!PROWS || !S) return;
+    int add = 4 * __builtin_popcount(S), Lx = (s->c + add) / 10;
+    uint32_t cov = PNOHOLE ? s->cvpre[10] : PHOLECOLS == 1 ? (PHOLD ? 0 : s->pm[10] | s->pb[10]) : pcov_rows(s->cv);
+    s->T = s->a & (cov | (PHMAX + Lx >= 32 ? 0 : ~0u << (PHMAX + Lx)));
+    s->tneed = 10 * __builtin_popcount(s->T) - psum(s->P, s->T) - (add - 4);
 }
 /* 0: not played or above H; 1: played without a clear, new window columns in nw[0..*nk);
  * 2: a row was filled (the caller uses `play`) */
-static inline int pplace(const Board *b, const PSt *s, int p, int rot, int col, uint32_t nw[4], int *nk) {
+/* pplace, pchild and pbound_core are forced inline (clang kept them as calls): one straight path
+ * per placement in pgen; measured sky5e -n 1500 6.20 to 5.39 user s, sky3e -n 2000 10.58/10.49 to
+ * 9.21/9.21, one-hole -n 300 2.30/2.30 to 2.05/2.04 (inlining pplace alone 5.89, with pchild 5.61) */
+#define PINL __attribute__((always_inline)) inline
+static PINL int pplace(const Board *b, const PSt *s, int p, int rot, int col, uint32_t nw[4], int *nk) {
     const Shape *sh = &SHAPES[p][rot];
     if (col > 10 - sh->width) return 0;
     int shift = 32;
@@ -4360,7 +4422,11 @@ static inline int pplace(const Board *b, const PSt *s, int p, int rot, int col, 
 }
 /* 1 iff (p, rot, col) is played from b within H rows and the child passes pbound(child, S2);
  * the child is written to nb */
-static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, uint32_t S2, Board *nb) {
+#ifdef CCCHECK
+static void pccheck(const Board *b, uint32_t S);
+#define pchild pchild_
+#endif
+static PINL int pchild(const Board *b, const PSt *s, int p, int rot, int col, uint32_t S2, Board *nb) {
     uint32_t nw[4], D[4];
     int nk, r = pplace(b, s, p, rot, col, nw, &nk);
     if (!r) return 0;
@@ -4369,7 +4435,9 @@ static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, 
         return play(b, p, rot, col, nb, &lines) == OUT_PLAYED && xwithin(nb) && pbound(nb, S2);
     }
     uint32_t o = 0, cov = 0;
-    for (int k = 0; k < nk; k++) o |= nw[k], D[k] = nw[k] & ~b->c[col + k];
+    int inT = 0;
+    for (int k = 0; k < nk; k++) o |= nw[k], D[k] = nw[k] & ~b->c[col + k], inT += __builtin_popcount(D[k] & s->T);
+    if (inT < s->tneed) return 0; /* fails the first test of pbound_core (see pst_init) */
     if (PROWS && PHOLECOLS == 1) {
         /* `phole1` on the child, with U, M2 and base from the parent's prefix / suffix rows outside
          * the window and the new window columns; the exempt columns only when base passes */
@@ -4381,20 +4449,22 @@ static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, 
         }
         uint32_t base = M2 | B, a2 = s->a | o;
         int r;
+        *nb = *b;
+        for (int k = 0; k < nk; k++) nb->c[col + k] = nw[k];
         if (PHOLD) r = 0;
-        else r = pbound_core(a2, s->c + 4, base, P, NULL, 0, S2);
+        else r = pbound_core(a2, s->c + 4, base, P, NULL, 0, S2, nb->c);
         if (r && base != U) {
-            uint32_t cv[10], cv2[10], w[10];
-            memcpy(cv, s->cv, sizeof cv), memcpy(cv2, s->cv2, sizeof cv2), memcpy(w, b->c, sizeof w);
-            for (int k = 0; k < nk; k++) cv[col + k] = ncv[k], cv2[col + k] = ncv2[k], w[col + k] = nw[k];
-            r = phole1_tail(a2, s->c + 4, w, cv, cv2, U, M2, base, P, S2);
+            uint32_t cv[10], cv2[10];
+            memcpy(cv, s->cv, sizeof cv), memcpy(cv2, s->cv2, sizeof cv2);
+            for (int k = 0; k < nk; k++) cv[col + k] = ncv[k], cv2[col + k] = ncv2[k];
+            r = phole1_tail(a2, s->c + 4, nb->c, cv, cv2, U, M2, base, P, S2);
         }
 #ifdef HCCHECK
         if (!r) {
             uint32_t cv[10];
             memcpy(cv, s->cv, sizeof cv);
             for (int k = 0; k < nk; k++) cv[col + k] = ncv[k];
-            int old = pbound_core(a2, s->c + 4, pcov_rows(cv), P, NULL, 0, S2);
+            int old = pbound_core(a2, s->c + 4, pcov_rows(cv), P, NULL, 0, S2, NULL);
             if (PHOLD) r = old;
             else if (old) {
                 Board cb = *b;
@@ -4414,12 +4484,29 @@ static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, 
             for (int k = 0; k < nk; k++) cv[col + k] = pcover(nw[k]);
             cov = pcov_rows(cv);
         }
-        if (!pbound_core(s->a | o, s->c + 4, cov, s->P, D, nk, S2)) return 0;
+        *nb = *b;
+        for (int k = 0; k < nk; k++) nb->c[col + k] = nw[k];
+        return pbound_core(s->a | o, s->c + 4, cov, s->P, D, nk, S2, nb->c);
     }
     *nb = *b;
     for (int k = 0; k < nk; k++) nb->c[col + k] = nw[k];
     return 1;
 }
+#ifdef CCCHECK
+#undef pchild
+/* a child the cut rejects that the cut without the column cut accepts is decided without it */
+static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, uint32_t S2, Board *nb) {
+    int r = pchild_(b, s, p, rot, col, S2, nb), lines;
+    Board rb;
+    if (!r && !PCOLOFF && play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb)) {
+        PCOLOFF = 1;
+        int old = pbound(&rb, S2);
+        PCOLOFF = 0;
+        if (old) pccheck(&rb, S2);
+    }
+    return r;
+}
+#endif
 static inline int pfits_ac(uint32_t a, int c) {
     return height_of(a) <= PHMAX && c < 256 && (PCELLS[c >> 6] >> (c & 63) & 1);
 }
@@ -4448,7 +4535,7 @@ static inline int pbound(const Board *b, uint32_t S) {
     pslice(b->c, P);
     int r = pcut(a, c, b->c, cv, cv2, P, S);
 #ifdef HCCHECK
-    if (!r && PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S)) phcheck(b, S);
+    if (!r && PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S, NULL)) phcheck(b, S);
 #endif
     return r;
 }
@@ -4541,6 +4628,20 @@ static inline void pkill(PT *t, uint32_t S, int p) {
     for (; i > 0 && c[o[i - 1]] < c[p]; i--) o[i] = o[i - 1], o[i - 1] = (uint8_t)p;
 }
 
+/* the order in which `ptry` decides the candidates of a kind (smaller first): fewest cells (line
+ * clears), then fewest holes (a hole must be cleared under a hole-free target, and holey children
+ * lose far more often), then the least bumpiness and height. Ordering only. Measured against
+ * pscore (cells, height), 2 threads, user s: sky3e -n 2000 13.03/13.12 to 10.43/10.41, sky5e
+ * -n 1500 7.84 to 6.08, one-hole -n 300 2.36/2.39 to 2.29/2.31, sky4 round-2 set -n 300 4.15 to
+ * 2.85 (3.15M to 2.00M states); holes alone (weight 16 to 2048) gave most of it, bumpiness 2 a
+ * further 1.5 to 6%, cell weights 4 and 8 the same. */
+static inline int ptscore(const Board *b) {
+    uint32_t a = 0;
+    int c = 0, holes = 0, bump = 0;
+    for (int k = 0; k < 10; k++) a |= b->c[k], c += __builtin_popcount(b->c[k]), holes += height_of(b->c[k]) - __builtin_popcount(b->c[k]);
+    for (int k = 0; k < 9; k++) bump += abs(height_of(b->c[k]) - height_of(b->c[k + 1]));
+    return c * 32 + holes * 64 + 2 * bump + height_of(a);
+}
 static inline int pscore(const Board *b) {
     uint32_t a = 0;
     int c = 0;
@@ -4549,7 +4650,107 @@ static inline int pscore(const Board *b) {
 }
 
 /* exact: 1 iff the player wins (b, S) into PALIVE with every board within H rows */
-static int pdecide(PT *t, const Board *b, uint32_t S) {
+/* Move hints (ordering only): hn[p] is a placement (rot * 16 + col) of kind p to try first. A
+ * state passes to each child the moves it has chosen so far for its other kinds, and after a
+ * child wins it takes the moves that child chose for the kinds still left. Placements in
+ * columns apart commute, so the orders p then q and q then p then reach the same (board, kinds
+ * left), which the memo already holds: a won bag costs far fewer states. */
+static int pdecide_h(PT *t, const Board *b, uint32_t S, const uint8_t *hin);
+static int pdecide(PT *t, const Board *b, uint32_t S) { return pdecide_h(t, b, S, NULL); }
+/* the hints of a won child (c, S2) for the kinds of S2 (its memo entry, if any) */
+static inline void plearn(PT *t, const Board *c, uint32_t S2, uint8_t *hn) {
+    if (!(S2 & (S2 - 1))) return;
+    int f;
+    uint64_t x = pm_find(t, c, S2, &f);
+    if (!f || !t->m[x].win) return;
+    for (int q = 0; q < 7; q++)
+        if (S2 >> q & 1 && t->m[x].mv[q] != 255) hn[q] = t->m[x].mv[q];
+}
+/* puts the candidate with move hint (if any) first in ord[0..n) */
+static inline void phint_first(const uint8_t *cm, int *ord, int n, uint8_t hint) {
+    if (hint == 255) return;
+    for (int j = 0; j < n; j++)
+        if (cm[ord[j]] == hint) {
+            int x = ord[j];
+            for (; j > 0; j--) ord[j] = ord[j - 1];
+            ord[0] = x;
+            return;
+        }
+}
+/* the candidates of kind p at (b, S) (S2 = S minus p) other than placement `skip`: the children
+ * that pass the cut, minus those the memo knows; -1 when the memo knows one wins (mv[p] and the
+ * hints are then set from it) */
+static int pgen(PT *t, const Board *b, const PSt *st, int p, uint32_t S2, Board *cand, uint8_t *cmv, uint8_t skip,
+                uint8_t *mv, uint8_t *hn) {
+    int n = 0, ls = __builtin_popcount(S2) + 1;
+    uint64_t hs[40];
+    for (int rot = 0; rot < NROT[p]; rot++)
+        for (int col = 0; col < 10; col++) {
+            int lines;
+            Board *nb = &cand[n];
+            t->plays++;
+#ifdef PBCHECK
+            {
+                Board rb;
+                int x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pbound(&rb, S2);
+                int y = pchild(b, st, p, rot, col, S2, nb);
+                if (x != y || (x && memcmp(&rb, nb, sizeof rb)) || (x && !pbound_ref(&rb, S2))) {
+                    fprintf(stderr, "PBCHECK mismatch\n");
+                    exit(9);
+                }
+            }
+#endif
+            (void)lines;
+            if (rot * 16 + col == skip || !pchild(b, st, p, rot, col, S2, nb)) continue;
+            t->lgen[ls]++;
+            cmv[n] = (uint8_t)(rot * 16 + col);
+            if (S2 & (S2 - 1)) hs[n] = xhash(nb, S2) & (t->cap - 1), __builtin_prefetch(&t->m[hs[n]]);
+            n++;
+        }
+    if (!(S2 & (S2 - 1))) return n; /* singles are not memoised */
+    int m = 0;
+    for (int j = 0; j < n; j++) {
+        int f2;
+        uint64_t h2 = pm_find_at(t, &cand[j], S2, hs[j], &f2);
+        if (f2) {
+            if (t->m[h2].win) {
+                t->kfw++;
+                mv[p] = hn[p] = cmv[j];
+                for (int q = 0; q < 7; q++)
+                    if (S2 >> q & 1 && t->m[h2].mv[q] != 255) hn[q] = t->m[h2].mv[q];
+                return -1;
+            }
+            t->kfl++;
+            continue;
+        }
+        cand[m] = cand[j], cmv[m++] = cmv[j];
+    }
+    return m;
+}
+/* decides the n candidates of kind p (fewest cells, then lowest height, the hinted one first)
+ * until one wins: 1 (mv[p] and the hints set), else 0 */
+static int ptry(PT *t, const Board *cand, const uint8_t *cmv, int n, int p, uint32_t S2, uint8_t *mv, uint8_t *hn) {
+    int ord[40], sc[40], ls = __builtin_popcount(S2) + 1;
+    for (int j = 0; j < n; j++) {
+        sc[j] = ptscore(&cand[j]), ord[j] = j;
+        for (int k = j; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
+            int x = ord[k];
+            ord[k] = ord[k - 1], ord[k - 1] = x;
+        }
+    }
+    phint_first(cmv, ord, n, hn[p]);
+    for (int j = 0; j < n; j++) {
+        t->lrec[ls]++;
+        int r = pdecide_h(t, &cand[ord[j]], S2, hn);
+        if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
+        if (r) {
+            mv[p] = hn[p] = cmv[ord[j]], plearn(t, &cand[ord[j]], S2, hn);
+            return 1;
+        }
+    }
+    return 0;
+}
+static int pdecide_h(PT *t, const Board *b, uint32_t S, const uint8_t *hin) {
     if (!S) return plive(b);
     int found;
     if (!(S & (S - 1))) { /* one kind left: some placement ends in L_{i-1} (not memoised) */
@@ -4559,7 +4760,7 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
         uint64_t hs[40];
         memset(mv, 255, sizeof mv);
         PSt st;
-        pst_init(b, &st, 0);
+        pst_init(b, &st, 0, 0);
         for (int rot = 0; rot < NROT[p]; rot++)
             for (int col = 0; col < 10; col++) {
 #ifdef PBCHECK
@@ -4599,10 +4800,23 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
     }
     if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
     PSt st;
-    pst_init(b, &st, 1);
+    pst_init(b, &st, 1, S);
+#if defined(HCCHECK) || defined(CCCHECK)
     if (!pcut(st.a, st.c, b->c, st.cv, st.cv2, st.P, S)) { /* pbound(b, S) */
+#else
+    /* a child of a search state (hints given) passed this cut in pchild already */
+    if (!hin && !pcut(st.a, st.c, b->c, st.cv, st.cv2, st.P, S)) { /* pbound(b, S) */
+#endif
+#ifdef CCCHECK
+        if (!PCOLOFF) {
+            PCOLOFF = 1;
+            int old = pcut(st.a, st.c, b->c, st.cv, st.cv2, st.P, S);
+            PCOLOFF = 0;
+            if (old) pccheck(b, S);
+        }
+#endif
 #ifdef HCCHECK
-        if (PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(st.a, st.c, pcov_rows(st.cv), st.P, NULL, 0, S)) phcheck(b, S);
+        if (PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(st.a, st.c, pcov_rows(st.cv), st.P, NULL, 0, S, NULL)) phcheck(b, S);
 #endif
         return 0;
     }
@@ -4613,80 +4827,36 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
         return 0;
     }
     t->states++, t->lvl[__builtin_popcount(S)]++;
-    Board cand[7][40];
+    int ls = __builtin_popcount(S);
+    Board cand[7][40], hb[7];
     uint8_t cmv[7][40];
-    int nc[7], need[7], nneed = 0;
-    uint8_t mv[7];
+    int nc[7], need[7], nneed = 0, hk[7], nhk = 0;
+    uint8_t mv[7], hn[7], hmv[7];
     memset(mv, 255, sizeof mv);
+    if (hin) memcpy(hn, hin, 7);
+    else memset(hn, 255, 7);
     for (int oi = 0; oi < 7; oi++) { /* stops at the first kind without a candidate */
         int p = t->kord[S][oi];
         if (!(S >> p & 1)) continue;
         uint32_t S2 = S & ~(1u << p);
-        int done = 0, n = 0;
-        uint64_t hs[40];
-        for (int rot = 0; rot < NROT[p]; rot++)
-            for (int col = 0; col < 10; col++) {
-                int lines;
-                Board *nb = &cand[p][n];
-                t->plays++;
-#ifdef PBCHECK
-                {
-                    Board rb;
-                    int x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pbound(&rb, S2);
-                    int y = pchild(b, &st, p, rot, col, S2, nb);
-                    if (x != y || (x && memcmp(&rb, nb, sizeof rb)) || (x && !pbound_ref(&rb, S2))) {
-                        fprintf(stderr, "PBCHECK mismatch\n");
-                        exit(9);
-                    }
-                }
-#endif
-                (void)lines;
-                if (!pchild(b, &st, p, rot, col, S2, nb)) continue;
-                t->lgen[__builtin_popcount(S)]++;
-                cmv[p][n] = (uint8_t)(rot * 16 + col);
-                if (S2 & (S2 - 1)) hs[n] = xhash(nb, S2) & (t->cap - 1), __builtin_prefetch(&t->m[hs[n]]);
-                n++;
-            }
-        nc[p] = 0;
-        if (!(S2 & (S2 - 1))) nc[p] = n; /* singles are not memoised */
-        else for (int j = 0; j < n; j++) {
-            int f2;
-            uint64_t h2 = pm_find_at(t, &cand[p][j], S2, hs[j], &f2);
-            if (f2) {
-                if (t->m[h2].win) t->kfw++;
-                else t->kfl++;
-                if (t->m[h2].win) {
-                    mv[p] = cmv[p][j], done = 1;
-                    break;
-                }
-                continue;
-            }
-            cand[p][nc[p]] = cand[p][j], cmv[p][nc[p]++] = cmv[p][j];
+        if (hn[p] != 255 && pchild(b, &st, p, hn[p] / 16, hn[p] % 16, S2, &hb[p])) {
+            hk[nhk++] = p, hmv[p] = hn[p]; /* a hinted placement that passes the cut: this kind goes last */
+            continue;
         }
-        if (done) continue;
-        if (!nc[p]) {
-            t->lzero[__builtin_popcount(S)]++;
+        int n = pgen(t, b, &st, p, S2, cand[p], cmv[p], 255, mv, hn);
+        if (n < 0) continue;
+        nc[p] = n;
+        if (!n) {
+            t->lzero[ls]++;
             pkill(t, S, p);
             pm_store(t, b, S, 0, mv);
             return 0;
         }
-        if (nc[p] <= PEAGER && __builtin_popcount(S) >= PEAGER_MIN) {
+        if (n <= PEAGER && ls >= PEAGER_MIN) {
             /* a kind with very few candidates is decided at once (it often refutes the state,
              * and then the other kinds need not be generated) */
-            int ok = 0, n2 = nc[p], ord[40], sc[40];
-            for (int j = 0; j < n2; j++) {
-                sc[j] = pscore(&cand[p][j]), ord[j] = j;
-                for (int k = j; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
-                    int x = ord[k];
-                    ord[k] = ord[k - 1], ord[k - 1] = x;
-                }
-            }
-            for (int j = 0; j < n2 && !ok; j++) {
-                t->lrec[__builtin_popcount(S)]++;
-                int r = pdecide(t, &cand[p][ord[j]], S2);
-                if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
-                if (r) mv[p] = cmv[p][ord[j]], ok = 1;
-            }
+            int ok = ptry(t, cand[p], cmv[p], n, p, S2, mv, hn);
+            if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
             if (!ok) {
                 pkill(t, S, p);
                 pm_store(t, b, S, 0, mv);
@@ -4696,34 +4866,60 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
         }
         need[nneed++] = p;
     }
-    for (int i = 1; i < nneed; i++) /* fewest candidates first */
-        for (int j = i; j > 0 && nc[need[j]] < nc[need[j - 1]]; j--) {
-            int x = need[j];
-            need[j] = need[j - 1], need[j - 1] = x;
-        }
-    for (int i = 0; i < nneed; i++) {
-        int p = need[i], n = nc[p], ord[40], sc[40], ok = 0;
+    /* hinted kinds: the hinted placement first (its child alone: when it wins, the other
+     * placements of the kind are never generated), then the others as above */
+    for (int i = 0; i < nhk; i++) {
+        int p = hk[i], ok = 0;
         uint32_t S2 = S & ~(1u << p);
-        for (int j = 0; j < n; j++) {
-            sc[j] = pscore(&cand[p][j]), ord[j] = j;
-            for (int k = j; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
-                int x = ord[k];
-                ord[k] = ord[k - 1], ord[k - 1] = x;
-            }
+        uint8_t hm = hmv[p];
+        t->lrec[ls]++;
+        int r = pdecide_h(t, &hb[p], S2, hn);
+        if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
+        if (r) {
+            mv[p] = hm, plearn(t, &hb[p], S2, hn);
+            continue;
         }
-        for (int j = 0; j < n && !ok; j++) {
-            t->lrec[__builtin_popcount(S)]++;
-            int r = pdecide(t, &cand[p][ord[j]], S2);
-            if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
-            if (r) mv[p] = cmv[p][ord[j]], ok = 1;
-        }
+        int n = pgen(t, b, &st, p, S2, cand[p], cmv[p], hm, mv, hn);
+        if (n < 0) continue;
+        if (n) ok = ptry(t, cand[p], cmv[p], n, p, S2, mv, hn);
+        else t->lzero[ls]++;
+        if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
         if (!ok) {
             pkill(t, S, p);
             pm_store(t, b, S, 0, mv);
             return 0;
         }
     }
-    t->lwin[__builtin_popcount(S)]++;
+    int bsc[7];
+    for (int i = 0; i < nneed; i++) {
+        int p = need[i], m = INT32_MAX;
+        for (int j = 0; j < nc[p]; j++) {
+            int x = ptscore(&cand[p][j]);
+            if (x < m) m = x;
+        }
+        bsc[p] = m;
+    }
+    /* the kinds with more than PEAGER candidates are tried worst first: by their best candidate's
+     * ptscore, highest first (the kind whose best placement looks worst most likely refutes the
+     * state; at a won state the order does not matter). Ordering only. Measured against fewest
+     * candidates first, 2 threads, user s: sky3e -n 2000 8.88/8.84 to 7.76/7.87, sky5e -n 1500
+     * 5.23/5.23 to 4.55/4.53, one-hole -n 300 1.98/1.99 to 1.79/1.69, sky4 round-2 set -n 300
+     * 2.55/2.48 to 2.33/2.34. */
+    for (int i = 1; i < nneed; i++)
+        for (int j = i; j > 0 && bsc[need[j]] > bsc[need[j - 1]]; j--) {
+            int x = need[j];
+            need[j] = need[j - 1], need[j - 1] = x;
+        }
+    for (int i = 0; i < nneed; i++) {
+        int p = need[i], ok = ptry(t, cand[p], cmv[p], nc[p], p, S & ~(1u << p), mv, hn);
+        if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
+        if (!ok) {
+            pkill(t, S, p);
+            pm_store(t, b, S, 0, mv);
+            return 0;
+        }
+    }
+    t->lwin[ls]++;
     pm_store(t, b, S, 1, mv);
     return 1;
 }
@@ -4821,7 +5017,7 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
 static uint8_t prefute(PT *t, const Board *b) {
     uint8_t m = 0;
     PSt st;
-    pst_init(b, &st, 1);
+    pst_init(b, &st, 1, KINDS);
     for (int p = 0; p < 7; p++) {
         if (!(KINDS >> p & 1)) continue;
         uint32_t S2 = KINDS & ~(1u << p);
@@ -4848,12 +5044,25 @@ static void proot(PT *t, uint32_t i, uint32_t slot, int keep_ends) {
     if (!r) {
         if (PREF) PREF[slot] = prefute(t, &b);
         pstat_set(i, 3);
+        if (PCHAOS) { /* the board and its mirror image leave the live set now */
+            uint32_t j = PMIRROR ? pmir(i) : i;
+            __atomic_fetch_and(&PALIVEW[i >> 6], ~(1ull << (i & 63)), __ATOMIC_RELAXED);
+            if (j != i) pstat_set(j, 3), __atomic_fetch_and(&PALIVEW[j >> 6], ~(1ull << (j & 63)), __ATOMIC_RELAXED);
+            atomic_fetch_add(&PCHAOS_N, 1);
+        }
         return;
     }
     t->won++;
     if (keep_ends) {
         t->wgen++, t->egn++, t->en = 0;
         if (!pwalk(t, &b, KINDS)) return;
+        if (PCHAOS && t->bad) {
+            /* chaotic: the strategy (or a memo entry it used) reached a board removed after it was
+             * found; the board stays live this round without a list and is decided again next round */
+            t->bad = 0;
+            pstat_set(i, 2);
+            return;
+        }
         /* -e auto: the lists would pass their share of -M; every list is dropped at the end of
          * the round (every live board is then decided again each round: the same L_i) */
         if (PENDS < 0 && (int64_t)(atomic_fetch_add(&PEUSED, t->en) + t->en) * 4 > PEBUDGET) atomic_store(&PEDROP, 1);
@@ -4897,14 +5106,21 @@ static void *pworker(void *arg) {
 }
 
 static PT *PTS;
-static void pthreads_init(void) {
+static void pthreads_init(int prune) {
     PTS = calloc((size_t)PTHREADS, sizeof(PT));
     uint64_t share = (uint64_t)(0.5 * (double)MEMCAP / PTHREADS), cm = 1u << 16;
     /* the memo is nearly useless on hole-free universes (sky3e -n 2000 -r 1, 2 threads: 549
      * hits in 21M states; 29.3 user seconds with 16 MiB per thread, 31.1 with 512 MiB), so the
-     * compact layout caps it at 64 MiB per thread; PRUNE_MEMO_MB=X sets the cap (MiB per thread) */
+     * compact layout capped it at 64 MiB per thread. With move hints its hits are transpositions
+     * inside one root, which a small table keeps: prune caps it at 8 MiB per thread in both
+     * layouts (sky5e -n 1500 -r 1, 2 threads: 7.62/7.50 user s against 7.89/7.95 with 64 MiB,
+     * peak 61 against 296 MB; one-hole h2e1h -n 300 -r 3: 2.48/2.44 against 2.59/2.56, peak 51
+     * against 286 MB); share too except with SHARE_STRAT=first, whose certificate takes the memo's
+     * moves (same and reuse only check moves with it: k126 sky3e family SHARE_ROOTS=8000, same,
+     * 33.66 against 32.92 user s, peak 311 against 205 MB). PRUNE_MEMO_MB=X sets the cap (MiB per
+     * thread) */
     const char *mm = getenv("PRUNE_MEMO_MB");
-    uint64_t mcap = mm ? (uint64_t)(atof(mm) * (double)(1u << 20)) : PSKY ? 64ull << 20 : UINT64_MAX;
+    uint64_t mcap = mm ? (uint64_t)(atof(mm) * (double)(1u << 20)) : prune ? 8ull << 20 : PSKY ? 64ull << 20 : UINT64_MAX;
     if (share > mcap) share = mcap;
     while (cm * 2 * sizeof(PEnt) <= share) cm *= 2;
     for (int i = 0; i < PTHREADS; i++) {
@@ -4925,8 +5141,14 @@ static void pthreads_init(void) {
 #ifdef HCCHECK
 static _Atomic uint32_t PHROUND = 1;
 #endif
+#ifdef CCCHECK
+static _Atomic uint32_t PHROUND_CC = 1;
+#endif
 static void pthreads_newround(void) {
     for (int i = 0; i < PTHREADS; i++) PTS[i].gen++, PTS[i].n = 0, PTS[i].an = 0;
+#ifdef CCCHECK
+    PHROUND_CC++; /* the live set changes: the reference memos are dropped */
+#endif
 #ifdef HCCHECK
     PHROUND++; /* the live set changes: the reference memos are dropped */
 #endif
@@ -4960,6 +5182,40 @@ static void phcheck(const Board *b, uint32_t S) {
     if (r && !atomic_load(&PSTOPF)) {
         PHCHECKWINS++;
         fprintf(stderr, "HCCHECK: the new hole cut rejected a position that wins (S=%u):", S);
+        for (int k = 0; k < 10; k++) fprintf(stderr, " %u", b->c[k]);
+        fprintf(stderr, "\n");
+        exit(9);
+    }
+}
+#endif
+#ifdef CCCHECK
+static _Thread_local PT *PCCT;
+static _Thread_local uint32_t PCCTROUND;
+static _Atomic uint64_t PCCHECKS;
+static void pccheck_report(void) {
+    fprintf(stderr, "CCCHECK checks=%llu wins=0 (positions the column cut rejected and the cut without it accepted, each decided without it)\n",
+            (unsigned long long)PCCHECKS);
+}
+static void pccheck(const Board *b, uint32_t S) {
+    static _Atomic int reg = 0;
+    if (!atomic_exchange(&reg, 1)) atexit(pccheck_report);
+    if (!PCCT) {
+        PT *t = calloc(1, sizeof(PT));
+        t->id = 254, t->cap = 1u << 16, t->capmax = 1u << 20, t->gen = 1;
+        for (int S2 = 0; S2 < 128; S2++)
+            for (int q = 0; q < 7; q++) t->kord[S2][q] = (uint8_t)q;
+        t->m = aligned_alloc(64, t->cap * sizeof(PEnt));
+        if (!t->m) exit(4);
+        memset(t->m, 0, t->cap * sizeof(PEnt));
+        PCCT = t, PCCTROUND = PHROUND_CC;
+    }
+    if (PCCTROUND != PHROUND_CC) PCCT->gen++, PCCT->n = 0, PCCTROUND = PHROUND_CC;
+    PCOLOFF = 1;
+    int r = pdecide(PCCT, b, S);
+    PCOLOFF = 0;
+    PCCHECKS++;
+    if (r && !atomic_load(&PSTOPF)) {
+        fprintf(stderr, "CCCHECK: the column cut rejected a position that wins (S=%u):", S);
         for (int k = 0; k < 10; k++) fprintf(stderr, " %u", b->c[k]);
         fprintf(stderr, "\n");
         exit(9);
@@ -5589,7 +5845,7 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     printf("PRUNE H=%d K=%u universe=%u (%s) above_H=%d empty_in_U=%d threads=%d load_secs=%.1f\n", H, KINDS, PNL, uspec,
            above, empty_in, PTHREADS, now_s() - tl);
     if (PSKY) printf("PRUNE_LAYOUT compact heights<=%d indices=%u (hole-free; 4 bits per index)\n", PSKYH, PN);
-    pthreads_init();
+    pthreads_init(1);
     PMIR = NULL, PMIRROR = 0;
     int ksym = pmirror_mask(KINDS) == KINDS;
     if (ymirror && ksym) {
@@ -5713,6 +5969,15 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
      * while all of it fits in a fifth of -M */
     PEBUDGET = (int64_t)(MEMCAP / 5) - 13 * (int64_t)PN;
     if (PENDS < 0 && PEBUDGET < 16 * (int64_t)PN) PENDS = 0;
+    {
+        const char *gs = getenv("PRUNE_CHAOTIC");
+        PCHAOS = gs && atoi(gs);
+        if (PCHAOS && (!PSKY || getenv("PRUNE_SHRINK"))) {
+            fprintf(stderr, "PRUNE_CHAOTIC needs the compact layout and no PRUNE_SHRINK\n");
+            return 2;
+        }
+        if (PCHAOS) printf("PRUNE_CHAOTIC on (a losing board leaves the live set at once; rounds differ from L_i)\n");
+    }
     PKEEP = PENDS != 0;
     if (PKEEP) {
         PDOFF = calloc(PN ? PN : 1, 8), PDLEN = malloc((size_t)(PN ? PN : 1) * 4), PDTH = malloc(PN ? PN : 1);
@@ -5775,6 +6040,9 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
         if (PSTOPF) {
             uint32_t left = 0;
             PFOR_ALIVE(i) left += pstat(i) == 1 && (!PMIRROR || pmir((uint32_t)i) >= i);
+            /* chaotic: the decisions of this round may have used boards removed since, so a resume
+             * (in either mode) decides every live board again */
+            if (PCHAOS) pstat_from_alive(0);
             int ok = psave(dir, round);
             printf("PRUNE_CUT round=%d live_before=%u undecided=%u of %u saved=%d secs=%.1f H=%d K=%u (a cut proves "
                    "nothing; rerun to continue)\n",
@@ -5811,6 +6079,7 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             if (s != 2) palive_set(i, 0);
             else live++;
         }
+        if (PCHAOS) removed = live0 - live; /* the losers left the live set during the round */
         done_rounds = round;
         printf("ROUND %d live=%u removed=%u decided=%u kept=%u ends=%llu secs=%.1f\n", round, live, removed, nt, kept,
                (unsigned long long)PDN, now_s() - tr);
@@ -5969,7 +6238,7 @@ static int fwalk(FT *f, const Board *b, uint32_t S) {
         return fwalk(f, &best, 0);
     }
     PSt st;
-    pst_init(b, &st, 1);
+    pst_init(b, &st, 1, S);
     for (int p = 0; p < 7; p++) {
         if (!(S >> p & 1)) continue;
         uint32_t S2 = S & ~(1u << p);
@@ -6438,6 +6707,23 @@ static void sins_big(SBig *t, uint64_t cap, const SBig *e) {
     while (t[h].flag) h = (h + 1) & (cap - 1);
     t[h] = *e;
 }
+/* a one-hash filter over the small states (4 bits per table slot, rebuilt with the table): a clear
+ * bit means (b, S) is absent, so SHARE_STRAT=same skips most of its lookups of (b, T) for every
+ * subset T (a set bit only sends the lookup to the table: same results) */
+static uint64_t *SFL;
+static uint64_t SFLBITS;
+static inline uint64_t sfl_bit(uint64_t h) { return (h >> 24) & (SFLBITS - 1); }
+static void sfl_build(void) {
+    free(SFL);
+    SFLBITS = SGCAP * 4;
+    SFL = calloc(SFLBITS / 64, 8);
+    if (!SFL) fprintf(stderr, "share: out of memory\n"), exit(4);
+    for (uint64_t i = 0; i < SGCAP; i++)
+        if (SG[i].flag) {
+            uint64_t x = sfl_bit(shash(SG[i].lo, SG[i].hi));
+            SFL[x >> 6] |= 1ull << (x & 63);
+        }
+}
 static void sgrow(uint64_t nc) {
     if (nc * sizeof(SEnt) + SGCAP * sizeof(SEnt) > MEMCAP * 3 / 4) {
         fprintf(stderr, "SHARE_FULL the table needs %llu slots (%.2f GiB); raise -M\n", (unsigned long long)nc,
@@ -6449,6 +6735,7 @@ static void sgrow(uint64_t nc) {
     for (uint64_t i = 0; i < SGCAP; i++)
         if (SG[i].flag) sins_small(n, nc, &SG[i]);
     free(SG), SG = n, SGCAP = nc;
+    if (SFL) sfl_build();
 }
 static void sput(const Board *b, uint32_t S, const uint8_t *mv) { /* (b, S) absent */
     SEnt e;
@@ -6456,6 +6743,10 @@ static void sput(const Board *b, uint32_t S, const uint8_t *mv) { /* (b, S) abse
         if ((SGN + 1) * 10 > SGCAP * 7) sgrow(SGCAP * 2);
         memcpy(e.mv, mv, 7), e.flag = 1;
         sins_small(SG, SGCAP, &e), SGN++;
+        if (SFL) {
+            uint64_t x = sfl_bit(shash(e.lo, e.hi));
+            SFL[x >> 6] |= 1ull << (x & 63);
+        }
         return;
     }
     if ((SON + 1) * 10 > SOCAP * 7) {
@@ -6489,12 +6780,12 @@ static int schoose1(const Board *b, uint32_t S, int p, uint8_t *out) {
     Board cand[40];
     uint8_t cm[40];
     int n = 0, ord[40], sc[40];
+    PSt st; /* incremental placements: pchild = play, within H, pbound; pleaf = play, within H, pfits */
+    pst_init(b, &st, S2 != 0, S);
     for (int rot = 0; rot < NROT[p]; rot++)
         for (int col = 0; col < 10; col++) {
             Board nb;
-            int lines;
-            if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
-            if (!S2 ? !plive(&nb) : !pbound(&nb, S2)) continue;
+            if (S2 ? !pchild(b, &st, p, rot, col, S2, &nb) : !pleaf(b, &st, p, rot, col, &nb) || !plive(&nb)) continue;
             if (!S2 && SSTRAT == 0) return *out = (uint8_t)(rot * 16 + col), 1; /* pwalk's choice */
             cand[n] = nb, cm[n] = (uint8_t)(rot * 16 + col), sc[n] = pscore(&nb), ord[n] = n;
             for (int k = n; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
@@ -6513,10 +6804,13 @@ static int schoose1(const Board *b, uint32_t S, int p, uint8_t *out) {
     }
     for (int j = 0; j < n; j++)
         if (sget(&cand[ord[j]], S2)) return *out = cm[ord[j]], 1;
+    uint64_t lo0, hi0;
+    int small = SFL && spack(b, 0, &lo0, &hi0);
     if (SSTRAT == 2) /* a move p already plays from b at another kinds-left set */
         for (uint32_t T = KINDS;; T = (T - 1) & KINDS) {
             if ((T >> p & 1) && T != S) {
-                uint8_t *e = sget(b, T);
+                uint64_t x = small ? sfl_bit(shash(lo0, hi0 | (uint64_t)T << 56)) : 0;
+                uint8_t *e = small && !(SFL[x >> 6] >> (x & 63) & 1) ? NULL : sget(b, T);
                 if (e && e[p] != 255)
                     for (int j = 0; j < n; j++)
                         if (cm[j] == e[p]) {
@@ -6689,7 +6983,7 @@ static int share_mode(const char *dir, const char *fam) {
         memset(PALIVE, 1, PN);
     }
     PTHREADS = 1, PMIRROR = 0;
-    pthreads_init();
+    pthreads_init(SSTRAT != 0); /* the small memo of prune, except for first (which takes the memo's moves) */
     ST = &PTS[0];
     pbounds();
     plive_build();
@@ -6704,6 +6998,7 @@ static int share_mode(const char *dir, const char *fam) {
     int64_t root = plookup(&e0);
     int rs = sload(dir, uh, &fcur);
     if (rs < 0) return 2;
+    if (SSTRAT == 2) sfl_build();
     static const char *SN[3] = {"first", "reuse", "same"};
     printf("SHARE H=%d K=%u family=%u (%s) strat=%s order=%s roots_limit=%llu empty_in=%d load_secs=%.1f%s\n", H, KINDS, PNL, fam,
            SN[SSTRAT], SBFS ? "bfs" : "file", (unsigned long long)limit, root >= 0, now_s() - tl, rs ? " RESUMED" : "");
@@ -7297,11 +7592,12 @@ static int cdecide(KMemo *t, int tier, const Board *b, uint32_t S) {
         int p = __builtin_ctz(S), best = -1, br = 99, bs = 0;
         uint8_t mv[7];
         memset(mv, 255, sizeof mv);
+        PSt st; /* pleaf = play, within H, pfits (incremental, as prune) */
+        pst_init(b, &st, 0, 0);
         for (int rot = 0; rot < NROT[p]; rot++)
             for (int col = 0; col < 10; col++) {
                 Board nb;
-                int lines;
-                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pfits(&nb)) continue;
+                if (!pleaf(b, &st, p, rot, col, &nb)) continue;
                 int r = crank(&nb, tier);
                 if (r < 0) continue;
                 int sc = cscore(&nb);
@@ -7330,15 +7626,16 @@ static int cdecide(KMemo *t, int tier, const Board *b, uint32_t S) {
     int nc[7], need[7], nneed = 0;
     uint8_t mv[7];
     memset(mv, 255, sizeof mv);
+    PSt st; /* pchild = play, within H, pbound (incremental, as prune; the same candidates in order) */
+    pst_init(b, &st, 1, S);
     for (int p = 0; p < 7; p++) {
         if (!(S >> p & 1)) continue;
         uint32_t S2 = S & ~(1u << p);
         int done = 0, n = 0;
         for (int rot = 0; rot < NROT[p]; rot++)
             for (int col = 0; col < 10; col++) {
-                int lines;
                 Board *nb = &cand[p][n];
-                if (play(b, p, rot, col, nb, &lines) != OUT_PLAYED || !xwithin(nb) || !pbound(nb, S2)) continue;
+                if (!pchild(b, &st, p, rot, col, S2, nb)) continue;
                 cmv[p][n++] = (uint8_t)(rot * 16 + col);
             }
         nc[p] = 0;

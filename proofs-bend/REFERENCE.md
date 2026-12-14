@@ -982,8 +982,20 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   (table, no lists), `PRUNE_STATE2` (table, lists), `PRUNE_STATE3`
   (compact; refused by the table layout and by binaries before
   2026-12-13); the compact layout also reads 1 and 2. In the compact
-  layout the per-thread memo is capped at 64 MiB (`PRUNE_MEMO_MB`
-  overrides): it is almost never hit on hole-free universes.
+  layout the per-thread memo is capped (`PRUNE_MEMO_MB` overrides):
+  since 2026-12-13 at 8 MiB in every layout. The search orders
+  placements by a score and remembers a move per kind and position
+  ("hints") so that different orders meet in the memo; these change
+  which strategy is found first, never a decision. Two more sound
+  cuts apply: the columns that hold empty cells of rows that must
+  clear have to be covered by one interval per piece left, and a
+  placement that adds too few cells to those rows is rejected before
+  its board is built. A `-DCCCHECK` build re-decides every position
+  the column cut rejects without it and exits with `CCCHECK:` if one
+  wins. `PRUNE_CHAOTIC=1` (compact layout, off by default) removes a
+  losing board from the live set at once: the fixed point is the
+  same, the per-round sets and round files are not, and a run takes
+  12 to 15% less time.
   Experimental, for shrinking a closed family: `PRUNE_SHRINK=F`
   (compact layout, `-y 0 -e 1`) goes on after a fixed point with the
   empty board in: it keeps the boards reachable from the empty board

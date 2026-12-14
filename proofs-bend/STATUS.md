@@ -2309,7 +2309,7 @@ rounds. So three rounds do not tell which way this goes. Round 1 cost
 about 45 thread-hours, round 3 about 2 hours of wall time on a loaded
 machine.
 
-Round 4: 1,822,411 live (82% kept); round 5 running.
+Rounds 4 to 7: 1,822,411, 1,574,577, 1,403,689, 1,274,761 live (82%, 86%, 89%, 91% kept), the empty board in. From round 8 the run uses the faster build below.
 
 More headroom does not funnel play into a small family either
 (`close -m count` from the empty board, 50 minutes each, both cut,
@@ -2410,6 +2410,62 @@ given by a rule, with its one-bag step proved by reasoning over the
 rule instead of by listing boards. No such rule is known. The search
 for a seven-kind family goes on because its existence and its shape
 are what such a rule would have to describe.
+
+### The exact search is 3.7 times faster and far smaller (worker-2)
+
+Branch `experiment/w2-perf`, integrated 2026-12-13, asked for by the
+owner: 14 changes to `search-c/symbolic.c`, each kept only if every
+reference result stayed identical, worked until five ideas in a row
+gained under 3%.
+
+Director's measurement, old binary (744bf656) against new, two
+threads, same session (user CPU seconds / peak memory):
+
+| Benchmark | Before | After | Faster |
+|---|---|---|---|
+| even hole-free heights up to 3, `-n 2000 -r 1` | 28.92 / 250 MB | 7.89 / 26 MB | 3.67 times |
+| even hole-free heights up to 5, `-n 2000 -r 1` | 23.69 / 282 MB | 6.02 / 58 MB | 3.94 times |
+| one hole within two rows, `-n 300 -r 3` | 4.14 / 528 MB | 1.77 / 48 MB | 2.34 times |
+
+The same boards win in each (422, 399, 14); the states searched fall
+from 21.1 to 8.3 million, 17.0 to 6.3 million and 2.11 to 1.30
+million.
+
+The changes, with the worker's measurement of each alone when it was
+accepted (height-3 sample; not rerun one by one):
+
+| Change | Effect |
+|---|---|
+| Column cut: empty cells of rows that must clear need one covering interval per piece left | 29% less time, a third fewer states |
+| Early reject of a placement that adds too few cells to the rows that must clear | 9% |
+| Move hints: a remembered move per kind makes different orders meet in the memo | 25% |
+| A hinted placement is tried alone before its kind is generated | 6% |
+| Placements ordered by a score (cells, holes, bumpiness, height) | 20% |
+| The three hottest functions forced inline | 12% |
+| Kinds with many placements tried worst first | 12% |
+| A cut skipped on children that already passed it | 4% |
+| Memo capped at 8 MiB a thread | 2.5%, and 263 to 28 MB |
+| `PRUNE_CHAOTIC=1` (off by default): a losing board leaves the live set at once | 12 to 15% on a whole run when on |
+| `share` and `close` use the fast placement code; `share` skips impossible lookups and uses the small memo | `share` 1.79 times faster, 310 to 205 MB; `close` 12% per board |
+
+About twenty other ideas were measured and dropped (under 3% or
+worse). `lattice.c` and `complete.c` are unchanged.
+
+Checked by the director with the new build against results of the
+build before it: the built-in `check` ends `CHECK_OK`; the height-2
+six-kind run gives byte-identical round files (14,182, 2,675, 522,
+42, 0); the 1,200-board height-3 sample file and the 300-board
+one-hole sample file are byte-identical; the five-kind run gives the
+same 4,808-board family; `share` gives 200,220 states and 475,283
+edges with `REPLAY_OK`; round 1 of the 355,254-board height-4 list
+gives a byte-identical round file (224,891 live); the one-hole
+universe within two rows gives 4,030, 18, 0; a `-DCCCHECK` build
+re-decided 696,173 and 235,553 positions the column cut rejected on
+a hole-free and a one-hole sample and found none that wins.
+
+What it buys: a round of the height-5 universe that took two hours
+takes about half an hour, and `-u sky:6,even` (111 million boards)
+comes down to an estimated 40 to 120 thread-hours a round.
 
 ### Two long plan-search slices ended without an answer
 
