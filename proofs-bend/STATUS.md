@@ -2476,6 +2476,14 @@ universe within two rows gives 4,030, 18, 0; a `-DCCCHECK` build
 re-decided 696,173 and 235,553 positions the column cut rejected on
 a hole-free and a one-hole sample and found none that wins.
 
+`PRUNE_CHAOTIC=1` checked by the director: the six-kind game without
+O on the even hole-free boards up to height 3 gives the same
+221,514-board family byte for byte in 9 rounds instead of 13 (98
+seconds on ten threads on a quiet machine), also across three cuts
+and resumes; the 355,254-board height-4 list empties in 4 rounds
+instead of 6. With slices shorter than a round it never finishes a
+round (it decides every live board again after a cut).
+
 What it buys: a round of the height-5 universe that took two hours
 takes about half an hour, and `-u sky:6,even` (111 million boards)
 comes down to an estimated 40 to 120 thread-hours a round.

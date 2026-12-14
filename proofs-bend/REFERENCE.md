@@ -994,8 +994,11 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   the column cut rejects without it and exits with `CCCHECK:` if one
   wins. `PRUNE_CHAOTIC=1` (compact layout, off by default) removes a
   losing board from the live set at once: the fixed point is the
-  same, the per-round sets and round files are not, and a run takes
-  12 to 15% less time.
+  same, the per-round sets and round files are not, and a run needs
+  fewer rounds. After a `-s` cut in this mode the boards already
+  removed stay removed but every live board of the running round is
+  decided again, so a slice must be longer than one round to make
+  full progress; run a long first round without it.
   Experimental, for shrinking a closed family: `PRUNE_SHRINK=F`
   (compact layout, `-y 0 -e 1`) goes on after a fixed point with the
   empty board in: it keeps the boards reachable from the empty board
