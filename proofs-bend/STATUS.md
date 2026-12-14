@@ -2335,6 +2335,20 @@ board, 40 dead).
 Also tried: the 26,281 boards made of five flat two-column lanes
 with heights up to 8 (`fn/pf8`). None wins one bag.
 
+### Hole-free boards up to height 6: six rounds so far
+
+Director's run, `artifacts/director/symbolic/p/sky6e`
+(`prune -H 20 -k 127 -e 0 -u sky:6,even`, 111,004,537 boards, ten
+threads, 3.5-hour slices; round 1 in the plain mode, the rest with
+`PRUNE_CHAOTIC=1`, so later rounds are not comparable one to one with
+the plain rounds of the lower universes). Live boards: 17,202,197
+after round 1 (15.5%, the empty board in), then 9,133,987, 6,749,881,
+5,762,357, 5,284,611, 5,025,299. Removed per round: 8,068,210,
+2,384,106, 987,524, 477,746, 259,312, so each round removes 0.30,
+0.41, 0.48, 0.54 of the one before. Height 5 showed the same rising
+ratio; there it passed 1 at round 15 and the universe emptied. Not
+decided.
+
 ### Closed families do not shrink: 136,697 boards for six kinds (worker-1)
 
 Branch `experiment/w1-funnel`, integrated 2026-12-13. The question:
