@@ -2295,7 +2295,7 @@ first-round decisions took 22 thread-hours, so one round costs about
 125 thread-hours, and the one-hole universes below it all died by
 losing their holed boards.
 
-### Hole-free boards up to height 5: three rounds so far
+### Hole-free boards up to height 5: empty after 28 rounds
 
 Director's run, `artifacts/director/symbolic/p/sky5e`
 (`prune -H 20 -k 127 -e 0 -u sky:5,even`, 25,350,275 boards, ten
@@ -2309,7 +2309,20 @@ rounds. So three rounds do not tell which way this goes. Round 1 cost
 about 45 thread-hours, round 3 about 2 hours of wall time on a loaded
 machine.
 
-Rounds 4 to 7: 1,822,411, 1,574,577, 1,403,689, 1,274,761 live (82%, 86%, 89%, 91% kept), the empty board in. From round 8 the run uses the faster build below.
+Rounds 4 to 7: 1,822,411, 1,574,577, 1,403,689, 1,274,761 live (82%, 86%, 89%, 91% kept), the empty board in. From round 8 the run used the faster build below (five to ten
+minutes a round instead of an hour or two).
+
+**It empties.** Rounds 8 to 28: 1,173,672, 1,089,926, 1,018,116,
+955,683, 898,712, 846,484, 797,961, 751,653, 705,455, 658,887,
+610,249, 559,000, 503,814, 442,652, 374,370, 293,066, 198,288,
+95,062, 16,529, 455, 0 (`PRUNE_FIXED_POINT live=0 root=out
+rounds=28`). The loss per round fell until round 15 (46,308) and
+then grew again until nothing was left. The empty board is in after
+round 25 and out after round 26. So no closed family of even
+hole-free boards with heights up to 5 exists for the seven kinds.
+Lifetimes so far: 4 rounds at height 3, 9 at height 4, 28 at height
+5; each universe lasts about three times longer than the one below
+and still empties.
 
 More headroom does not funnel play into a small family either
 (`close -m count` from the empty board, 50 minutes each, both cut,
