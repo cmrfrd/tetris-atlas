@@ -2379,8 +2379,18 @@ Checks so far:
   2,458,661 states, 197,563 different end boards, every end board in
   the family, no board above 10 rows inside a bag. `PY_OK`.
 - The C replay of the same 1,500 strategies: `REPLAY_OK`, same counts.
-- Running: one plain round over the whole family with the binary from
-  before the speed work (744bf656), which must remove nothing.
+- One plain round over the whole family with the binary from before
+  the speed work (744bf656, none of worker-2's cuts or orderings):
+  `ROUND 1 live=4628646 removed=0`, `PRUNE_FIXED_POINT live=4628646
+  root=in rounds=1` (2.9 hours on ten threads); its round file is
+  byte-identical to the family file.
+
+The family at a glance: 2,435,255 boards reach height 6, 1,348,776
+height 5, 637,698 height 4 and 207,417 stay within height 3; 0 to 52
+cells, most often 26 to 30, evenly spread over the five even
+residues mod 10; bumpiness 0 to 27 with half the boards between 11
+and 14; only 8,990 boards have every adjacent height step at most 1.
+It is rough and uses the whole headroom: not a flat core.
 
 What it does not give. The universe was chosen by the search (no
 holes at a bag boundary, heights up to 6); nothing in a statement
