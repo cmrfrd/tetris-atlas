@@ -2402,6 +2402,51 @@ to billions of edges, against about 3 million for one Bend check.
 Lifetimes of the hole-free universes: empty after 4 rounds at height
 3, 9 at height 4, 28 at height 5; closed at height 6.
 
+### Winning play on the seven-kind family is not a small rule table (worker-2)
+
+Branch `experiment/w2-rules`, integrated 2026-12-14. The question: can
+the strategies of the 4,628,646-board family be written as a small
+table from a description of the position to a move? Measured with
+`share` on the family, roots taken breadth-first from the empty
+board; every strategy replayed (`REPLAY_OK`, up to 1.12 billion order
+nodes).
+
+A plain certificate with shared states keeps growing: 5.16 million
+edges at 1,500 roots (3,441 a root), 37.75 million at 20,000, 102.62
+million at 82,000 (1,252 a root), each new root still adding about
+900 edges.
+
+Rule tables, built greedily (a signature keeps its first move; a
+state where that move loses is a conflict and needs an exception):
+
+| Signature | Roots | Edges | Signatures | Conflicts |
+|---|---|---|---|---|
+| kinds left and the ten relative heights | 20,000 | 38.0M | 32.97M | 2.4% |
+| number of kinds left and the ten heights | 20,000 | 41.4M | 21.36M | 8.9% |
+| ten heights cut at 2 | 20,000 | 48.2M | 1.39M | 44.6% |
+| 7-column window at the lowest column, maximum height, hole bit | 10,000 | 30.3M | 2.69M | 39.5% |
+| the same with 5 columns | 20,000 | 50.0M | 476,276 | 51.9% |
+| sorted height steps, mirror-free | 20,000 | 73.9M | 470,498 | 52.3% |
+
+Fine signatures have few conflicts but nearly one signature per
+edge; coarse ones stay small but half their moves need an exception,
+and the conflict rate rises with the roots for every one. Of the
+(board, kind) pairs met with two or more sets of kinds left, 65.7%
+play the same move in all of them; dropping the set from the key
+shrinks the table only 1.47 times.
+
+Rerun by the director: the 5-column window rule at 375 roots gives
+the same 138,637 signatures and 770,349 conflicts (44.9%) with
+`REPLAY_OK`; the plain certificate at 1,500 roots the same 2,458,661
+states and 5,161,395 edges; `check`, the height-2 round files, the
+reference sample and the five-kind certificate are unchanged. The
+larger rows are the worker's.
+
+So none of these descriptions gives a rule that a proof could check
+case by case. It does not show that no rule exists: the moves were
+the first winning ones the search met, not moves chosen to be
+regular.
+
 ### Closed families do not shrink: 136,697 boards for six kinds (worker-1)
 
 Branch `experiment/w1-funnel`, integrated 2026-12-13. The question:

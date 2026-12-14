@@ -1028,6 +1028,17 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   `SHARE_DUMP=1` writes `DIR/cert.txt` for
   `search-c/verify_share_cert.py FAMILY CERT MASK`, an independent
   replay in Python. A `-s` cut resumes with the same command.
+  Measurements on top, all opt-in: `SHARE_RULE=a|an|b|c|k` (with
+  `RULE_WIN=N`) builds a rule table beside the certificate, keyed by
+  a signature of the decision (a: kinds left and the ten relative
+  heights; an: their number instead of the set; b: a window of N
+  columns at the lowest column, the maximum height and a hole bit;
+  c: the sorted height steps; k: the ten heights cut at N), and
+  prints `RULE_PROGRESS` with the distinct signatures and the
+  conflicts (a stored move that loses at another state);
+  `SHARE_POSFREE=1` prints how often a piece's move at a board is the
+  same for every set of kinds left; `SHARE_SAVE=1` checkpoints at
+  `SHARE_ROOTS`.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

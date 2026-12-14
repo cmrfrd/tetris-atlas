@@ -6774,8 +6774,206 @@ static int swin(const Board *c, uint32_t S2) {
     SPDEC++;
     return pdecide(ST, c, S2);
 }
+/* ---- rules (SHARE_RULE=a|an|b|c|k, a measurement of how far the chosen moves compress)
+ * A signature is a small description of a decision (board, kinds left S, kind p); the rule
+ * table maps a signature to one move, written in the signature's own frame. While the
+ * certificate is built, the move of kind p at a new state is the rule's move if the signature is
+ * stored and that move's child wins (checked exactly, as every chosen move); else the move share
+ * would choose. A new signature stores the chosen move; a stored move that loses here is a
+ * conflict (the rule keeps it, the certificate plays the winning one). Heights are surface
+ * heights (top filled cell), so holes inside a bag never change a, an or c; b has a hole bit.
+ *   a:  p, S, the ten heights minus the lowest; move = (rot, col)
+ *   an: p, |S|, the ten heights minus the lowest; move = (rot, col)
+ *   b:  p, |S|, the heights of RULE_WIN (3..7, default 5) columns around the anchor (the leftmost
+ *       lowest column; walls marked) minus the anchor's, the highest column, a hole bit;
+ *       move = (rot, col - anchor)
+ *   c:  p, |S|, the sorted nine adjacent height steps, mirror-canonical (the smaller of the
+ *       sorted steps and the sorted steps of the mirror image; the mirror frame plays the mirror
+ *       kind); move = (rot, the footprint's height steps, which match from the left), in that
+ *       frame; a mirrored move is mapped back by its child board.
+ *   k:  p, |S|, the ten heights minus the lowest, each cut at RULE_WIN (1..7); move = (rot, col)
+ * The replay recomputes the rule move of every edge of the certificate: the edges whose stored
+ * move differs from it are the conflicts of the final strategy (rule plus exception list). */
+typedef struct { uint64_t key; uint32_t mv, flag; } REnt; /* flag 1 used, 2 seen in replay, 4 disagreed in replay */
+static REnt *RT;
+static uint64_t RTCAP, RTN;
+static int RSIG, RWIN = 5;
+static uint64_t RHIT, RNEW, RCONF, RDEC; /* build counters (a cut root is counted twice) */
+static const char *RSN[6] = {"none", "a", "an", "b", "c", "k"};
+static inline uint64_t rhash(uint64_t k) {
+    k ^= k >> 33, k *= 0xff51afd7ed558ccdull, k ^= k >> 33, k *= 0xc4ceb9fe1a85ec53ull, k ^= k >> 33;
+    return k;
+}
+static REnt *rget(uint64_t key) {
+    uint64_t h = rhash(key) & (RTCAP - 1);
+    while (RT[h].flag) {
+        if (RT[h].key == key) return &RT[h];
+        h = (h + 1) & (RTCAP - 1);
+    }
+    return NULL;
+}
+static void rins(REnt *t, uint64_t cap, const REnt *e) {
+    uint64_t h = rhash(e->key) & (cap - 1);
+    while (t[h].flag) h = (h + 1) & (cap - 1);
+    t[h] = *e;
+}
+static void rput(uint64_t key, uint32_t mv) {
+    if ((RTN + 1) * 10 > RTCAP * 7) {
+        uint64_t nc = RTCAP * 2;
+        if ((nc + RTCAP) * sizeof(REnt) > MEMCAP * 3 / 8) {
+            fprintf(stderr, "RULE_FULL the rule table needs %llu slots; raise -M\n", (unsigned long long)nc);
+            exit(4);
+        }
+        REnt *n = calloc(nc, sizeof(REnt));
+        if (!n) fprintf(stderr, "rules: out of memory\n"), exit(4);
+        for (uint64_t i = 0; i < RTCAP; i++)
+            if (RT[i].flag) rins(n, nc, &RT[i]);
+        free(RT), RT = n, RTCAP = nc;
+    }
+    REnt e = {key, mv, 1};
+    rins(RT, RTCAP, &e), RTN++;
+}
+static inline void rheights(const Board *b, int *h, int *hole) {
+    *hole = 0;
+    for (int k = 0; k < 10; k++) h[k] = height_of(b->c[k]), *hole |= __builtin_popcount(b->c[k]) != h[k];
+}
+static int ru32_cmp(const void *x, const void *y) { return *(const int *)x - *(const int *)y; }
+/* the signature of (b, S, p); *mir = 1 when it is read in the mirror frame (c only) */
+static uint64_t rsig(const Board *b, uint32_t S, int p, int *mir) {
+    int h[10], hole, mn = 99, mx = 0, an = 0;
+    uint64_t nk = (uint64_t)__builtin_popcount(S), k = 0;
+    rheights(b, h, &hole);
+    for (int i = 0; i < 10; i++) {
+        if (h[i] < mn) mn = h[i], an = i;
+        if (h[i] > mx) mx = h[i];
+    }
+    *mir = 0;
+    if (RSIG == 1 || RSIG == 2 || RSIG == 5) {
+        k = (uint64_t)p | (RSIG == 1 ? (uint64_t)S << 3 : nk << 3);
+        for (int i = 0; i < 10; i++) {
+            int d = h[i] - mn;
+            if (RSIG == 5 && d > RWIN) d = RWIN;
+            k |= (uint64_t)d << (10 + 5 * i);
+        }
+        return k;
+    }
+    if (RSIG == 3) {
+        k = (uint64_t)p | nk << 3 | (uint64_t)mx << 6 | (uint64_t)hole << 11;
+        int left = an - (RWIN - 1) / 2;
+        for (int i = 0; i < RWIN; i++) {
+            int c = left + i;
+            k |= (uint64_t)(c < 0 || c > 9 ? 31 : h[c] - mn) << (12 + 5 * i);
+        }
+        return k;
+    }
+    int d[9], m[9];
+    for (int i = 0; i < 9; i++) d[i] = h[i + 1] - h[i] + 20, m[i] = 40 - d[i];
+    qsort(d, 9, sizeof(int), ru32_cmp), qsort(m, 9, sizeof(int), ru32_cmp);
+    int c = 0; /* the mirror frame when its sorted steps come first */
+    for (int i = 0; i < 9; i++)
+        if (m[i] != d[i]) {
+            c = m[i] < d[i];
+            break;
+        }
+    *mir = c;
+    k = (uint64_t)(c ? PMIRP[p] : p) | nk << 3;
+    for (int i = 0; i < 9; i++) k |= (uint64_t)(c ? m[i] : d[i]) << (6 + 6 * i);
+    return k;
+}
+/* c: the footprint pattern of (rot, col) on heights h (steps + 32, 6 bits each) */
+static inline uint32_t rpat(const int *h, int w, int col) {
+    uint32_t x = 0;
+    for (int k = 1; k < w; k++) x |= (uint32_t)(h[col + k] - h[col] + 32) << (6 * (k - 1));
+    return x;
+}
+/* the (rot, col) of the same child board in the other frame; -1 if none */
+static int rmapmove(const Board *b, int p, int rot, int col, const Board *ob, int op) {
+    Board ch, oc;
+    int lines;
+    if (play(b, p, rot, col, &ch, &lines) != OUT_PLAYED) return -1;
+    Board tg = pmirror(&ch);
+    for (int r = 0; r < NROT[op]; r++)
+        for (int c = 0; c <= 10 - SHAPES[op][r].width; c++)
+            if (play(ob, op, r, c, &oc, &lines) == OUT_PLAYED && !memcmp(&oc, &tg, sizeof tg)) return r * 16 + c;
+    return -1;
+}
+/* the rule code of move (rot, col) of kind p at b (signature read with mir) */
+static uint32_t rencode(const Board *b, int p, int rot, int col, int mir) {
+    int h[10], hole, mn = 99, an = 0;
+    rheights(b, h, &hole);
+    for (int i = 0; i < 10; i++)
+        if (h[i] < mn) mn = h[i], an = i;
+    if (RSIG == 1 || RSIG == 2 || RSIG == 5) return (uint32_t)(rot * 16 + col);
+    if (RSIG == 3) return (uint32_t)rot << 5 | (uint32_t)(col - an + 16);
+    Board fb = *b;
+    int fp = p;
+    if (mir) {
+        fb = pmirror(b), fp = PMIRP[p];
+        int m = rmapmove(b, p, rot, col, &fb, fp);
+        if (m < 0) return 0xFFFFFFFFu;
+        rot = m / 16, col = m % 16;
+        rheights(&fb, h, &hole);
+    }
+    int w = SHAPES[fp][rot].width, ord = 0;
+    uint32_t pt = rpat(h, w, col);
+    for (int c = 0; c < col; c++) ord += rpat(h, w, c) == pt;
+    return (uint32_t)rot | pt << 2 | (uint32_t)ord << 20;
+}
+/* the move (rot * 16 + col) the rule code gives at b; -1 if none */
+static int rdecode(const Board *b, int p, uint32_t code, int mir) {
+    int h[10], hole, mn = 99, an = 0;
+    rheights(b, h, &hole);
+    for (int i = 0; i < 10; i++)
+        if (h[i] < mn) mn = h[i], an = i;
+    if (code == 0xFFFFFFFFu) return -1;
+    if (RSIG == 1 || RSIG == 2 || RSIG == 5) return (int)code;
+    if (RSIG == 3) {
+        int rot = (int)(code >> 5), col = an + (int)(code & 31) - 16;
+        if (rot >= NROT[p] || col < 0 || col > 10 - SHAPES[p][rot].width) return -1;
+        return rot * 16 + col;
+    }
+    Board fb = *b;
+    int fp = p;
+    if (mir) fb = pmirror(b), fp = PMIRP[p], rheights(&fb, h, &hole);
+    int rot = (int)(code & 3), ord = (int)(code >> 20), col = -1;
+    uint32_t pt = code >> 2 & 0x3FFFF;
+    if (rot >= NROT[fp]) return -1;
+    int w = SHAPES[fp][rot].width;
+    for (int c = 0; c <= 10 - w; c++)
+        if (rpat(h, w, c) == pt && ord-- == 0) {
+            col = c;
+            break;
+        }
+    if (col < 0) return -1;
+    if (!mir) return rot * 16 + col;
+    return rmapmove(&fb, fp, rot, col, b, p);
+}
 /* the move of kind p at (b, S) by SSTRAT (reuse / same; first only at the last piece) */
+static int schoose1_base(const Board *b, uint32_t S, int p, uint8_t *out);
 static int schoose1(const Board *b, uint32_t S, int p, uint8_t *out) {
+    if (!RSIG) return schoose1_base(b, S, p, out);
+    int mir;
+    uint64_t key = rsig(b, S, p, &mir);
+    REnt *e = rget(key);
+    RDEC++;
+    if (e) {
+        int m = rdecode(b, p, e->mv, mir);
+        if (m >= 0) {
+            uint32_t S2 = S & ~(1u << p);
+            Board nb;
+            int lines;
+            if (play(b, p, m / 16, m % 16, &nb, &lines) == OUT_PLAYED && xwithin(&nb) && (S2 ? swin(&nb, S2) : plive(&nb)))
+                return *out = (uint8_t)m, RHIT++, 1;
+            if (atomic_load(&PSTOPF)) return 0;
+        }
+        RCONF++;
+        return schoose1_base(b, S, p, out);
+    }
+    if (!schoose1_base(b, S, p, out)) return 0;
+    rput(key, rencode(b, p, *out / 16, *out % 16, mir)), RNEW++;
+    return 1;
+}
+static int schoose1_base(const Board *b, uint32_t S, int p, uint8_t *out) {
     uint32_t S2 = S & ~(1u << p);
     Board cand[40];
     uint8_t cm[40];
@@ -6878,6 +7076,22 @@ static int sfam_idx(const Board *b) {
     }
     return -1;
 }
+/* the rule's move for edge (b, S, p) against the stored move's child nb: agree when both give
+ * the same child board */
+static uint64_t RAGREE, RDIS, RNOSIG;
+static void rcheck(const Board *b, uint32_t S, int p, const Board *nb) {
+    int mir;
+    REnt *r = rget(rsig(b, S, p, &mir));
+    if (!r) {
+        RNOSIG++;
+        return;
+    }
+    r->flag |= 2;
+    int m = rdecode(b, p, r->mv, mir), lines;
+    Board rb;
+    if (m >= 0 && play(b, p, m / 16, m % 16, &rb, &lines) == OUT_PLAYED && !memcmp(&rb, nb, sizeof rb)) RAGREE++;
+    else RDIS++, r->flag |= 4;
+}
 /* bit 2: the closure walk (each state once, ends queued); bit 4: every order, no sharing */
 static void sreplay(const Board *b, uint32_t S, uint8_t bit) {
     RNODES++;
@@ -6892,7 +7106,8 @@ static void sreplay(const Board *b, uint32_t S, uint8_t bit) {
         RMISS++;
         return;
     }
-    if (e[7] & bit) {
+    int first = !(e[7] & bit);
+    if (!first) {
         if (bit == 2) return;
     } else e[7] |= bit, RLVL[__builtin_popcount(S)]++;
     for (int p = 0; p < 7; p++) {
@@ -6903,6 +7118,7 @@ static void sreplay(const Board *b, uint32_t S, uint8_t bit) {
             RBAD++;
             continue;
         }
+        if (RSIG && first && bit == 4) rcheck(b, S, p, &nb);
         sreplay(&nb, S & ~(1u << p), bit);
     }
 }
@@ -6918,6 +7134,15 @@ static int su128_cmp(const void *x, const void *y) {
     u128 a = *(const u128 *)x, b = *(const u128 *)y;
     return a < b ? -1 : a > b;
 }
+/* table slots by board, then kinds left; empty slots last */
+static int sent_board_cmp(const void *x, const void *y) {
+    const SEnt *a = x, *b = y;
+    if (!a->flag || !b->flag) return (int)!a->flag - (int)!b->flag;
+    uint64_t m = (1ull << 56) - 1, ah = a->hi & m, bh = b->hi & m;
+    if (ah != bh) return ah < bh ? -1 : 1;
+    if (a->lo != b->lo) return a->lo < b->lo ? -1 : 1;
+    return (a->hi >> 56) < (b->hi >> 56) ? -1 : (a->hi >> 56) > (b->hi >> 56);
+}
 static int ssave(const char *dir, uint64_t uh, uint64_t fcur) {
     char fp[4200], tp[4300];
     snprintf(fp, sizeof fp, "%s/share.state", dir), snprintf(tp, sizeof tp, "%s.tmp", fp);
@@ -6931,7 +7156,40 @@ static int ssave(const char *dir, uint64_t uh, uint64_t fcur) {
     for (uint64_t i = 0; i < SOCAP && ok; i++)
         if (SO[i].flag) ok = fwrite(&SO[i], sizeof(SBig), 1, f) == 1;
     ok &= fclose(f) == 0;
+    if (ok && RSIG) { /* DIR/rules.state first: share.state is the commit point */
+        char rp[4200], rtp[4300];
+        snprintf(rp, sizeof rp, "%s/rules.state", dir), snprintf(rtp, sizeof rtp, "%s.tmp", rp);
+        FILE *g = fopen(rtp, "wb");
+        uint64_t rh[8] = {0x52554C4553ull, (uint64_t)RSIG, (uint64_t)RWIN, RTN, RHIT, RNEW, RCONF, RDEC};
+        ok = g && fwrite(rh, 8, 8, g) == 8;
+        for (uint64_t i = 0; i < RTCAP && ok; i++)
+            if (RT[i].flag) ok = fwrite(&RT[i], sizeof(REnt), 1, g) == 1;
+        if (g) ok &= fclose(g) == 0;
+        ok = ok && rename(rtp, rp) == 0;
+    }
     return ok && rename(tp, fp) == 0;
+}
+static int rload(const char *dir) {
+    char rp[4200];
+    snprintf(rp, sizeof rp, "%s/rules.state", dir);
+    FILE *g = fopen(rp, "rb");
+    uint64_t rh[8];
+    if (!g || fread(rh, 8, 8, g) != 8 || rh[0] != 0x52554C4553ull || rh[1] != (uint64_t)RSIG || rh[2] != (uint64_t)RWIN) {
+        if (g) fclose(g);
+        return fprintf(stderr, "share: %s is missing or does not match SHARE_RULE\n", rp), 0;
+    }
+    uint64_t n = rh[3];
+    RHIT = rh[4], RNEW = rh[5], RCONF = rh[6], RDEC = rh[7];
+    while (n * 10 > RTCAP * 7) RTCAP *= 2;
+    free(RT), RT = calloc(RTCAP, sizeof(REnt)), RTN = 0;
+    int ok = RT != NULL;
+    for (uint64_t i = 0; i < n && ok; i++) {
+        REnt e;
+        ok = fread(&e, sizeof e, 1, g) == 1;
+        if (ok) rins(RT, RTCAP, &e), RTN++;
+    }
+    fclose(g);
+    return ok;
 }
 static int sload(const char *dir, uint64_t uh, uint64_t *fcur) {
     char fp[4200];
@@ -6963,6 +7221,7 @@ static int sload(const char *dir, uint64_t uh, uint64_t *fcur) {
     }
     fclose(f);
     if (!ok) return fprintf(stderr, "share: %s is truncated\n", fp), -1;
+    if (RSIG && !rload(dir)) return -1;
     for (uint64_t w = 0; w < na; w++) SENDN += (uint64_t)__builtin_popcountll(SENDW[w]);
     return 1;
 }
@@ -6972,6 +7231,15 @@ static int share_mode(const char *dir, const char *fam) {
     if ((e = getenv("SHARE_STRAT"))) SSTRAT = !strcmp(e, "first") ? 0 : !strcmp(e, "same") ? 2 : 1;
     if ((e = getenv("SHARE_ORDER"))) SBFS = strcmp(e, "file") != 0;
     uint64_t limit = (e = getenv("SHARE_ROOTS")) ? strtoull(e, NULL, 0) : 0;
+    if ((e = getenv("SHARE_RULE")) && *e) {
+        for (int i = 1; i < 6; i++)
+            if (!strcmp(e, RSN[i])) RSIG = i;
+        if (!RSIG || SSTRAT == 0) return fprintf(stderr, "share: SHARE_RULE is a, an, b, c or k, with SHARE_STRAT reuse or same\n"), 2;
+        if ((e = getenv("RULE_WIN"))) RWIN = atoi(e);
+        if (RWIN < (RSIG == 3 ? 3 : 1) || RWIN > 7) return fprintf(stderr, "share: RULE_WIN is 3 to 7 (b) or 1 to 7 (k)\n"), 2;
+        RTCAP = 1u << 20, RT = calloc(RTCAP, sizeof(REnt));
+        if (!RT) return 4;
+    }
     if (!pload_universe(fam)) return 2;
     uint64_t na = ((uint64_t)PN + 63) / 64;
     if (PSKY) {
@@ -7053,10 +7321,17 @@ static int share_mode(const char *dir, const char *fam) {
                    (unsigned long long)SQH, (double)SQH / PNL, (unsigned long long)(SGN + SON), (unsigned long long)ed,
                    (double)ed / SQH, (unsigned long long)SENDN, (unsigned long long)(SQT - SQH), (unsigned long long)SPDEC,
                    (unsigned long long)ST->clears, now_s() - tb);
+            if (RSIG)
+                printf("RULE_PROGRESS rule=%s win=%d roots=%llu decisions=%llu signatures=%llu hits=%llu new=%llu conflicts=%llu "
+                       "conflict_rate=%.4f\n",
+                       RSN[RSIG], RWIN, (unsigned long long)SQH, (unsigned long long)RDEC, (unsigned long long)RTN,
+                       (unsigned long long)RHIT, (unsigned long long)RNEW, (unsigned long long)RCONF, RDEC ? (double)RCONF / RDEC : 0.0);
             while (next <= SQH) next += step;
         }
     }
     int full = SQH == PNL;
+    if (!full && (e = getenv("SHARE_SAVE")) && atoi(e)) /* a checkpoint: a later run with a larger SHARE_ROOTS continues */
+        printf("SHARE_SAVED roots=%llu ok=%d\n", (unsigned long long)SQH, ssave(dir, uh, fcur));
     slevels("SHARE_BUILD", SLVL, SENDN);
     printf("SHARE_BUILT roots=%llu closed=%s overflow_states=%llu table_slots=%llu secs=%.1f\n", (unsigned long long)SQH,
            full ? "whole family" : "NO (a sample of roots: end boards need their own strategies)", (unsigned long long)SON,
@@ -7114,6 +7389,16 @@ static int share_mode(const char *dir, const char *fam) {
            "counts_match=%d secs=%.1f %s\n",
            (unsigned long long)SQH, (unsigned long long)RNODES, (unsigned long long)miss, (unsigned long long)bad,
            (unsigned long long)bend, (unsigned long long)unreached, same, now_s() - tr, ok ? "REPLAY_OK" : "REPLAY_FAIL");
+    if (RSIG) {
+        uint64_t used = 0, conf = 0;
+        for (uint64_t i = 0; i < RTCAP; i++) used += (RT[i].flag & 2) != 0, conf += (RT[i].flag & 4) != 0;
+        uint64_t ed = RAGREE + RDIS + RNOSIG;
+        printf("RULE_REPLAY rule=%s win=%d roots=%llu edges=%llu rule_moves=%llu exceptions=%llu no_signature=%llu signatures_used=%llu "
+               "signatures_stored=%llu signatures_with_exception=%llu exception_rate=%.4f edges_per_signature=%.2f\n",
+               RSN[RSIG], RWIN, (unsigned long long)SQH, (unsigned long long)ed, (unsigned long long)RAGREE, (unsigned long long)RDIS,
+               (unsigned long long)RNOSIG, (unsigned long long)used, (unsigned long long)RTN, (unsigned long long)conf,
+               ed ? (double)RDIS / ed : 0.0, used ? (double)ed / used : 0.0);
+    }
     /* distinct mid-bag boards (0 < |S| < |MASK|) */
     {
         uint32_t nk = (uint32_t)__builtin_popcount(KINDS);
@@ -7132,6 +7417,32 @@ static int share_mode(const char *dir, const char *fam) {
         for (uint64_t i = 0; i < SOCAP; i++) big += SO[i].flag && __builtin_popcount(SO[i].S) < (int)nk;
         printf("SHARE_MIDBAG distinct_boards=%llu (states with 0 < kinds left < %u; plus %llu tall states not merged)\n",
                (unsigned long long)d, nk, (unsigned long long)big);
+    }
+    if ((e = getenv("SHARE_POSFREE")) && atoi(e)) { /* moves that do not depend on the other kinds left (sorts the table: last use) */
+        qsort(SG, SGCAP, sizeof(SEnt), sent_board_cmp);
+        uint64_t E = 0, Em = 0, Eu = 0, G = 0, Gm = 0, Gu = 0, D = 0, Eagree = 0;
+        for (uint64_t i = 0; i < SGCAP && SG[i].flag;) {
+            uint64_t j = i, bh = SG[i].hi & ((1ull << 56) - 1);
+            while (j < SGCAP && SG[j].flag && SG[j].lo == SG[i].lo && (SG[j].hi & ((1ull << 56) - 1)) == bh) j++;
+            for (int p = 0; p < 7; p++) {
+                uint8_t mv[128];
+                int n = 0, nd = 0, best = 0;
+                for (uint64_t x = i; x < j; x++)
+                    if ((SG[x].hi >> 56) >> p & 1) mv[n++] = SG[x].mv[p];
+                if (!n) continue;
+                int cnt[256] = {0};
+                for (int x = 0; x < n; x++) nd += cnt[mv[x]]++ == 0, best = cnt[mv[x]] > best ? cnt[mv[x]] : best;
+                E += (uint64_t)n, G++, D += (uint64_t)nd;
+                if (n >= 2) Gm++, Em += (uint64_t)n, Eagree += (uint64_t)best, Gu += nd == 1, Eu += nd == 1 ? (uint64_t)n : 0;
+            }
+            i = j;
+        }
+        printf("SHARE_POSFREE edges=%llu board_kind_pairs=%llu distinct_board_kind_moves=%llu edges_per_distinct=%.3f "
+               "pairs_with_2plus_sets=%llu their_edges=%llu pairs_all_same_move=%llu (%.4f) edges_in_those=%llu (%.4f) "
+               "edges_matching_pair_majority=%llu (%.4f)\n",
+               (unsigned long long)E, (unsigned long long)G, (unsigned long long)D, D ? (double)E / D : 0.0, (unsigned long long)Gm,
+               (unsigned long long)Em, (unsigned long long)Gu, Gm ? (double)Gu / Gm : 0.0, (unsigned long long)Eu,
+               Em ? (double)Eu / Em : 0.0, (unsigned long long)Eagree, Em ? (double)Eagree / Em : 0.0);
     }
     printf("SHARE_DONE family=%u roots=%llu edges_per_family_board=%.2f secs=%.1f\n", PNL, (unsigned long long)SQH,
            (double)(SLVL[1] + 2 * SLVL[2] + 3 * SLVL[3] + 4 * SLVL[4] + 5 * SLVL[5] + 6 * SLVL[6] + 7 * SLVL[7]) / (SQH ? SQH : 1),
