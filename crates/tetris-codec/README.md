@@ -74,9 +74,27 @@ The crate supports a fixed list of configurations, declared in
 combination stops compilation with a message that names that file. To support a new combination
 of columns, height cap and hole cap, add an entry to the list.
 
-An entry must have 1 to 14 columns and a height cap of 2 to 28 rows, its hole cap must not exceed
-what the board can hold, and its board count must fit `u64`. The build fails if an entry breaks
-one of these limits. A large hole cap makes the table larger and slower to generate.
+An entry must have 1 to 14 columns and a height cap of 2 to 28 rows, and its hole cap must not
+exceed what the board can hold. [`src/limits.rs`](src/limits.rs) defines these limits, and every
+error message is built from its constants. A large hole cap makes the table larger and slower to
+generate.
+
+Every mistake in the list stops the build, at the earliest point it can be known:
+
+```text
+    mistake in the list                     caught                          reported as
+    -------------------------------------   -----------------------------   ---------------------------
+    width, height cap or hole cap outside   while the list is compiled      compile error at the
+    the limits                                                              entry's own line
+    the same configuration listed twice     while the list is compiled      compile error at the list
+    more boards than a u64 ID can number    while its table is generated    build script panic naming
+                                            (known only after counting)     the configuration
+    a codec for a configuration that is     while the caller is compiled    compile error naming
+    not in the list                                                         codec_configuration.rs
+```
+
+The build script also returns an error, naming the piece and rotation, if a piece shape from the
+canonical engine breaks an assumption the rules rely on.
 
 A codec's height cap must also fit the game's board height, and that height must be at most 28
 rows. A game that breaks this fails to compile.

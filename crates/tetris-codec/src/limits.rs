@@ -1,5 +1,7 @@
 //! Board geometry limits and the counting facts every part of the codec relies on.
 
+/// Smallest board width.
+pub(crate) const MIN_COLS: usize = 1;
 /// Largest width whose canonical engine placement catalog fits in a byte.
 pub(crate) const MAX_COLS: usize = 14;
 /// Smallest height cap supported by the codec.

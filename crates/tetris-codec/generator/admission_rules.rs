@@ -61,22 +61,35 @@
 use super::codec_configuration::CodecConfiguration;
 use super::decision_diagram::{DecisionDiagram, Edge, FALSE, TRUE, not};
 use crate::limits::{MAX_COLS, maximum_holes, occupancy_modulus};
+use anyhow::{Context, Result, ensure};
 use tetris_game::{Rotation, TetrisPiece};
+
+/// Number of cells in a tetromino.
+const TETROMINO_CELLS: u32 = 4;
+/// Most columns a tetromino orientation spans.
+const MAX_PIECE_WIDTH: usize = 4;
 
 /// Number of last-piece predicates combined before they are applied and the diagram is
 /// compacted. Applying them in batches intersects the large board set less often.
 const PREDECESSOR_BATCH: usize = 16;
 
 /// Builds the function that accepts exactly the boards `configuration` admits.
-pub(crate) fn admitted_boards(configuration: CodecConfiguration) -> (DecisionDiagram, Edge) {
+///
+/// # Errors
+///
+/// Returns an error if a piece shape of the canonical engine breaks an assumption that
+/// rule 6 relies on.
+pub(crate) fn admitted_boards(
+    configuration: CodecConfiguration,
+) -> Result<(DecisionDiagram, Edge)> {
     let mut rules = Rules {
         diagram: DecisionDiagram::new(configuration.cols * configuration.rows),
         cols: configuration.cols,
         rows: configuration.rows,
         max_holes: configuration.max_holes,
     };
-    let boards = rules.admitted_boards();
-    (rules.diagram, boards)
+    let boards = rules.admitted_boards()?;
+    Ok((rules.diagram, boards))
 }
 
 /// A piece's cells as one bit mask per board column, bit `y` for row `y`.
@@ -91,16 +104,16 @@ struct Rules {
 
 impl Rules {
     /// Applies every rule and returns the admitted boards in a compacted diagram.
-    fn admitted_boards(&mut self) -> Edge {
+    fn admitted_boards(&mut self) -> Result<Edge> {
         let mut boards = self.boards_with_valid_occupancy();
         boards = self.limit_holes(boards);
         boards = self.reject_full_and_floating_rows(boards);
         boards = self.reject_unsupported_top_runs(boards);
         boards = self.reject_isolated_cap_family(boards);
-        boards = self.require_last_piece(boards);
+        boards = self.require_last_piece(boards)?;
 
         let [boards] = self.diagram.retain([boards]);
-        boards
+        Ok(boards)
     }
 
     /// Returns the function "cell (`x`, `y`) is occupied", with `y` counted from the floor.
@@ -378,12 +391,12 @@ impl Rules {
     /// already imply it: with at most one hole, a separated cap has a solid column whose
     /// top four cells are a removable vertical I. The one exception, at cap four, has
     /// seven cells and a floor hole, and even widths reject its cell count.
-    fn require_last_piece(&mut self, boards: Edge) -> Edge {
+    fn require_last_piece(&mut self, boards: Edge) -> Result<Edge> {
         let implied_by_earlier_rules = self.rows >= 4
             && self.max_holes <= 1
             && (self.max_holes == 0 || self.rows > 4 || self.cols.is_multiple_of(2));
         if self.cols <= 4 || implied_by_earlier_rules {
-            return boards;
+            return Ok(boards);
         }
 
         // Start by suspecting every board with two or more separate top runs.
@@ -394,7 +407,7 @@ impl Rules {
         // Clear the suspicion of every board some last piece explains.
         let mut explained = FALSE;
         let mut pending = 0;
-        for piece in self.last_piece_candidates() {
+        for piece in self.last_piece_candidates()? {
             if unexplained == FALSE {
                 break;
             }
@@ -413,7 +426,7 @@ impl Rules {
 
         unexplained = self.diagram.and(unexplained, not(explained));
         [boards, unexplained] = self.diagram.retain([boards, unexplained]);
-        self.diagram.and(boards, not(unexplained))
+        Ok(self.diagram.and(boards, not(unexplained)))
     }
 
     /// Returns the function "the top row has at least two separate occupied runs".
@@ -437,17 +450,18 @@ impl Rules {
     /// The vertical I comes first: it explains most boards with a solid cap column, so
     /// the remaining pieces usually face a much smaller set. Within an orientation,
     /// higher positions come first.
-    fn last_piece_candidates(&self) -> Vec<ColumnMasks> {
+    fn last_piece_candidates(&self) -> Result<Vec<ColumnMasks>> {
         let mut vertical_i = Vec::new();
         let mut others = Vec::new();
         for piece in TetrisPiece::all() {
             for rotation in 0..piece.num_rotations() {
-                let orientation = Orientation::of(piece, Rotation::ALL[usize::from(rotation)]);
+                let orientation = Orientation::of(piece, Rotation::ALL[usize::from(rotation)])?;
                 if orientation.width > self.cols || orientation.height > self.rows {
                     continue;
                 }
 
-                let positions = if orientation.width == 1 && orientation.height == 4 {
+                // A tetromino in a single column is the vertical I.
+                let positions = if orientation.width == 1 {
                     &mut vertical_i
                 } else {
                     &mut others
@@ -465,7 +479,7 @@ impl Rules {
         }
 
         vertical_i.extend(others);
-        vertical_i
+        Ok(vertical_i)
     }
 
     /// Returns the function "the board ends with `piece` placed here, without a clear,
@@ -527,59 +541,80 @@ impl Rules {
 
 /// One tetromino orientation as column masks with its lowest cell in row 0.
 struct Orientation {
-    masks: [u32; 4],
+    masks: [u32; MAX_PIECE_WIDTH],
     width: usize,
     height: usize,
 }
 
 impl Orientation {
-    /// Reads an orientation from the canonical engine and checks what rule 6 assumes.
+    /// Reads an orientation from the canonical engine.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if the engine's shape does not have four cells, does not match its
-    /// reported height, or has a row whose cells are not contiguous.
-    fn of(piece: TetrisPiece, rotation: Rotation) -> Self {
+    /// Returns an error naming the piece and rotation if the engine's shape breaks an
+    /// assumption of rule 6. See [`Orientation::from_engine_masks`].
+    fn of(piece: TetrisPiece, rotation: Rotation) -> Result<Self> {
         let (engine_masks, width) = piece.shape_cols(rotation);
-        let width = usize::from(width);
         let height = usize::from(piece.height(rotation));
-        let engine_masks = &engine_masks[..width];
+
+        Self::from_engine_masks(&engine_masks[..usize::from(width)], height)
+            .with_context(|| format!("engine shape of piece {piece:?} at rotation {rotation:?}"))
+    }
+
+    /// Normalizes engine column masks and checks what rule 6 assumes about a piece.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the shape is empty or too wide, does not have
+    /// [`TETROMINO_CELLS`] cells, does not span `height` rows, or has a row whose cells
+    /// are not contiguous.
+    fn from_engine_masks(engine_masks: &[u32], height: usize) -> Result<Self> {
+        let width = engine_masks.len();
+        ensure!(
+            (1..=MAX_PIECE_WIDTH).contains(&width),
+            "shape spans {width} columns, expected 1..={MAX_PIECE_WIDTH}"
+        );
 
         // The engine stores shapes at the top of its columns; move them down to row 0.
         let lowest = engine_masks
             .iter()
             .map(|mask| mask.trailing_zeros())
             .min()
-            .expect("an orientation has at least one column");
-        let mut masks = [0; 4];
+            .context("shape has no columns")?;
+        let mut masks = [0; MAX_PIECE_WIDTH];
         for (mask, engine_mask) in masks.iter_mut().zip(engine_masks) {
-            *mask = engine_mask >> lowest;
+            *mask = engine_mask.checked_shr(lowest).unwrap_or(0);
         }
 
         let cells: u32 = masks.iter().map(|mask| mask.count_ones()).sum();
-        assert!(cells == 4, "codec needs four-cell tetrominoes");
+        ensure!(
+            cells == TETROMINO_CELLS,
+            "shape has {cells} cells, expected {TETROMINO_CELLS}"
+        );
 
         let occupied_rows = masks.iter().fold(0, |rows, mask| rows | mask);
-        assert!(
-            (u32::BITS - occupied_rows.leading_zeros()) as usize == height,
-            "piece height must match engine masks"
+        let spanned_rows = (u32::BITS - occupied_rows.leading_zeros()) as usize;
+        ensure!(
+            spanned_rows == height,
+            "shape spans {spanned_rows} rows, but the engine reports a height of {height}"
         );
 
         for y in 0..height {
             let row = (0..width).fold(0u16, |row, x| {
                 row | u16::from((masks[x] >> y) & 1 == 1) << x
             });
-            assert!(
-                (row & !(row << 1)).count_ones() == 1,
-                "codec needs contiguous piece rows"
+            let runs = (row & !(row << 1)).count_ones();
+            ensure!(
+                runs == 1,
+                "row {y} of the shape has {runs} separate runs of cells, expected 1"
             );
         }
 
-        Self {
+        Ok(Self {
             masks,
             width,
             height,
-        }
+        })
     }
 
     /// Returns the masks of the columns the orientation occupies.
@@ -590,7 +625,7 @@ impl Orientation {
 
 #[cfg(test)]
 mod tests {
-    use super::{CodecConfiguration, Orientation, Rules};
+    use super::{CodecConfiguration, MAX_PIECE_WIDTH, Orientation, Rules, TETROMINO_CELLS};
     use crate::generator::decision_diagram::DecisionDiagram;
     use tetris_game::{
         Column, Rotation, TetrisBoard, TetrisPiece, TetrisPieceOrientation, TetrisPiecePlacement,
@@ -652,7 +687,8 @@ mod tests {
     #[test]
     fn orientations_match_every_engine_placement() {
         for &placement in TetrisPiecePlacement::<10>::ALL_PLACEMENTS {
-            let orientation = Orientation::of(placement.piece, placement.orientation.rotation);
+            let orientation = Orientation::of(placement.piece, placement.orientation.rotation)
+                .expect("engine shapes satisfy the rule's assumptions");
             let mut board = TetrisBoard::<10, 20>::new();
             let result = board.apply_piece_placement(placement);
             assert_eq!(result.lines_cleared, 0);
@@ -672,7 +708,8 @@ mod tests {
         // Also compare the symmetric rotations omitted from the canonical catalog.
         for piece in TetrisPiece::all() {
             for rotation in Rotation::ALL {
-                let orientation = Orientation::of(piece, rotation);
+                let orientation = Orientation::of(piece, rotation)
+                    .expect("engine shapes satisfy the rule's assumptions");
                 let mut board = TetrisBoard::<10, 20>::new();
                 board.apply_piece_placement(TetrisPiecePlacement {
                     piece,
@@ -681,7 +718,7 @@ mod tests {
                         column: Column::new(0),
                     },
                 });
-                assert_eq!(&board.as_limbs()[..4], &orientation.masks);
+                assert_eq!(&board.as_limbs()[..MAX_PIECE_WIDTH], &orientation.masks);
             }
         }
     }
@@ -693,5 +730,52 @@ mod tests {
             TetrisPiecePlacement::<{ crate::limits::MAX_COLS }>::NUM_PLACEMENTS,
             238
         );
+    }
+
+    /// Each assumption of rule 6 has its own error, stated with the values involved.
+    #[test]
+    fn shapes_that_break_an_assumption_are_reported() {
+        let error = |masks: &[u32], height| {
+            Orientation::from_engine_masks(masks, height)
+                .err()
+                .expect("the shape breaks an assumption")
+                .to_string()
+        };
+
+        // Three cells in one column.
+        assert_eq!(
+            error(&[0b111], 3),
+            format!("shape has 3 cells, expected {TETROMINO_CELLS}")
+        );
+        // Four cells spanning two rows, reported as three rows tall.
+        assert_eq!(
+            error(&[0b11, 0b11], 3),
+            "shape spans 2 rows, but the engine reports a height of 3"
+        );
+        // Two cells, a gap, then two cells along the bottom row.
+        assert_eq!(
+            error(&[0b1, 0b1, 0, 0b11], 2),
+            "row 0 of the shape has 2 separate runs of cells, expected 1"
+        );
+        // More columns than any tetromino spans.
+        assert_eq!(
+            error(&[0b1; MAX_PIECE_WIDTH + 1], 1),
+            format!(
+                "shape spans {} columns, expected 1..={MAX_PIECE_WIDTH}",
+                MAX_PIECE_WIDTH + 1
+            )
+        );
+    }
+
+    /// The error for a real piece names the piece and rotation it came from.
+    #[test]
+    fn engine_orientations_satisfy_every_assumption() {
+        for piece in TetrisPiece::all() {
+            for rotation in Rotation::ALL {
+                let orientation = Orientation::of(piece, rotation)
+                    .expect("engine shapes satisfy the rule's assumptions");
+                assert!(orientation.width <= MAX_PIECE_WIDTH);
+            }
+        }
     }
 }

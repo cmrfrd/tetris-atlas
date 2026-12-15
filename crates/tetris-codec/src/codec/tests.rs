@@ -581,7 +581,8 @@ fn fresh_graphs_match_engine_admission_across_hole_caps() {
     ];
 
     for (holes, admitted) in predicates.into_iter().enumerate() {
-        let graph = build_graph(CodecConfiguration::new(5, 3, holes));
+        let graph = build_graph(CodecConfiguration::new(5, 3, holes))
+            .expect("supported configurations build");
         let nodes: Vec<WideNode> = graph
             .nodes
             .iter()

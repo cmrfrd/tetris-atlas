@@ -3,6 +3,7 @@
 use crate::decision_table::DecisionTable;
 use crate::limits::{MAX_ROWS, occupancy_modulus};
 use crate::{BoardId, Error, GameDimensions, SupportedConfiguration};
+use const_format::formatcp;
 use std::{fmt, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 use tetris_macros::inline_conditioned;
@@ -97,7 +98,11 @@ where
     /// can overlap existing cells, which breaks even the cell-count rule.
     pub(crate) const GAME_FITS: () = assert!(
         ROWS <= C::ROWS && C::ROWS <= MAX_ROWS,
-        "the codec's height cap must fit the game's rows, and the game must have at most 28 rows"
+        "{}",
+        formatcp!(
+            "the codec's height cap must fit the game's rows, \
+             and the game must have at most {MAX_ROWS} rows"
+        )
     );
 
     /// Number of boards this configuration admits.

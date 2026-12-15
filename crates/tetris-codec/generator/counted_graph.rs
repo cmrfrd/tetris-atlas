@@ -25,6 +25,7 @@
 //!     admitted boards: 0 0 0 and 0 1 0         IDs 0 and 1
 //! ```
 
+use super::codec_configuration::CodecConfiguration;
 use super::decision_diagram::{DecisionDiagram, Edge, TRUE};
 use crate::table_format::{ACCEPT, REJECT, TERMINAL_NODE_COUNT, TableNode};
 
@@ -39,14 +40,19 @@ pub(crate) struct CountedGraph {
 }
 
 impl CountedGraph {
-    /// Expands `root` into table nodes over a board of `cells` cells.
+    /// Expands `root`, a function of `configuration`'s cells, into table nodes.
     ///
     /// # Panics
     ///
-    /// Panics if the board count does not fit `u64`.
-    pub(crate) fn new(diagram: &DecisionDiagram, root: Edge, cells: usize) -> Self {
+    /// Panics if the configuration admits more boards than a `u64` ID can number. The
+    /// build script generates every table, so this stops the build.
+    pub(crate) fn new(
+        diagram: &DecisionDiagram,
+        root: Edge,
+        configuration: CodecConfiguration,
+    ) -> Self {
         let reached = reached_forms(diagram, root);
-        let mut graph = GraphBuilder::new(cells);
+        let mut graph = GraphBuilder::new(configuration);
 
         // `table_index[edge]` is the table node written for a diagram edge.
         let mut table_index = vec![REJECT; diagram.node_count() * 2];
@@ -108,6 +114,8 @@ fn reached_forms(diagram: &DecisionDiagram, root: Edge) -> Vec<u8> {
 
 /// Accumulates table nodes together with the bookkeeping needed to count boards.
 struct GraphBuilder {
+    /// The configuration being counted, named when its board count is too large.
+    configuration: CodecConfiguration,
     nodes: Vec<TableNode>,
 
     /// The cell each node decides. The accepting terminal sits after the last cell.
@@ -122,7 +130,9 @@ struct GraphBuilder {
 }
 
 impl GraphBuilder {
-    fn new(cells: usize) -> Self {
+    fn new(configuration: CodecConfiguration) -> Self {
+        let cells = configuration.cols * configuration.rows;
+
         // Terminal slots are never read as decisions.
         let terminal = TableNode {
             zero: REJECT,
@@ -133,6 +143,7 @@ impl GraphBuilder {
         boards_below[ACCEPT as usize] = 1;
 
         Self {
+            configuration,
             nodes: vec![terminal; TERMINAL_NODE_COUNT],
             cell_of: vec![cells; TERMINAL_NODE_COUNT],
             boards_below,
@@ -151,10 +162,13 @@ impl GraphBuilder {
             );
         }
 
+        // No node accepts more boards than the whole table, so the first sum that
+        // leaves `u64` is also the earliest sign that the board count does.
         let zero_count = self.boards_below[zero as usize];
-        let boards = zero_count
-            .checked_add(self.boards_below[one as usize])
-            .expect("codec count exceeds u64");
+        let one_count = self.boards_below[one as usize];
+        let Some(boards) = zero_count.checked_add(one_count) else {
+            self.board_count_overflow()
+        };
 
         let index = u32::try_from(self.nodes.len()).expect("table node index fits u32");
         self.nodes.push(TableNode {
@@ -166,6 +180,26 @@ impl GraphBuilder {
         self.boards_below.push(boards);
         self.free_cell_parent.push(0);
         index
+    }
+
+    /// Stops generation for a configuration with too many boards to number.
+    #[cold]
+    #[allow(
+        clippy::panic,
+        reason = "generation runs in the build script, where this panic stops the build"
+    )]
+    fn board_count_overflow(&self) -> ! {
+        let CodecConfiguration {
+            cols,
+            rows,
+            max_holes,
+        } = self.configuration;
+        panic!(
+            "codec configuration {cols} columns, height cap {rows}, hole cap {max_holes}: \
+             it admits more than {} boards, and a board ID is a u64. \
+             Lower its height cap or hole cap in generator/codec_configuration.rs.",
+            u64::MAX
+        )
     }
 
     /// Returns a node that accepts what `node` accepts and starts deciding at `cell`.
@@ -191,15 +225,18 @@ impl GraphBuilder {
 #[cfg(test)]
 mod tests {
     use super::CountedGraph;
-    use crate::generator::decision_diagram::{DecisionDiagram, not};
+    use crate::generator::codec_configuration::CodecConfiguration;
+    use crate::generator::decision_diagram::{DecisionDiagram, TRUE, not};
     use crate::table_format::{ACCEPT, REJECT};
 
     /// A function of the middle cell alone gets a node for every cell.
     #[test]
     fn undecided_cells_receive_nodes_whose_branches_agree() {
+        // One column of three rows: three cells.
+        let configuration = CodecConfiguration::new(1, 3, 0);
         let mut diagram = DecisionDiagram::new(3);
         let middle = diagram.variable(1);
-        let graph = CountedGraph::new(&diagram, not(middle), 3);
+        let graph = CountedGraph::new(&diagram, not(middle), configuration);
 
         // Four of the eight boards leave the middle cell empty.
         assert_eq!(graph.board_count, 4);
@@ -215,5 +252,17 @@ mod tests {
         let third = graph.nodes[second.zero as usize];
         assert_eq!((third.zero, third.one), (ACCEPT, ACCEPT));
         assert_eq!(third.zero_count, 1);
+    }
+
+    /// Accepting every board of more than 64 cells needs more IDs than a `u64` holds.
+    #[test]
+    #[should_panic(expected = "it admits more than 18446744073709551615 boards")]
+    fn a_board_count_beyond_u64_stops_generation() {
+        let configuration = CodecConfiguration::new(5, 13, 0);
+        let cells = configuration.cols * configuration.rows;
+        assert!(cells > u64::BITS as usize);
+
+        let diagram = DecisionDiagram::new(cells);
+        let _ = CountedGraph::new(&diagram, TRUE, configuration);
     }
 }

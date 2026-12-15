@@ -4,7 +4,8 @@
 //! embedded table per entry, and a codec exists for exactly those entries. To support
 //! another combination of width, height cap and hole cap, add it here.
 
-use crate::limits::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
+use crate::limits::{MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS, maximum_holes};
+use const_format::formatcp;
 use std::fmt;
 
 /// One supported configuration: board width, height cap and hole cap.
@@ -16,7 +17,30 @@ pub(crate) struct CodecConfiguration {
 }
 
 impl CodecConfiguration {
+    /// Creates a configuration within the limits the codec can represent.
+    ///
+    /// [`SUPPORTED_CONFIGURATIONS`] is a constant, so its entries are checked while the
+    /// list is compiled: an entry outside the limits stops compilation at its line.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the width, height cap or hole cap is outside the limits.
     pub(crate) const fn new(cols: usize, rows: usize, max_holes: usize) -> Self {
+        assert!(
+            cols >= MIN_COLS && cols <= MAX_COLS,
+            "{}",
+            formatcp!("codec configuration: width must be {MIN_COLS}..={MAX_COLS} columns")
+        );
+        assert!(
+            rows >= MIN_ROWS && rows <= MAX_ROWS,
+            "{}",
+            formatcp!("codec configuration: height cap must be {MIN_ROWS}..={MAX_ROWS} rows")
+        );
+        assert!(
+            max_holes <= maximum_holes(cols, rows),
+            "codec configuration: hole cap exceeds the most holes its board can hold"
+        );
+
         Self {
             cols,
             rows,
@@ -24,26 +48,31 @@ impl CodecConfiguration {
         }
     }
 
-    /// Checks the limits every entry of the list must respect.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the width, height cap or hole cap is outside what the codec can represent.
-    pub(crate) fn assert_within_limits(self) {
-        assert!(
-            (1..=MAX_COLS).contains(&self.cols),
-            "{self}: width must be 1..={MAX_COLS}"
-        );
-        assert!(
-            (MIN_ROWS..=MAX_ROWS).contains(&self.rows),
-            "{self}: height cap must be {MIN_ROWS}..={MAX_ROWS}"
-        );
-        assert!(
-            self.max_holes <= maximum_holes(self.cols, self.rows),
-            "{self}: hole cap exceeds what the board can hold"
-        );
+    const fn equals(self, other: Self) -> bool {
+        self.cols == other.cols && self.rows == other.rows && self.max_holes == other.max_holes
     }
 }
+
+/// Returns whether a list names the same configuration twice.
+const fn has_duplicates(configurations: &[CodecConfiguration]) -> bool {
+    let mut first = 0;
+    while first < configurations.len() {
+        let mut second = first + 1;
+        while second < configurations.len() {
+            if configurations[first].equals(configurations[second]) {
+                return true;
+            }
+            second += 1;
+        }
+        first += 1;
+    }
+    false
+}
+
+const _: () = assert!(
+    !has_duplicates(SUPPORTED_CONFIGURATIONS),
+    "SUPPORTED_CONFIGURATIONS lists a configuration twice"
+);
 
 /// Formats as `cols-rows-holes`, the stem of the configuration's table file.
 impl fmt::Display for CodecConfiguration {
@@ -112,18 +141,57 @@ pub(crate) const SUPPORTED_CONFIGURATIONS: &[CodecConfiguration] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::SUPPORTED_CONFIGURATIONS;
-    use std::collections::HashSet;
+    use super::{CodecConfiguration, has_duplicates};
+    use crate::limits::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
+
+    // The same checks stop compilation when they fail for an entry of the list.
+    // Called at run time here, they panic with the same messages.
 
     #[test]
-    fn supported_configurations_are_distinct_and_within_limits() {
-        let mut seen = HashSet::new();
-        for &configuration in SUPPORTED_CONFIGURATIONS {
-            configuration.assert_within_limits();
-            assert!(
-                seen.insert(configuration),
-                "{configuration} is listed twice"
-            );
-        }
+    #[should_panic(expected = "width must be")]
+    fn a_board_wider_than_the_limit_is_rejected() {
+        let _ = CodecConfiguration::new(MAX_COLS + 1, MIN_ROWS, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "height cap must be")]
+    fn a_height_cap_below_the_limit_is_rejected() {
+        let _ = CodecConfiguration::new(MAX_COLS, MIN_ROWS - 1, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "height cap must be")]
+    fn a_height_cap_above_the_limit_is_rejected() {
+        let _ = CodecConfiguration::new(MAX_COLS, MAX_ROWS + 1, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "hole cap exceeds")]
+    fn a_hole_cap_the_board_cannot_hold_is_rejected() {
+        let _ = CodecConfiguration::new(MAX_COLS, MIN_ROWS, maximum_holes(MAX_COLS, MIN_ROWS) + 1);
+    }
+
+    #[test]
+    fn limit_messages_state_the_current_limits() {
+        let outcome =
+            std::panic::catch_unwind(|| CodecConfiguration::new(MAX_COLS + 1, MIN_ROWS, 0));
+        let payload = outcome.expect_err("a board wider than the limit is rejected");
+        let message = payload
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .expect("the panic carries a message");
+        assert!(
+            message.contains(&format!("..={MAX_COLS} columns")),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn duplicate_entries_are_detected() {
+        let first = CodecConfiguration::new(MAX_COLS, MIN_ROWS, 0);
+        let second = CodecConfiguration::new(MAX_COLS, MAX_ROWS, 0);
+        assert!(!has_duplicates(&[first, second]));
+        assert!(has_duplicates(&[first, second, first]));
     }
 }

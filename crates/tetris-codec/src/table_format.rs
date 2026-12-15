@@ -47,7 +47,7 @@
 //! 32 + W*N + 12*P  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ End of file
 //! ```
 
-use crate::limits::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
+use crate::limits::{MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS, maximum_holes};
 use bytemuck::{Pod, Zeroable};
 
 const MAGIC: [u8; 4] = *b"TCOD";
@@ -269,7 +269,7 @@ impl<'a> BinaryTable<'a> {
         let node_kind = NodeKind::for_graph(node_count, header.board_count);
         let cols = header.cols as usize;
         let rows = header.rows as usize;
-        if cols == 0
+        if cols < MIN_COLS
             || cols > MAX_COLS
             || rows < MIN_ROWS
             || rows > MAX_ROWS

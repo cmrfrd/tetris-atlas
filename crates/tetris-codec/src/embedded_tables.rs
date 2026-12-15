@@ -155,7 +155,8 @@ mod tests {
     #[test]
     fn embedded_tables_match_freshly_built_graphs() {
         for &configuration in SUPPORTED_CONFIGURATIONS {
-            compare(configuration, &build_graph(configuration));
+            let graph = build_graph(configuration).expect("supported configurations build");
+            compare(configuration, &graph);
         }
     }
 

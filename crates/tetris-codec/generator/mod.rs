@@ -15,17 +15,22 @@ mod codec_configuration;
 mod counted_graph;
 mod decision_diagram;
 
+use anyhow::Result;
+
 pub(crate) use codec_configuration::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
 pub(crate) use counted_graph::CountedGraph;
 
 /// Builds the decision graph of one configuration.
 ///
+/// # Errors
+///
+/// Returns an error if a piece shape of the canonical engine breaks an assumption the
+/// admission rules rely on.
+///
 /// # Panics
 ///
-/// Panics if the configuration is outside the codec's limits or its board count does
-/// not fit `u64`.
-pub(crate) fn build_graph(configuration: CodecConfiguration) -> CountedGraph {
-    configuration.assert_within_limits();
-    let (diagram, boards) = admission_rules::admitted_boards(configuration);
-    CountedGraph::new(&diagram, boards, configuration.cols * configuration.rows)
+/// Panics if the configuration admits more boards than a `u64` ID can number.
+pub(crate) fn build_graph(configuration: CodecConfiguration) -> Result<CountedGraph> {
+    let (diagram, boards) = admission_rules::admitted_boards(configuration)?;
+    Ok(CountedGraph::new(&diagram, boards, configuration))
 }
