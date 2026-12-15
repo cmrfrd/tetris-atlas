@@ -61,7 +61,6 @@ They do not track bag order.
 | `encode_rows` / `decode_rows` | The same for bottom-first `[u16; ROWS]` row masks. |
 | `BoardId::try_from(u64)` / `u64::from(id)` | Convert between an ID and a plain integer. |
 | `BOARD_COUNT` | Number of boards the configuration admits. |
-| `ID_BYTES` | Size of the ID's integer. |
 
 Encoding returns an `Error` that names the rule a rejected board breaks. Decoding cannot fail,
 because a `BoardId` is always in range.
@@ -70,7 +69,7 @@ because a `BoardId` is always in range.
 
 The crate supports a fixed list of configurations, declared in
 [`generator/codec_configuration.rs`](generator/codec_configuration.rs). Using any other
-combination stops compilation with a message that names that file. To support a new combination
+combination stops the build with a message that names that file. To support a new combination
 of columns, height cap and hole cap, add an entry to the list.
 
 An entry must have 1 to 14 columns and a height cap of 2 to 28 rows, and its hole cap must not
@@ -88,8 +87,9 @@ Every mistake in the list stops the build, at the earliest point it can be known
     the same configuration listed twice     while the list is compiled      compile error at the list
     more boards than a u64 ID can number    while its table is generated    build script panic naming
                                             (known only after counting)     the configuration
-    a codec for a configuration that is     while the caller is compiled    compile error naming
-    not in the list                                                         codec_configuration.rs
+    a codec for a configuration that is     while the caller is built       compile error naming
+    not in the list                         (cargo build or test, not       codec_configuration.rs
+                                            cargo check)
 ```
 
 The build script also stops, naming the piece and rotation, if a piece shape from the canonical
@@ -100,33 +100,28 @@ fails to compile. The engine itself limits how tall a game can be.
 
 ## IDs and sizes
 
-`BoardId<C, ROWS, MAX_HOLES>` wraps the smallest of `u8`, `u16`, `u32` and `u64` that holds every
-ID, and has that integer's size and alignment. The configuration is part of the type, so Rust
-rejects an ID from another game, height cap or hole cap even when both use the same integer.
+`BoardId<C, ROWS, MAX_HOLES>` wraps a `u64` and has that integer's size and alignment. The
+configuration is part of the type, so Rust rejects an ID from another game, height cap or hole
+cap.
 
 ```text
-    BOARD_COUNT of the configuration
-                 |
-                 v
-    largest ID = BOARD_COUNT - 1
-                 |
-                 v
-    smallest of u8, u16, u32, u64 that holds it
-                 |
-                 v
     BoardId<C, ROWS, MAX_HOLES>
-    +-- that integer
+    +-- u64, always below the configuration's BOARD_COUNT
     +-- zero-sized marker for the game configuration
 ```
 
-| Columns | Height cap | Hole cap | Boards | ID bits | ID integer |
-|---:|---:|---:|---:|---:|---|
-| 10 | 2 | 0 | 25,635 | 15 | `u16` |
-| 10 | 4 | 1 | 58,149,719 | 26 | `u32` |
-| 10 | 4 | 2 | 392,054,014 | 29 | `u32` |
-| 10 | 5 | 1 | 459,948,915 | 29 | `u32` |
-| 10 | 6 | 1 | 2,551,894,523 | 32 | `u32` |
-| 10 | 20 | 0 | 3,219,940,489,101 | 42 | `u64` |
+Most configurations need far fewer than 64 bits. A caller that stores many IDs can convert them
+to a narrower integer with `u64::from(id)`, and back with `BoardId::try_from`, which checks the
+range:
+
+| Columns | Height cap | Hole cap | Boards | Bits an ID needs |
+|---:|---:|---:|---:|---:|
+| 10 | 2 | 0 | 25,635 | 15 |
+| 10 | 4 | 1 | 58,149,719 | 26 |
+| 10 | 4 | 2 | 392,054,014 | 29 |
+| 10 | 5 | 1 | 459,948,915 | 29 |
+| 10 | 6 | 1 | 2,551,894,523 | 32 |
+| 10 | 20 | 0 | 3,219,940,489,101 | 42 |
 
 An ID is a board's position among the admitted boards, ordered by column and within a column from
 the top cell down. Mirrored boards have distinct IDs unless the board is symmetric.
@@ -315,7 +310,6 @@ function, in this order. The canonical engine supplies the piece shapes.
                    v
     src/table_format.rs                     the stored records and the file layout
     src/embedded_tables.rs                  embeds each table; maps a configuration to its table
-    src/configuration.rs                    type-level configuration and the ID integer choice
     src/decision_table.rs                   the two walks: rank (encode) and unrank (decode)
     src/codec.rs, src/board_id.rs           the public BoardCodec and BoardId
 ```

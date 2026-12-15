@@ -1,8 +1,8 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
 use crate::board_id::BoardId;
-use crate::configuration::{GameDimensions, SupportedConfiguration};
 use crate::decision_table::DecisionTable;
+use crate::embedded_tables::table;
 use crate::error::Error;
 use std::marker::PhantomData;
 use tetris_game::config::constants::BackingColType;
@@ -53,12 +53,13 @@ use tetris_macros::inline_conditioned;
 /// # Ok::<(), tetris_codec::error::Error>(())
 /// ```
 ///
-/// Only the configurations listed in `generator/codec_configuration.rs` compile:
+/// Only the configurations listed in `generator/codec_configuration.rs` build. Any
+/// other one stops the build with a message that names that file:
 ///
-/// ```compile_fail,E0277
+/// ```compile_fail,E0080
 /// use tetris_codec::codec::BoardCodec;
 /// use tetris_game::StandardTetris;
-/// let _: Option<BoardCodec<StandardTetris, 3, 2>> = None;
+/// let _ = BoardCodec::<StandardTetris, 3, 2>::new();
 /// ```
 ///
 /// The height cap must fit the engine's board:
@@ -76,19 +77,17 @@ use tetris_macros::inline_conditioned;
 /// let _ = BoardCodec::<ThreeRows, 4, 2>::new();
 /// ```
 #[derive(Clone, Copy)]
-pub struct BoardCodec<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
-{
+pub struct BoardCodec<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> {
     game: PhantomData<C>,
 }
 
-impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
+impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
+    BoardCodec<C, ROWS, MAX_HOLES>
 {
-    const TABLE: &'static DecisionTable =
-        <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::TABLE;
+    /// The embedded table of this configuration.
+    ///
+    /// Evaluating it for a configuration that is not listed stops the build.
+    const TABLE: &'static DecisionTable = table(C::COLS, ROWS, MAX_HOLES);
 
     /// Number of cells the table decides.
     const CELLS: usize = C::COLS * ROWS;
@@ -100,16 +99,13 @@ where
     );
 
     /// Number of boards this configuration admits.
-    pub const BOARD_COUNT: u64 =
-        <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::BOARD_COUNT;
-
-    /// Size in bytes of [`BoardId`]'s backing integer.
-    pub const ID_BYTES: usize = size_of::<BoardId<C, ROWS, MAX_HOLES>>();
+    pub const BOARD_COUNT: u64 = Self::TABLE.board_count;
 
     /// Creates the codec. Every check happens at compile time.
     #[inline_conditioned]
     pub const fn new() -> Self {
         let () = Self::GAME_FITS;
+        let _: &DecisionTable = Self::TABLE;
         Self { game: PhantomData }
     }
 
@@ -304,8 +300,6 @@ const fn top_runs_are_supported(top: u16, below: u16, cols: usize) -> bool {
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> Default
     for BoardCodec<C, ROWS, MAX_HOLES>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
     fn default() -> Self {
         Self::new()
@@ -340,9 +334,8 @@ pub(crate) mod tests {
 
     /// Plain-integer shorthands over the public interface, for tests that enumerate or
     /// sample IDs. Each converts through [`BoardId`], so out-of-range integers are errors.
-    impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
-    where
-        GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
+    impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
+        BoardCodec<C, ROWS, MAX_HOLES>
     {
         pub(crate) fn len(&self) -> u64 {
             Self::BOARD_COUNT
@@ -389,13 +382,9 @@ pub(crate) mod tests {
     }
 
     /// Checks known one-hole counts, typed IDs and graph traversal boundaries.
-    fn one_hole_api<const R: usize>(count: u64)
-    where
-        GameDimensions<StandardTetris, R, 1>: SupportedConfiguration,
-    {
+    fn one_hole_api<const R: usize>(count: u64) {
         let codec = BoardCodec::<StandardTetris, R, 1>::new();
         assert_eq!(codec.len(), count);
-        assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BYTES, 4);
 
         let mut seed = 0xb38a_8f21_0731_c42d;
         for id in [0, 1, count / 2, count - 1]
@@ -449,7 +438,6 @@ pub(crate) mod tests {
     /// Checks deterministic ID round-trips and exact board mirrors.
     fn sampled<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: SupportedConfiguration,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -496,9 +484,7 @@ pub(crate) mod tests {
     fn compiler_derives_counts_widths_and_compact_tables() {
         type Minimum = BoardCodec<StandardTetris, 2, 0>;
         assert_eq!(Minimum::BOARD_COUNT, 25_635);
-        assert_eq!(Minimum::ID_BYTES, 2);
         assert_eq!(Standard::BOARD_COUNT, 392_054_014);
-        assert_eq!(Standard::ID_BYTES, 4);
         assert_eq!(BoardCodec::<Game<6, 20>, 3, 2>::BOARD_COUNT, 26_365);
         assert_eq!(
             BoardCodec::<StandardTetris, 20, 0>::BOARD_COUNT,
@@ -635,10 +621,7 @@ pub(crate) mod tests {
     /// Folds a fixed sample of ID-to-board mappings into one number.
     ///
     /// The sample is the first ID, the last ID and 1,024 IDs drawn from a fixed seed.
-    fn id_mapping_digest<const R: usize, const H: usize>() -> u64
-    where
-        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
-    {
+    fn id_mapping_digest<const R: usize, const H: usize>() -> u64 {
         const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
         const FNV_PRIME: u64 = 0x0100_0000_01b3;
 
@@ -724,10 +707,7 @@ pub(crate) mod tests {
     }
 
     /// Checks that larger IDs name later boards in the documented order.
-    fn check_id_order<const R: usize, const H: usize>()
-    where
-        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
-    {
+    fn check_id_order<const R: usize, const H: usize>() {
         let codec = BoardCodec::<StandardTetris, R, H>::new();
         let mut seed = 0x6a09_e667_f3bc_c908;
         let mut ids: Vec<u64> = (0..1024).map(|_| random(&mut seed) % codec.len()).collect();

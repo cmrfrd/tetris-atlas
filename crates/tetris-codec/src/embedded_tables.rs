@@ -108,11 +108,6 @@ pub const fn table(cols: usize, rows: usize, max_holes: usize) -> &'static Decis
     }
 }
 
-/// Returns the number of boards a supported configuration represents.
-pub const fn board_count(cols: usize, rows: usize, max_holes: usize) -> u64 {
-    table(cols, rows, max_holes).board_count
-}
-
 #[cfg(test)]
 mod tests {
     use super::{supported, table};

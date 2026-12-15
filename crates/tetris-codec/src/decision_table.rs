@@ -198,10 +198,10 @@ pub(crate) fn unrank<N: StoredNode>(
 mod tests {
     use super::{DecisionTable, rank, unrank};
     use crate::codec::BoardCodec;
-    use crate::codec::tests::{Game, random};
-    use crate::configuration::{GameDimensions, SupportedConfiguration};
+    use crate::codec::tests::random;
+    use crate::embedded_tables::table;
     use crate::table_format::{ACCEPT, REJECT, WideNode};
-    use tetris_game::StandardTetris;
+    use tetris_game::{StandardTetris, TetrisGameConfig};
 
     /// Builds the table drawn in the module documentation and checks every row of it.
     #[test]
@@ -249,12 +249,9 @@ mod tests {
     }
 
     /// Compares encoding through the prefix jumps with the plain walk on the same graph.
-    fn check_prefix_ranking<const R: usize, const H: usize>()
-    where
-        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
-    {
+    fn check_prefix_ranking<const R: usize, const H: usize>() {
         let codec = BoardCodec::<StandardTetris, R, H>::new();
-        let table = <GameDimensions<StandardTetris, R, H> as SupportedConfiguration>::TABLE;
+        let table = table(StandardTetris::COLS, R, H);
         assert!(table.prefix.is_some());
         let without_prefix = DecisionTable {
             max_holes: table.max_holes,
@@ -297,10 +294,6 @@ mod tests {
         check_prefix_ranking::<20, 0>();
 
         // A board with fewer cells than a prefix covers stores none.
-        assert!(
-            <GameDimensions<Game<1, 20>, 3, 2> as SupportedConfiguration>::TABLE
-                .prefix
-                .is_none()
-        );
+        assert!(table(1, 3, 2).prefix.is_none());
     }
 }

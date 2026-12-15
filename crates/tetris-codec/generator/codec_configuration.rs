@@ -149,7 +149,7 @@ pub(crate) const SUPPORTED_CONFIGURATIONS: &[CodecConfiguration] = &[
     config(6, 4, 4),
     config(7, 3, 1),
     config(7, 7, 1),
-    // Tall and wide boards: skipped cells, every ID integer width and the size limits.
+    // Tall and wide boards: skipped cells, both table record widths and the size limits.
     config(1, 28, 0),
     config(9, 20, 0),
     config(14, 10, 0),

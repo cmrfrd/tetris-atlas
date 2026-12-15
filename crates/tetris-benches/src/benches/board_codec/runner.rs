@@ -3,7 +3,6 @@
 use crate::fixtures::codec::SAMPLES;
 use criterion::{Criterion, Throughput, black_box};
 use tetris_codec::codec::BoardCodec;
-use tetris_codec::configuration::{GameDimensions, SupportedConfiguration};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
 /// Times both public representations after checking the fixed fixtures and all inverses.
@@ -13,7 +12,6 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     name: &str,
     rows: &[[u16; R]],
 ) where
-    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -51,10 +49,9 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
             (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
         });
     eprintln!(
-        "CODEC_FIXTURE {name} samples={} hash={fixture_hash:016x} states={} id_bytes={}",
+        "CODEC_FIXTURE {name} samples={} hash={fixture_hash:016x} states={}",
         rows.len(),
-        BoardCodec::<C, R, H>::BOARD_COUNT,
-        BoardCodec::<C, R, H>::ID_BYTES
+        BoardCodec::<C, R, H>::BOARD_COUNT
     );
 
     let mut group = c.benchmark_group(format!("{collection}/{name}"));

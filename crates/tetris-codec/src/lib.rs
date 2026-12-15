@@ -24,7 +24,6 @@
 
 pub mod board_id;
 pub mod codec;
-pub mod configuration;
 pub mod error;
 
 mod decision_table;

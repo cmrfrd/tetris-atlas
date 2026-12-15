@@ -827,7 +827,6 @@ pub(crate) mod tests {
     };
     use crate::codec::BoardCodec;
     use crate::codec::tests::{CODEC, Game, random};
-    use crate::configuration::{GameDimensions, SupportedConfiguration};
     use crate::decision_table::{rank, unrank};
     use crate::error::Error;
     use crate::table_format::WideNode;
@@ -1208,10 +1207,7 @@ pub(crate) mod tests {
     }
 
     /// Checks the shared family across hole budgets using a small even-width game.
-    fn closed_family<const H: usize>()
-    where
-        GameDimensions<Game<6, 20>, 4, H>: SupportedConfiguration,
-    {
+    fn closed_family<const H: usize>() {
         let codec = BoardCodec::<Game<6, 20>, 4, H>::new();
         let before = [11, 0, 15, 1, 0, 0];
         let target = [11, 0, 15, 1, 3, 3];
@@ -1253,7 +1249,6 @@ pub(crate) mod tests {
     /// Compares every small raw board with the independent admission oracle.
     fn exhaustive<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: SupportedConfiguration,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -1447,7 +1442,6 @@ pub(crate) mod tests {
     /// Enumerates arbitrary-piece-order engine successors under the height cap.
     fn forward_closure<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: SupportedConfiguration,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -1543,7 +1537,6 @@ pub(crate) mod tests {
     /// Samples legal bag histories while retaining parents above the target hole budget.
     fn legal_histories<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: SupportedConfiguration,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
