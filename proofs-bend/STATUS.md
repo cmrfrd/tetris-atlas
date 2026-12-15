@@ -3343,6 +3343,17 @@ rounds (`artifacts/director/symbolic/smooth/d2`, `symbolic-d prune -H 20
 counts between rounds depend on timing, the empty end does not).
 Boards up to height 4 and 5 were already refuted as whole universes.
 
+**Light boards (fewer than 20 cells) do not close either.** The same
+prune of the 626,527 boards ends empty after three rounds: 65,327,
+1,603, none (`artifacts/director/symbolic/smooth/c20`).
+
+What it means: the two cheapest shape cuts lose nine boards in ten in
+the first round. The family leans on its rough and heavy boards, as
+the earlier universes by height already showed. Whether removing
+little-used boards step by step (`PRUNE_SHRINK`) gets further on seven
+kinds than the 62% it reached on six is undecided: that run was
+stopped for disk space inside its first round.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
