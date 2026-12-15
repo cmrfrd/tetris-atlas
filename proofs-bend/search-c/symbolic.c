@@ -5025,6 +5025,143 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
     return 1;
 }
 
+/* PRUNE_STREAM=FILE (sample only): for each decided root, the moves of the strategy found, for
+ * the independent checker search-c/verify_family.c (its header defines the format and the walk
+ * order: depth first, each (board, kinds left) once per root, kinds in the order I J L O S T Z,
+ * a move byte = orientation rank * 16 + leftmost column, the rank of the orientation's cell mask
+ * among the kind's sorted distinct masks). Read only after a root is decided; never changes a
+ * decision. A lost root is an 'L' record, a failed walk an 'X' record. */
+static FILE *PSTREAM;
+static pthread_mutex_t PSTREAM_MU = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t PSTREAM_RECS;
+static const int PS_PIECE[7] = {1, 6, 5, 0, 2, 4, 3}; /* stream kind I J L O S T Z -> piece */
+static uint8_t PS_RANK[7][4];                       /* (piece, rot) -> orientation rank */
+typedef struct {
+    Board b;
+    uint32_t S, gen;
+} PSSeen;
+typedef struct {
+    PSSeen *t;
+    uint64_t cap, n;
+    uint32_t gen;
+    uint8_t *buf;
+    uint64_t bn, bcap;
+} PSCtx;
+static PSCtx *PSC;
+
+static void ps_init_ranks(void) {
+    for (int p = 0; p < 7; p++) {
+        uint16_t mk[4];
+        for (int r = 0; r < NROT[p]; r++) {
+            Board e = {{0}}, nb;
+            int lines;
+            if (play(&e, p, r, 0, &nb, &lines) != OUT_PLAYED) exit(5);
+            mk[r] = 0;
+            for (int c = 0; c < 4; c++)
+                for (int y = 0; y < 4; y++)
+                    if (nb.c[c] >> y & 1) mk[r] |= (uint16_t)(1u << (4 * y + c));
+        }
+        for (int r = 0; r < NROT[p]; r++) {
+            PS_RANK[p][r] = 0;
+            for (int q = 0; q < NROT[p]; q++) PS_RANK[p][r] += mk[q] < mk[r];
+        }
+    }
+}
+static int ps_seen(PSCtx *c, const Board *b, uint32_t S) {
+    if (2 * (c->n + 1) > c->cap) {
+        uint64_t nc = c->cap ? c->cap * 2 : 1u << 14;
+        PSSeen *n = calloc(nc, sizeof *n);
+        if (!n) exit(4);
+        for (uint64_t i = 0; i < c->cap; i++)
+            if (c->t[i].gen == c->gen) {
+                uint64_t h = xhash(&c->t[i].b, c->t[i].S) & (nc - 1);
+                while (n[h].gen == c->gen) h = (h + 1) & (nc - 1);
+                n[h] = c->t[i];
+            }
+        free(c->t);
+        c->t = n, c->cap = nc;
+    }
+    uint64_t h = xhash(b, S) & (c->cap - 1);
+    while (c->t[h].gen == c->gen) {
+        if (c->t[h].S == S && !memcmp(&c->t[h].b, b, sizeof *b)) return 1;
+        h = (h + 1) & (c->cap - 1);
+    }
+    c->t[h].b = *b, c->t[h].S = S, c->t[h].gen = c->gen, c->n++;
+    return 0;
+}
+static void ps_emit(PSCtx *c, uint8_t m) {
+    if (c->bn == c->bcap) {
+        c->bcap = c->bcap ? c->bcap * 2 : 1u << 16;
+        c->buf = realloc(c->buf, c->bcap);
+        if (!c->buf) exit(4);
+    }
+    c->buf[c->bn++] = m;
+}
+/* the strategy from a won (b, S) in the checker's walk order; 0 on a stop or a failure */
+static int ps_walk(PT *t, PSCtx *c, const Board *b, uint32_t S) {
+    uint8_t mv[7];
+    if (!(S & (S - 1))) {
+        int p = __builtin_ctz(S);
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++) {
+                Board nb;
+                int lines;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || plive_idx(&nb) < 0) continue;
+                ps_emit(c, (uint8_t)(PS_RANK[p][rot] * 16 + col));
+                return 1;
+            }
+        return 0;
+    }
+    int found;
+    uint64_t h = pm_find(t, b, S, &found);
+    if (!found) { /* forgotten by a memo reset: decide again (exact, so it wins again) */
+        int r = pdecide(t, b, S);
+        if (atomic_load(&PSTOPF)) return 0;
+        h = pm_find(t, b, S, &found);
+        if (!r || !found) return 0;
+    }
+    if (!t->m[h].win) return 0;
+    memcpy(mv, t->m[h].mv, 7);
+    for (int k = 0; k < 7; k++) {
+        int p = PS_PIECE[k];
+        if (!(S >> p & 1)) continue;
+        Board nb;
+        int lines;
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) return 0;
+        ps_emit(c, (uint8_t)(PS_RANK[p][mv[p] / 16] * 16 + mv[p] % 16));
+        uint32_t S2 = S & ~(1u << p);
+        if (!S2) {
+            if (plive_idx(&nb) < 0) return 0;
+        } else if (!ps_seen(c, &nb, S2) && !ps_walk(t, c, &nb, S2))
+            return 0;
+    }
+    return 1;
+}
+static void ps_write(int tag, const Board *b, const uint8_t *mv, uint64_t n) {
+    uint8_t hd[49];
+    hd[0] = (uint8_t)tag;
+    for (int k = 0; k < 10; k++)
+        for (int j = 0; j < 4; j++) hd[1 + 4 * k + j] = (uint8_t)(b->c[k] >> (8 * j));
+    for (int j = 0; j < 8; j++) hd[41 + j] = (uint8_t)(n >> (8 * j));
+    pthread_mutex_lock(&PSTREAM_MU);
+    fwrite(hd, 1, tag == 'R' ? 49 : 41, PSTREAM);
+    if (tag == 'R') fwrite(mv, 1, n, PSTREAM);
+    PSTREAM_RECS++;
+    pthread_mutex_unlock(&PSTREAM_MU);
+}
+static void ps_root(PT *t, const Board *b, int won) {
+    if (!won) {
+        ps_write('L', b, NULL, 0);
+        return;
+    }
+    PSCtx *c = &PSC[t->id];
+    c->gen++, c->n = 0, c->bn = 0;
+    if (!c->gen) c->gen = 1, memset(c->t, 0, c->cap * sizeof *c->t);
+    ps_seen(c, b, KINDS);
+    if (ps_walk(t, c, b, KINDS)) ps_write('R', b, c->buf, c->bn);
+    else if (!atomic_load(&PSTOPF)) ps_write('X', b, NULL, 0);
+}
+
 /* the first kinds p such that every placement of p first loses (b lost against all kinds) */
 static uint8_t prefute(PT *t, const Board *b) {
     uint8_t m = 0;
@@ -5053,6 +5190,7 @@ static void proot(PT *t, uint32_t i, uint32_t slot, int keep_ends) {
     pboard(i, &b);
     int r = pdecide(t, &b, KINDS);
     if (atomic_load(&PSTOPF)) return;
+    if (PSTREAM) ps_root(t, &b, r);
     if (!r) {
         if (PREF) PREF[slot] = prefute(t, &b);
         pstat_set(i, 3);
@@ -5931,9 +6069,27 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             PDOFF = calloc((size_t)sample + 1, 8), PDLEN = malloc(((size_t)sample + 1) * 4), PDTH = malloc((size_t)sample + 1);
             for (long i = 0; i < sample; i++) PDLEN[i] = PD_UNKNOWN, PDTH[i] = 255;
         }
+        const char *sf = getenv("PRUNE_STREAM");
+        if (sf) { /* the strategy of every decided root, for search-c/verify_family.c */
+            if (KINDS != 127) return fprintf(stderr, "PRUNE_STREAM needs -k 127\n"), 2;
+            if (!(PSTREAM = fopen(sf, "wb"))) return fprintf(stderr, "cannot write %s\n", sf), 2;
+            setvbuf(PSTREAM, NULL, _IOFBF, 1 << 22);
+            PSC = calloc((size_t)PTHREADS, sizeof *PSC);
+            ps_init_ranks();
+        }
         double t0 = now_s();
         prun_todo(idx, (uint64_t)sample);
         double secs = now_s() - t0;
+        if (PSTREAM) {
+            if (!PSTOPF) {
+                uint8_t z[9] = {'Z'};
+                for (int j = 0; j < 8; j++) z[1 + j] = (uint8_t)(PSTREAM_RECS >> (8 * j));
+                fwrite(z, 1, 9, PSTREAM);
+            }
+            if (fclose(PSTREAM) != 0) return fprintf(stderr, "PRUNE_STREAM write failed\n"), 2;
+            PSTREAM = NULL;
+            printf("PRUNE_STREAM records=%llu file=%s%s\n", (unsigned long long)PSTREAM_RECS, sf, PSTOPF ? " (cut: no end record)" : "");
+        }
         if (VERBOSE) pstats_line(secs, (uint32_t)sample);
         uint32_t won = 0, lost = 0;
         for (long i = 0; i < sample; i++) won += pstat(idx[i]) == 2, lost += pstat(idx[i]) == 3;
