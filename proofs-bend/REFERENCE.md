@@ -995,10 +995,19 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   wins. `PRUNE_CHAOTIC=1` (compact layout, off by default) removes a
   losing board from the live set at once: the fixed point is the
   same, the per-round sets and round files are not, and a run needs
-  fewer rounds. After a `-s` cut in this mode the boards already
-  removed stay removed but every live board of the running round is
-  decided again, so a slice must be longer than one round to make
-  full progress; run a long first round without it.
+  fewer rounds. Since 2026-12-14 a `-s` cut in this mode keeps the
+  decisions of the running round and saves the round's starting live
+  count (`PRUNE_STATE4`, refused by older binaries), so a resumed
+  round goes on where it stopped and slices may be shorter than a
+  round; a round ends the run only when nothing left the live set
+  during the whole round, across cuts. `PRUNE_SKY=2` forces the
+  compact layout for any hole-free list with heights up to 8, such as
+  a sub-list of a height-6 family, which otherwise loads as a table
+  and refuses this mode.
+  `scripts/family-diagram.py FAMILY.txt [ORDER [random]]` prints the
+  size of the merged decision diagram of a hole-free list (ten
+  heights per board, column order ORDER), or of a random set of the
+  same size in the same universe.
   Experimental, for shrinking a closed family: `PRUNE_SHRINK=F`
   (compact layout, `-y 0 -e 1`) goes on after a fixed point with the
   empty board in: it keeps the boards reachable from the empty board

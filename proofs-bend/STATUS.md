@@ -2600,6 +2600,66 @@ What it buys: a round of the height-5 universe that took two hours
 takes about half an hour, and `-u sky:6,even` (111 million boards)
 comes down to an estimated 40 to 120 thread-hours a round.
 
+### The seven-kind family does not shrink by a simple rule (worker-1)
+
+Branch `experiment/w1-core`, integrated 2026-12-14. The question: is
+there a closed seven-kind family, with the empty board, smaller than
+the 4,628,646-board family above and inside it? Any closed family of
+even hole-free boards up to height 6 is inside it, so pruning a
+sub-list to a fixed point answers exactly for that sub-list.
+
+**None was found.** Every sub-list that finished is empty:
+
+| Rule on the family's boards | Boards | Live after each round | Result |
+| --- | --- | --- | --- |
+| at least 3 empty columns | 747,779 | 24,998, 702, 16, 0 | empty |
+| every step between neighbours at most 2 | 454,223 | 176,327, 70,448, 11,107, 128, 0 | empty |
+| at most 24 cells | 1,672,942 | 5 rounds | empty |
+| bumpiness at most 10 | 923,842 | 9 rounds | empty |
+| bumpiness at most 12 | 2,195,725 | 1,903,025, then 1,603,586 after round 4 | cut in round 5, undecided |
+| at least 2 empty columns | 2,174,368 | cut in round 1 | undecided |
+
+The director rebuilt the first four lists from the family file with
+its own script (byte-identical to the worker's) and reran the first
+two in the table layout without `PRUNE_CHAOTIC`: the same round
+counts. The other rows are the worker's runs. The two cut runs prove
+nothing; they resume with the same command.
+
+Greedy shrinking (`PRUNE_SHRINK`) was not run: it needs one stored
+strategy per board, a full round over the family.
+
+The part reachable from the empty board (`share`, breadth first, the
+first winning strategy at each board; worker's run): 355,516 end
+boards after 5,000 roots, 510,114 after 20,000, 631,328 after 50,900
+and 695,343 after 83,500, with 611,000 boards still waiting and the
+table at 45 million states. It did not close within 6 GiB. So the
+family that play from the empty board needs, under these strategies,
+has at least 695,343 boards.
+
+The family is not a small diagram either (director's measurement,
+`scripts/family-diagram.py`: boards as ten heights read from
+column 0, equal sub-diagrams merged): **319,427 nodes**, against
+836,147 for a random set of the same size in the same universe.
+After four columns 2,228 of the 2,401 possible prefixes lead to
+different sets of completions, after five 12,864 of 16,807. The
+family does not split into a left part and a right part with a
+small interface.
+
+Tool changes: a `-s` cut in `PRUNE_CHAOTIC` mode keeps the running
+round's decisions (`PRUNE_STATE4`), and `PRUNE_SKY=2` forces the
+compact layout for a hole-free sub-list. Checked by the director on
+the merged source: `check` passes; the six-kind height-2 run, the
+1,200-board sample (236 win), the five-kind family (4,808) and its
+certificate (475,283 edges, `REPLAY_OK`) are unchanged; the six-kind
+height-3 family comes out byte-identical (221,514 boards) across 12
+cuts of 20 seconds, where the older code never finished a round with
+slices that short.
+
+What it means: with the result above on rule tables, neither the
+family nor the play on it has a short description of the kinds
+tried, and no part of it found so far stands alone. A list of this
+size cannot be checked in Bend (see the certificate section above).
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

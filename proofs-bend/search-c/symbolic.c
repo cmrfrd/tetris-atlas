@@ -3848,7 +3848,9 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * between roots and inside searches) prints PRUNE_CUT and proves nothing. Formats (see `psave`):
  * PRUNE_STATE1 (table layout, no lists: the bytes only; older binaries read it too),
  * PRUNE_STATE2 (table layout with lists, as before) and PRUNE_STATE3 (compact layout, refused by
- * older binaries and by the table layout); 1 and 2 are read into the compact layout as well.
+ * older binaries and by the table layout), PRUNE_STATE4 (3 written at a chaotic cut, with the
+ * round's starting live count; refused by binaries before 2026-12-14); 1 and 2 are read into the
+ * compact layout as well.
  * Memory: the table layout holds per listed board the Board (40 bytes), hash slots, PALIVE,
  * PSTAT and (mirror) PMIR, and per live board a 64-byte live-table slot; the compact layout
  * holds 4 bits per index ((B + 1)^10 indices: listed, live, 2 status bits), about 1 byte per
@@ -3872,10 +3874,14 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * set, so the stop is the same greatest fixed point F; the per-round sets are no longer the L_i
  * above (round files and counts differ, F does not). End lists stay valid (each is checked at
  * the start of the next round); a strategy walk that meets a removed board keeps the root this
- * round without a list. At a cut every in-round decision is dropped from the state (a resume
- * decides every live board again, in either mode). Checked: the same family.txt as the Jacobi
- * rounds for k103 sky:2,even (4,808), k126 sky:2 (empty), k111 sky:2,even, k99 sky:3,even
- * (349,294) and k19 sky:3,even (230,674).
+ * round without a list. At a cut the in-round decisions are kept and the round's starting live
+ * count is saved with them (PRUNE_STATE4, ` live0=N`; before 2026-12-14 every in-round
+ * decision was dropped and a resume decided every live board again), so a resumed round goes on
+ * where it stopped and counts as removed the boards that left before the cut: a round reports
+ * removed=0 only when nothing left the live set during the whole round, across cuts, so it ran on
+ * one constant set. Checked: the same family.txt as the Jacobi rounds for k103 sky:2,even
+ * (4,808), k126 sky:2 (empty), k111 sky:2,even, k99 sky:3,even (349,294) and k19 sky:3,even
+ * (230,674); with cuts kept, k103 sky:2,even and k99 sky:3,even sliced by -s cut many times.
  * Rounds (-l K): writes DIR/round_<i>.txt (L_i, family.txt format) after every finished round
  * i and, with K > 0, stops before round K + 1 with PRUNE_STOP (no family.txt; L_K is not a
  * fixed point unless the round removed nothing); a rerun with a larger K continues. */
@@ -3898,7 +3904,9 @@ static uint8_t *PREF;      /* sample with -o: refuting first kinds of each lost 
 static int PLAST = -1;     /* -l K: write round files; K > 0 also stops after round K */
 #define PD_UNKNOWN UINT32_MAX
 /* Compact hole-free universe (PSKY; -u sky:B[,even], or a file whose boards are all hole-free
- * with heights <= 8, unless PRUNE_SKY=0): a board is its ten column heights h_0 .. h_9, its index
+ * with heights <= 8 and an index space at most 2^24 or 64 times the list, unless PRUNE_SKY=0;
+ * PRUNE_SKY=2 takes it for any such file, e.g. a sub-list of a sky:6 family, so that
+ * PRUNE_CHAOTIC applies): a board is its ten column heights h_0 .. h_9, its index
  * the base-(B + 1) number h_0 h_1 .. h_9 (h_0 most significant), so the index order is the order
  * of PB (column words compared from column 0, and a hole-free column word 2^h - 1 grows with h)
  * and the listed boards keep the indices of a file universe in rank order. PN is then the
@@ -3916,6 +3924,10 @@ static int PENDS = -1;
  * (Gauss-Seidel), see the prune comment */
 static int PCHAOS = 0;
 static _Atomic uint64_t PCHAOS_N;
+/* the live count at the start of the running round, saved at a chaotic cut (state line
+ * PRUNE_STATE4 ... live0=N, refused by older binaries) so that a resumed round counts as removed
+ * every board that left the live set before the cut: 0 = none saved */
+static uint32_t PLIVE0 = 0;
 static _Atomic int PEDROP;
 static _Atomic uint64_t PEUSED;
 static int64_t PEBUDGET;
@@ -5322,7 +5334,7 @@ static int pload_universe(const char *spec) {
     uint64_t cap = 1u << 16;
     PB = NULL, PN = 0;
     const char *env = getenv("PRUNE_SKY");
-    int skyok = !env || atoi(env) != 0;
+    int skyok = !env || atoi(env) != 0, skyforce = env && atoi(env) == 2;
     if (!strncmp(spec, "sky:", 4)) {
         /* every hole-free board with heights <= B and some empty column (no full row); ",even":
          * an even cell count */
@@ -5405,7 +5417,7 @@ static int pload_universe(const char *spec) {
         if (hv) {
             uint64_t space = 1;
             for (int k = 0; k < 10; k++) space *= (uint64_t)(hmax + 1);
-            if (space <= (1ull << 24) || space <= 64ull * PN) {
+            if (space <= (1ull << 24) || space <= 64ull * PN || skyforce) {
                 uint32_t n = PN;
                 psky_setup(hmax);
                 for (uint32_t j = 0; j < n; j++) {
@@ -5495,8 +5507,12 @@ static int psave(const char *dir, int round) {
     if (!f) return 0;
     int ends = PDLEN != NULL, ok;
     if (PSKY) {
-        fprintf(f, "PRUNE_STATE3 H=%d K=%u N=%u hash=%016llx round=%d layout=sky:%d ends=%d\n", H, KINDS, PNL,
+        /* a chaotic cut writes PRUNE_STATE4 (= 3 plus live0), which older binaries refuse: they
+         * would resume the round without counting the boards removed before the cut */
+        fprintf(f, "PRUNE_STATE%d H=%d K=%u N=%u hash=%016llx round=%d layout=sky:%d ends=%d", PLIVE0 ? 4 : 3, H, KINDS, PNL,
                 (unsigned long long)puniverse_hash(), round, PSKYH, ends);
+        if (PLIVE0) fprintf(f, " live0=%u", PLIVE0);
+        fputc('\n', f);
         uint64_t na = ((uint64_t)PN + 63) / 64, ns = ((uint64_t)PN + 31) / 32;
         ok = fwrite(PALIVEW, 8, na, f) == na && fwrite(PSTATW, 8, ns, f) == ns;
     } else {
@@ -5527,8 +5543,14 @@ static int pload(const char *dir, int *round) {
     char line[256];
     int ver = 0;
     if (fgets(line, sizeof line, f)) {
-        if (sscanf(line, "PRUNE_STATE3 H=%d K=%u N=%u hash=%llx round=%d layout=sky:%d ends=%d", &h, &k, &n, &hs, &r, &lay, &fe) == 7)
+        int v34 = 0;
+        if (sscanf(line, "PRUNE_STATE%d H=%d K=%u N=%u hash=%llx round=%d layout=sky:%d ends=%d", &v34, &h, &k, &n, &hs, &r, &lay, &fe) ==
+                8 &&
+            (v34 == 3 || v34 == 4)) {
             ver = 3;
+            const char *l0 = strstr(line, " live0=");
+            PLIVE0 = v34 == 4 && l0 ? (uint32_t)strtoul(l0 + 7, NULL, 10) : 0;
+        }
         else if (sscanf(line, "PRUNE_STATE2 H=%d K=%u N=%u hash=%llx round=%d", &h, &k, &n, &hs, &r) == 5) ver = 2, fe = 1;
         else if (sscanf(line, "PRUNE_STATE1 H=%d K=%u N=%u hash=%llx round=%d", &h, &k, &n, &hs, &r) == 5) ver = 1;
     }
@@ -6003,6 +6025,11 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     for (;; round++) {
         double tr = now_s();
         uint32_t live0 = (uint32_t)pcount_alive(), kept = 0, nt = 0;
+        /* a round resumed after a chaotic cut: the losers found before the cut already left the
+         * live set, so the round's removals are counted from its saved starting count */
+        int saved0 = resumed && PLIVE0 >= live0 && PLIVE0 > 0;
+        if (saved0) live0 = PLIVE0;
+        PLIVE0 = 0;
         pstat_from_alive(resumed);
         /* a survivor of the last round whose end boards all stay live keeps its strategy */
         if (PDLEN)
@@ -6040,10 +6067,14 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
         if (PSTOPF) {
             uint32_t left = 0;
             PFOR_ALIVE(i) left += pstat(i) == 1 && (!PMIRROR || pmir((uint32_t)i) >= i);
-            /* chaotic: the decisions of this round may have used boards removed since, so a resume
-             * (in either mode) decides every live board again */
-            if (PCHAOS) pstat_from_alive(0);
+            /* chaotic: the decisions of this round are kept (a win may have used a board removed
+             * since, as within a round: it only keeps the board one more round) and the round's
+             * starting live count is saved with them, so the resumed round counts as removed every
+             * board that left the live set before the cut and stops only when the whole round,
+             * across cuts, removed nothing (then it ran on one constant set) */
+            if (PCHAOS || saved0) PLIVE0 = live0;
             int ok = psave(dir, round);
+            PLIVE0 = 0;
             printf("PRUNE_CUT round=%d live_before=%u undecided=%u of %u saved=%d secs=%.1f H=%d K=%u (a cut proves "
                    "nothing; rerun to continue)\n",
                    round, live0, left, nt, ok, now_s() - T0, H, KINDS);
@@ -6079,7 +6110,7 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             if (s != 2) palive_set(i, 0);
             else live++;
         }
-        if (PCHAOS) removed = live0 - live; /* the losers left the live set during the round */
+        if (PCHAOS || saved0) removed = live0 - live; /* the losers left the live set during the round */
         done_rounds = round;
         printf("ROUND %d live=%u removed=%u decided=%u kept=%u ends=%llu secs=%.1f\n", round, live, removed, nt, kept,
                (unsigned long long)PDN, now_s() - tr);
