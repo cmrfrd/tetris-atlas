@@ -19,7 +19,7 @@ mod limits;
 mod table_format;
 
 use anyhow::{Context, Result};
-use generator::table_writer::{self, NodeKind};
+use generator::counted_graph::{self, NodeKind};
 use generator::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
 use std::{
     env,
@@ -68,7 +68,7 @@ fn main() -> Result<()> {
         let cells = cols * rows;
 
         let graph = generator::build_graph(configuration);
-        let table = table_writer::encode(&graph.nodes, graph.root, graph.board_count, cells);
+        let table = counted_graph::encode(&graph.nodes, graph.root, graph.board_count, cells);
         write_if_changed(&tables.join(format!("{configuration}.bin")), &table)?;
 
         let (kind, record) = match NodeKind::for_graph(graph.nodes.len(), graph.board_count) {
@@ -87,7 +87,7 @@ fn main() -> Result<()> {
             root = graph.root,
             board_count = graph.board_count,
             node_count = graph.nodes.len(),
-            prefix_jumps = usize::from(table_writer::has_prefix_jumps(cells)),
+            prefix_jumps = usize::from(counted_graph::has_prefix_jumps(cells)),
         )?;
     }
     catalogue.push_str("}\n");

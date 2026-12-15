@@ -250,8 +250,7 @@ argument for each rule. The canonical engine supplies the piece shapes.
     build.rs, once per configuration:
       generator/decision_diagram.rs         general engine for Boolean functions of the cells
       generator/admission_rules.rs          the rules above, built with that engine
-      generator/counted_graph.rs            table nodes with board counts
-      generator/table_writer.rs             writes the nodes as a table file
+      generator/counted_graph.rs            table nodes with board counts, written as a table file
                    |
                    v
     one table file per configuration in Cargo's OUT_DIR, plus a catalogue

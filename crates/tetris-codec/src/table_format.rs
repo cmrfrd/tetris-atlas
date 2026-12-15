@@ -5,7 +5,7 @@
 //! decides every cell in order. A node's zero-branch count is the number of admitted
 //! boards that leave its cell empty.
 //!
-//! The build script writes one file per configuration (`generator/table_writer.rs`),
+//! The build script writes one file per configuration (`generator/counted_graph.rs`),
 //! and the library embeds it with [`records`]. A file holds only records. Everything
 //! else about a table (its root, board count, record type and record counts) is written
 //! into the generated catalogue as literals, so the file needs no header.

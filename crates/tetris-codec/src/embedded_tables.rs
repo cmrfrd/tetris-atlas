@@ -115,7 +115,7 @@ mod tests {
     use super::{supported, table};
     use crate::{
         decision_table::{DecisionTable, StoredNode, StoredNodes},
-        generator::table_writer::{has_prefix_jumps, prefix_jumps},
+        generator::counted_graph::{has_prefix_jumps, prefix_jumps},
         generator::{CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph},
         table_format::{ACCEPT, NarrowNode, REJECT},
     };

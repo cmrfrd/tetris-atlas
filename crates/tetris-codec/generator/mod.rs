@@ -4,18 +4,17 @@
 //! library itself never runs it: only its unit tests compile it, to compare the
 //! embedded tables with freshly built graphs.
 //!
-//! A table is produced in four steps, one module each:
+//! A table is produced in three steps, one module each:
 //!
 //! 1. `decision_diagram` is a general engine for Boolean functions.
 //! 2. `admission_rules` uses it to express which boards a configuration admits.
-//! 3. `counted_graph` converts the result into table nodes with board counts.
-//! 4. `table_writer` serializes those nodes as the file the library embeds.
+//! 3. `counted_graph` converts the result into table nodes with board counts, and
+//!    writes them as the file the library embeds.
 
 pub(crate) mod admission_rules;
 mod codec_configuration;
-mod counted_graph;
+pub(crate) mod counted_graph;
 mod decision_diagram;
-pub(crate) mod table_writer;
 
 pub(crate) use codec_configuration::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
 pub(crate) use counted_graph::CountedGraph;
