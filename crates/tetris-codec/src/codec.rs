@@ -368,9 +368,11 @@ struct CodecTable {
 }
 
 impl CodecTable {
-    /// Returns the ID of the board whose cells `is_occupied` reports, in decision order.
+    /// Returns the ID of the board whose cells `is_occupied` reports, or `None` if the
+    /// configuration does not admit that board. This is the encoding half of the codec.
     ///
-    /// Returns `None` when the configuration does not admit the board.
+    /// The method only picks the walk for the record width this table was generated
+    /// with. The free function [`rank`] is the walk, and its documentation explains it.
     #[inline_conditioned]
     fn rank(&self, cells: usize, is_occupied: impl FnMut(usize) -> bool) -> Option<u64> {
         match self.nodes {
@@ -379,7 +381,11 @@ impl CodecTable {
         }
     }
 
-    /// Reports every cell of the board with ID `id` to `emit`, in decision order.
+    /// Reports every cell of the board with ID `id` to `emit`. This is the decoding half
+    /// of the codec.
+    ///
+    /// The method only picks the walk for the record width this table was generated
+    /// with. The free function [`unrank`] is the walk, and its documentation explains it.
     ///
     /// `id` must be below the table's board count.
     #[inline_conditioned]
@@ -434,7 +440,35 @@ macro_rules! impl_stored_node {
 
 impl_stored_node!(NarrowNode, WideNode);
 
-/// Walks from the root along the board's cells and sums the skipped zero-branch counts.
+/// Computes a board's ID: the number of admitted boards that sort before it.
+///
+/// Boards are ordered by their cells in decision order, an empty cell before an occupied
+/// one. Of two boards, the one that leaves empty the first cell they differ in comes
+/// first. Numbering the admitted boards in that order gives every one of them a distinct
+/// ID, with no gaps, from zero up to the board count.
+///
+/// The walk counts the boards before this one without visiting them. It starts at `root`
+/// and follows the board's own cells:
+///
+/// - At an empty cell it takes the zero branch and adds nothing: no board that agrees
+///   with this one so far can sort before it on this cell.
+/// - At an occupied cell it takes the one branch. Every admitted board that agrees so
+///   far but leaves this cell empty sorts before this one, and the node's zero-branch
+///   count is how many of those there are, so the walk adds it.
+///
+/// The sum after the last cell is the ID. The documentation of `CodecTable` works
+/// through an example.
+///
+/// Returns `None` if the walk reaches the rejecting node: no admitted board has these
+/// cells.
+///
+/// `is_occupied(cell)` reports the board's cells and is called at most once per cell, in
+/// increasing order. `cells` is the number of cells the table decides.
+///
+/// With `prefix`, one lookup replaces the first [`PREFIX_CELLS`] steps. The node reached
+/// and the sum so far are stored for every pattern of those cells, so the result is the
+/// same. It is faster because each step must load its node before it knows which node
+/// to load next, and the lookup removes that chain for the leading cells.
 #[inline_conditioned]
 pub(crate) fn rank<N: StoredNode>(
     nodes: &[N],
@@ -466,6 +500,8 @@ pub(crate) fn rank<N: StoredNode>(
         }
         debug_assert!(node != ACCEPT, "a path must decide every cell");
 
+        // Every admitted board that agrees so far and leaves this cell empty sorts
+        // before this one.
         let decision = nodes[node as usize];
         if is_occupied(cell) {
             rank += decision.zero_count();
@@ -478,7 +514,29 @@ pub(crate) fn rank<N: StoredNode>(
     (node == ACCEPT).then_some(rank)
 }
 
-/// Walks from the root, choosing at each node the branch that contains `rank`.
+/// Recovers a board's cells from its ID: the inverse of [`rank`].
+///
+/// Below every node, the admitted boards split into two consecutive ranges of IDs: first
+/// the boards that leave the node's cell empty, then the boards that occupy it. The
+/// node's zero-branch count is the size of the first range, so one comparison decides
+/// the cell:
+///
+/// - If the remaining rank is below the count, the cell is empty and the walk takes the
+///   zero branch.
+/// - Otherwise the cell is occupied. The walk subtracts the count, which makes the rank
+///   relative to the boards below the one branch, and takes that branch.
+///
+/// After the last cell the walk is at the accepting node and the remaining rank is zero.
+///
+/// `emit(cell, occupied)` receives every cell once, in increasing order. `cells` is the
+/// number of cells the table decides.
+///
+/// `rank` must be an ID of this table, which means below its board count. Every such ID
+/// names a board, so the walk needs no rejection check and cannot fail. [`BoardId`]
+/// guarantees the range.
+///
+/// The prefix jumps do not apply here: they are indexed by the leading cells, and those
+/// cells are what this walk computes.
 #[inline_conditioned]
 pub(crate) fn unrank<N: StoredNode>(
     nodes: &[N],
