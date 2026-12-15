@@ -4,7 +4,6 @@
 //! embedded table per entry, and a codec exists for exactly those entries. To support
 //! another combination of width, height cap and hole cap, add it here.
 
-use crate::limits::MAX_ROWS;
 use const_format::formatcp;
 use std::fmt;
 
@@ -12,8 +11,13 @@ use std::fmt;
 pub(crate) const MIN_COLS: usize = 1;
 /// Largest width whose canonical engine placement catalog fits in a byte.
 pub(crate) const MAX_COLS: usize = 14;
-/// Smallest height cap. The largest is [`MAX_ROWS`].
+/// Smallest height cap.
 pub(crate) const MIN_ROWS: usize = 2;
+/// Largest height cap.
+///
+/// The engine's 32-bit columns need room above the board for the tallest piece, and the
+/// engine refuses to place a piece on a taller board.
+pub(crate) const MAX_ROWS: usize = 28;
 
 /// Most holes a board can have: every cell below the top cell of every column.
 pub(crate) const fn maximum_holes(cols: usize, rows: usize) -> usize {
@@ -154,8 +158,7 @@ pub(crate) const SUPPORTED_CONFIGURATIONS: &[CodecConfiguration] = &[
 #[cfg(test)]
 mod tests {
     use super::{CodecConfiguration, has_duplicates};
-    use super::{MAX_COLS, MIN_ROWS, maximum_holes};
-    use crate::limits::MAX_ROWS;
+    use super::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
 
     // The same checks stop compilation when they fail for an entry of the list.
     // Called at run time here, they panic with the same messages.

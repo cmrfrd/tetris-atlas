@@ -4,13 +4,11 @@
 //! configuration's decision graph and writes it as a table file under `OUT_DIR`. It
 //! then writes `codec-tables.rs`, a catalogue the library includes to embed the tables.
 //!
-//! The modules below are shared with the library by path: `limits` and `table_format`
-//! are part of the library, and `generator` is compiled into its unit tests.
+//! The modules below are shared with the library by path: `table_format` is part of the
+//! library, and `generator` is compiled into its unit tests.
 
 #[path = "generator/mod.rs"]
 mod generator;
-#[path = "src/limits.rs"]
-mod limits;
 #[path = "src/table_format.rs"]
 #[allow(
     dead_code,
@@ -43,12 +41,7 @@ fn write_if_changed(path: &Path, contents: &[u8]) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    for input in [
-        "build.rs",
-        "generator",
-        "src/limits.rs",
-        "src/table_format.rs",
-    ] {
+    for input in ["build.rs", "generator", "src/table_format.rs"] {
         println!("cargo::rerun-if-changed={input}");
     }
 
@@ -81,11 +74,13 @@ fn main() -> Result<()> {
         file: "/{TABLE_DIRECTORY}/{configuration}.bin",
         root: {root},
         board_count: {board_count},
+        occupancy_modulus: {occupancy_modulus},
         nodes: {kind}[{record}; {node_count}],
         prefix_jumps: {prefix_jumps},
     }},"#,
             root = graph.root,
             board_count = graph.board_count,
+            occupancy_modulus = generator::admission_rules::occupancy_modulus(cols),
             node_count = graph.nodes.len(),
             prefix_jumps = usize::from(counted_graph::has_prefix_jumps(cells)),
         )?;

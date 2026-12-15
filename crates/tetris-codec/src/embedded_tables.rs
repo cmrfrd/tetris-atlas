@@ -12,11 +12,12 @@
 //!             file: "/tables/10-4-2.bin",                         | include_bytes!
 //!             root: ...,                                          v
 //!             board_count: ...,                        mod c10_r4_h2
-//!             nodes: Narrow[NarrowNode; ...],            NODES   its nodes
-//!             prefix_jumps: 1,                           PREFIX  its prefix jumps
-//!         },                                             TABLE   &DecisionTable over
-//!         ...                                                    them, with the root
-//!     }                                                          and board count
+//!             occupancy_modulus: 2,                      NODES   its nodes
+//!             nodes: Narrow[NarrowNode; ...],            PREFIX  its prefix jumps
+//!             prefix_jumps: 1,                           TABLE   &DecisionTable over
+//!         },                                                     them, with the
+//!         ...                                                    entry's other values
+//!     }
 //!               |
 //!               v
 //!     lookup(10, 4, 2) -> Some(c10_r4_h2::TABLE)
@@ -31,6 +32,7 @@ macro_rules! register_tables {
             file: $file:literal,
             root: $root:literal,
             board_count: $board_count:literal,
+            occupancy_modulus: $occupancy_modulus:literal,
             nodes: $kind:ident[$record:ident; $node_count:literal],
             prefix_jumps: $prefix_jumps:literal,
         },
@@ -56,6 +58,7 @@ macro_rules! register_tables {
 
                 pub(super) const TABLE: &DecisionTable = &DecisionTable {
                     max_holes: $holes,
+                    occupancy_modulus: $occupancy_modulus,
                     root: $root,
                     board_count: $board_count,
                     nodes: StoredNodes::$kind(&NODES),
@@ -115,6 +118,7 @@ mod tests {
     use super::{supported, table};
     use crate::{
         decision_table::{DecisionTable, StoredNode, StoredNodes},
+        generator::admission_rules::occupancy_modulus,
         generator::counted_graph::{has_prefix_jumps, prefix_jumps},
         generator::{CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph},
         table_format::{ACCEPT, NarrowNode, REJECT},
@@ -131,6 +135,7 @@ mod tests {
         assert_eq!(table.board_count, graph.board_count);
         assert_eq!(table.root, graph.root);
         assert_eq!(table.max_holes, max_holes);
+        assert_eq!(table.occupancy_modulus, occupancy_modulus(cols));
         let nodes = &graph.nodes;
 
         macro_rules! check_records {
@@ -251,6 +256,7 @@ mod tests {
         ];
         let table = DecisionTable {
             max_holes: 0,
+            occupancy_modulus: 1,
             root: 2,
             board_count: 1,
             nodes: StoredNodes::Narrow(&NODES),

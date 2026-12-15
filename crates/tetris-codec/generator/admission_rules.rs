@@ -60,13 +60,26 @@
 
 use super::codec_configuration::{CodecConfiguration, MAX_COLS, maximum_holes};
 use super::decision_diagram::{DecisionDiagram, Edge, FALSE, TRUE, not};
-use crate::limits::occupancy_modulus;
 use tetris_game::{Rotation, TetrisPiece};
 
 /// Number of cells in a tetromino.
 const TETROMINO_CELLS: u32 = 4;
 /// Most columns a tetromino orientation spans.
 const MAX_PIECE_WIDTH: usize = 4;
+
+/// Returns `gcd(4, cols)`, the number every admitted board's cell count is a multiple of.
+///
+/// A tetromino adds four cells and each cleared row removes `cols` cells, so play
+/// preserves the cell count modulo both.
+pub(crate) const fn occupancy_modulus(cols: usize) -> usize {
+    if cols.is_multiple_of(4) {
+        4
+    } else if cols.is_multiple_of(2) {
+        2
+    } else {
+        1
+    }
+}
 
 /// Number of last-piece predicates combined before they are applied and the diagram is
 /// compacted. Applying them in batches intersects the large board set less often.

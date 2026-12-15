@@ -127,10 +127,6 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/limits.rs"
-                )),
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/table_format.rs"
                 )),
             ]),

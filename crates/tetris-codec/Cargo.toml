@@ -10,7 +10,6 @@ never-inline = []
 
 [dependencies]
 bytemuck = { version = "1", features = ["derive", "min_const_generics", "must_cast"] }
-const_format = "0.2"
 tetris-game.workspace = true
 tetris-macros.workspace = true
 
@@ -22,3 +21,6 @@ tetris-game.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+const_format = "0.2"

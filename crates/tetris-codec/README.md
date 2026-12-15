@@ -95,8 +95,8 @@ Every mistake in the list stops the build, at the earliest point it can be known
 The build script also stops, naming the piece and rotation, if a piece shape from the canonical
 engine breaks an assumption the rules rely on.
 
-A codec's height cap must also fit the game's board height, and that height must be at most 28
-rows. A game that breaks this fails to compile.
+A codec's height cap must also not exceed the game's board height. A codec that breaks this
+fails to compile. The engine itself limits how tall a game can be.
 
 ## IDs and sizes
 
@@ -266,7 +266,7 @@ argument for each rule. The canonical engine supplies the piece shapes.
 
 Graph generation never runs in the library or at run time. `generator/` is compiled into the
 build script, and into the unit tests that compare each embedded table with a freshly built
-graph. `src/limits.rs` and `src/table_format.rs` are shared by the build script and the library.
+graph. `src/table_format.rs` is shared by the build script and the library.
 
 The build script runs again only when the generator, the table format or the canonical engine
 changes. It then rebuilds every table, which takes roughly ten seconds, and rewrites only the

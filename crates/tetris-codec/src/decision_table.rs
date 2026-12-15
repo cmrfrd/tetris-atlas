@@ -82,7 +82,12 @@ pub(crate) enum StoredNodes {
 /// Fields are private to the crate. Use [`BoardCodec`](crate::BoardCodec) for encoding,
 /// decoding, counts and storage statistics.
 pub struct DecisionTable {
+    /// The configuration's hole cap, and the number every admitted board's cell count
+    /// is a multiple of. The walks do not use them; they name the rule a rejected
+    /// board breaks.
     pub(crate) max_holes: usize,
+    pub(crate) occupancy_modulus: usize,
+
     pub(crate) root: u32,
     pub(crate) board_count: u64,
     pub(crate) nodes: StoredNodes,
@@ -252,6 +257,7 @@ mod tests {
         assert!(table.prefix.is_some());
         let without_prefix = DecisionTable {
             max_holes: table.max_holes,
+            occupancy_modulus: table.occupancy_modulus,
             root: table.root,
             board_count: table.board_count,
             nodes: table.nodes,

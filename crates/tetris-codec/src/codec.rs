@@ -1,9 +1,7 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
 use crate::decision_table::DecisionTable;
-use crate::limits::{MAX_ROWS, occupancy_modulus};
 use crate::{BoardId, Error, GameDimensions, SupportedConfiguration};
-use const_format::formatcp;
 use std::marker::PhantomData;
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 use tetris_macros::inline_conditioned;
@@ -92,17 +90,10 @@ where
     /// Number of cells the table decides.
     const CELLS: usize = C::COLS * ROWS;
 
-    /// Stops compilation when the height cap does not fit the game's board.
-    ///
-    /// The engine needs room above the cap for a whole piece. Without it a placement
-    /// can overlap existing cells, which breaks even the cell-count rule.
+    /// Stops compilation when the height cap is taller than the game's board.
     pub(crate) const GAME_FITS: () = assert!(
-        ROWS <= C::ROWS && C::ROWS <= MAX_ROWS,
-        "{}",
-        formatcp!(
-            "the codec's height cap must fit the game's rows, \
-             and the game must have at most {MAX_ROWS} rows"
-        )
+        ROWS <= C::ROWS,
+        "the codec's height cap must not exceed the game's rows"
     );
 
     /// Number of boards this configuration admits.
@@ -240,7 +231,7 @@ where
         }
 
         let cells: u32 = rows.iter().map(|row| row.count_ones()).sum();
-        if !(cells as usize).is_multiple_of(occupancy_modulus(C::COLS)) {
+        if !(cells as usize).is_multiple_of(Self::TABLE.occupancy_modulus) {
             return Error::OccupancyResidue;
         }
 
