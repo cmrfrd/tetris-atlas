@@ -2710,6 +2710,48 @@ What it means: a computed check does not rescue a family of this
 size either. The gap is a factor of several hundred with the
 simplest search, not a matter of tuning.
 
+### Play restricted to hole-free boards does not close inside the family (worker-1)
+
+Branch `experiment/w1-flush`, integrated 2026-12-14. The question:
+is there a closed seven-kind family when every board, also inside a
+bag, must be hole-free? Such a board is ten heights, which would
+make both a proof and a check far cheaper.
+
+`PRUNE_INHOLES=K` restricts `prune`, samples and `share` to boards
+with at most K holes after every placement (K = 0: hole-free
+throughout). It is a restriction of the game, not a cut.
+
+**No.** Inside the 4,628,646-board family the hole-free game has no
+closed family: the prune under K = 0 ends empty (worker's chaotic
+rounds: 809,967, 96,723, 627, 0; director's rerun: 809,977, 96,739,
+631, 0, the counts of chaotic rounds differ with the thread count).
+The empty board does not win even one bag: an O, S or Z drawn
+first leaves it without a winning placement (director's rerun of
+the single root: lost). Hole-free boards up to height 3 are empty
+after three rounds.
+
+With one hole allowed (K = 1) the worker's prune of the family was
+stopped inside round 4 at 2,613,072, 1,844,952 and 1,400,430 live
+boards, the empty board still among them. That proves nothing; the
+director continues the run (`artifacts/director/symbolic/flush/k1`).
+
+Samples, which prove nothing: 71 of 2,000 even hole-free boards up
+to height 7 win one hole-free bag back into that universe; on the
+family, 1,387 of 2,000 win one bag with K = 1 and 1,779 with K = 2.
+
+Checked by the director on the merged source: `check` passes; the
+reference runs are unchanged with the variable unset (the six-kind
+height-2 rounds, the 1,200-board sample, the five-kind family and
+its certificate, the sliced six-kind height-3 family);
+`PRUNE_INHOLES_CHECK=1`, a plain recursion with no cut and no memo,
+agrees with the fast search on 600 sampled roots for K = 0 and 600
+for K = 1 (hole-free boards up to height 3, seven kinds).
+
+What it means: the family found needs holes inside a bag, at least
+from the empty board. Whether hole-free play closes on taller
+boards, away from the empty board, is not decided by this run: the
+family only holds boards up to height 6.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

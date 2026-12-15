@@ -1004,6 +1004,13 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   compact layout for any hole-free list with heights up to 8, such as
   a sub-list of a height-6 family, which otherwise loads as a table
   and refuses this mode.
+  `PRUNE_INHOLES=K` (prune, samples and share) restricts the game:
+  a placement is legal only if the board after the drop and its
+  clears has at most K holes; K=0 is play on hole-free boards only.
+  The listed roots are taken as given. A state file written under
+  another restriction is refused. `PRUNE_INHOLES_CHECK=1` with `-n`
+  decides every sampled root again by plain recursion (no cut, no
+  memo) and prints `CHECK_OK` or the first disagreement.
   `scripts/eval-bench/run.sh [1 2 3 4]` reruns the checker-throughput
   measurements (step cost, hole-free placement, one-bag search, board
   sets) and prints CPU seconds and peak memory per file; it writes
