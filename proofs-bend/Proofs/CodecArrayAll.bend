@@ -4,7 +4,6 @@ import ./CodecArrayUpdate.bend as U
 import ./CodecArrayUpdateLaws.bend as Update
 import ./CodecHistogram.bend as Native
 import ./CodecHistogramLaws.bend as Hist
-import ./CodecRoofSpanWrite.bend as Read
 import ./CodecArrayAllLaws.bend as Laws
 
 def Laws.codec_array_all_uniform(T, P, depth, limit, value, checked):
@@ -85,7 +84,10 @@ def read_known(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,
   -table = U.build(T,tree)
   +width = Update.extent(T,U.build(T,tree))
   +amount = U.viewed(T,U.build(T,tree),width,index)
-  same = Equal.trans(T,amount,known,wanted,model,Read.read_value(T,table,index,known,wanted,exact,seen))
+  pair = Equal.trans(Array<T> & T,(table,known),Array.get(T,table,index),(table,wanted),
+    Equal.sym(Array<T> & T,Array.get(T,table,index),(table,known),exact),seen)
+  same = Equal.trans(T,amount,known,wanted,model,
+    Equal.cong(Array<T> & T,T,Pair.snd(Array<T>,T),(table,known),(table,wanted),pair))
   rewrite_value(~T,~P,limit,amount,wanted,same,
     model_read(~T,~P,U.build(T,tree),limit,width,Hist.address(width,index),Hist.left_of(width,index),prior))
 
