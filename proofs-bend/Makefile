@@ -67,6 +67,7 @@ ENTRIES += Proofs/BagPhase.bend Proofs/FamilyPolicy.bend Proofs/FamilyPolicyCert
 ENTRIES += Proofs/FamilyStream.bend Proofs/FamilyDomain.bend Proofs/FamilyCoverage.bend Proofs/FamilyCertificate.bend
 ENTRIES += Examples/RunFamilyStream.bend Examples/CheckFamilyStream.bend Examples/RunFamilyCoverage.bend
 ENTRIES += Proofs/Model.bend Examples/RunModelCheck.bend Examples/ModelReplayEmpty.bend
+ENTRIES += Proofs/ModelColumn.bend Proofs/ModelPlace.bend Proofs/ModelClear.bend Proofs/ModelClearWord.bend Proofs/ModelLoss.bend
 ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend

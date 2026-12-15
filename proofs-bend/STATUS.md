@@ -3137,6 +3137,33 @@ anything about the game: the replay law
 fuel on the replay example (worker); `make check` uses
 `--check-only`, where it passes.
 
+### The bridge from the board model to the game: column facts proven (worker-1)
+
+Branch `experiment/w1-bridge`, integrated 2026-12-15. The goal is
+`model_play_same`, the type `ModelPlaySame` in `Proofs/Model.bend`:
+on a normal model board every move decodes to the `G.play` outcome.
+**It is not proven yet.** Proven so far, each hole-free and passing
+the routine check in about one CPU second a file (rerun by the
+director; `--verdict` not run):
+
+| Fact | Law | File |
+|---|---|---|
+| A column word is its cells: bit r of `M.word(col)` is `M.filled(r, col)`, for every column | `model_word_bits` | `Proofs/ModelColumn.bend` |
+| Height: `G.height(M.word(Col{h, holes})) == h` on a column `M.col_ok` accepts | `model_height_same`, `model_height_fast` | `Proofs/ModelColumn.bend` |
+| Landing distance under one piece column: `Fast.dist(kind, cu(col)) == kK(kind) - h` | `model_dist_same` | `Proofs/ModelPlace.bend` |
+| Placed cells: `Fast.put` on the word equals the word of `M.put`'s column, for a landing row at or above the height | `model_put_same` | `Proofs/ModelPlace.bend` |
+| Clear, one column: the game's clear steps on the word give the word of `M.clear_col`, for at most four increasing rows below the height that touch no hole | `clear_bit`, `model_clear_same` | `Proofs/ModelClear.bend`, `Proofs/ModelClearWord.bend` |
+| `Fast.clear` on a board is ten column clears; its line count is the number of rows | `clear_columns`, `clear_count` | `Proofs/ModelClearWord.bend` |
+| Loss on a cleared board: `Fast.is_lost` of ten column words equals `M.is_lost` | `model_lost_same` | `Proofs/ModelLoss.bend` |
+
+Still open, none of them attempted yet (the worker ran out of time,
+no proof failed, and no disagreement between model and game turned
+up): the minimum of the landing distances over the piece's window;
+the dispatch on invalid moves and the window read and write lemmas;
+full rows (`M.fill` against `G.full_rows`, which needs the per-row
+empties invariant); the loss shortcut when nothing clears; that play
+keeps a board normal; and the assembly into `model_play_same`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

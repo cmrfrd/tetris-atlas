@@ -1202,7 +1202,10 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   The cheap board model: `Tetris/Model.bend` (`M.play`, `M.normal`,
   `M.decode`), `Tetris/ModelReplay.bend` (`MR.wins(root, steps,
   fam)`), bridge statement `ModelPlaySame` in `Proofs/Model.bend`
-  (not proven). To measure a replay in the checker: build
+  (not proven; its column facts are in `Proofs/ModelColumn.bend`,
+  `ModelPlace.bend`, `ModelClear.bend`, `ModelClearWord.bend` and
+  `ModelLoss.bend`, against `Fast.play` of `Proofs/FastPlay.bend`).
+  To measure a replay in the checker: build
   `search-c/model_trace.c`, run `model_trace MAXRECORDS < STREAM >
   TRACE` on a strategy stream, then `python3 -I
   scripts/model-bench/gen_replay.py TRACE OUT.bend FIRST COUNT` and
