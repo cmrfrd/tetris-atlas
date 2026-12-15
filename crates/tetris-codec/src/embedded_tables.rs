@@ -110,11 +110,11 @@ pub const fn board_count(cols: usize, rows: usize, max_holes: usize) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use super::supported;
+    use super::{supported, table};
     use crate::{
-        decision_table::StoredNodes,
+        decision_table::{DecisionTable, StoredNode, StoredNodes},
         generator::{CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph},
-        table_format::{PREFIX_CELLS, prefix_jumps},
+        table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, REJECT, prefix_jumps},
     };
 
     /// Compares every embedded field with a freshly built graph.
@@ -166,5 +166,98 @@ mod tests {
         assert!(supported::lookup(10, 3, 0).is_none());
         // Hole caps are not clamped to the geometry: each cap is its own configuration.
         assert!(supported::lookup(1, 3, 3).is_none());
+    }
+
+    /// Recomputes every stored zero-branch count bottom-up with u128 arithmetic, and checks
+    /// that every path decides every cell in order.
+    fn check_table_counts(table: &DecisionTable, cells: usize) {
+        let records: Vec<_> = match table.nodes {
+            StoredNodes::Narrow(nodes) => nodes
+                .iter()
+                .map(|n| (n.zero(), n.one(), n.zero_count()))
+                .collect(),
+            StoredNodes::Wide(nodes) => nodes
+                .iter()
+                .map(|n| (n.zero(), n.one(), n.zero_count()))
+                .collect(),
+        };
+        assert!(records.len() >= 2);
+
+        // The accepting terminal sits after the last cell; every node decides the cell
+        // before its children's.
+        let mut cell_of = vec![cells; records.len()];
+        let mut boards = vec![0u128; records.len()];
+        boards[ACCEPT as usize] = 1;
+
+        for (index, &(zero, one, zero_count)) in records.iter().enumerate().skip(2) {
+            let zero = zero as usize;
+            let one = one as usize;
+            assert!(zero < index && one < index, "children precede their parent");
+
+            let accepting_child = if zero == REJECT as usize { one } else { zero };
+            assert_ne!(
+                accepting_child, REJECT as usize,
+                "a node accepts some board"
+            );
+            let cell = cell_of[accepting_child] - 1;
+            for child in [zero, one] {
+                assert!(
+                    child == REJECT as usize || cell_of[child] == cell + 1,
+                    "node {index} skips a cell"
+                );
+            }
+            cell_of[index] = cell;
+
+            assert_eq!(u128::from(zero_count), boards[zero], "node {index}");
+            boards[index] = boards[zero] + boards[one];
+            assert!(boards[index] > 0 && boards[index] <= u128::from(u64::MAX));
+        }
+
+        let root = table.root as usize;
+        assert!(root < records.len());
+        assert_eq!(cell_of[root], 0, "the root decides the first cell");
+        assert_eq!(boards[root], u128::from(table.board_count));
+    }
+
+    /// Covers both record widths, odd widths with undecided cells, and one-column boards.
+    #[test]
+    fn stored_counts_match_independent_bottom_up_counting() {
+        check_table_counts(table(1, 3, 2), 3);
+        check_table_counts(table(3, 3, 2), 9);
+        check_table_counts(table(5, 2, 1), 10);
+        check_table_counts(table(6, 3, 2), 18);
+        check_table_counts(table(10, 4, 2), 40);
+        check_table_counts(table(9, 20, 0), 180);
+        check_table_counts(table(10, 20, 0), 200);
+    }
+
+    /// Ensures the audit rejects a deliberately incorrect stored zero-branch count.
+    #[test]
+    #[should_panic(expected = "node 2")]
+    fn count_audit_rejects_a_corrupt_zero_branch_count() {
+        const TERMINAL: NarrowNode = NarrowNode {
+            zero: 0,
+            one: 0,
+            zero_count: 0,
+        };
+        // The only node accepts one board through its zero branch but stores a count of zero.
+        static NODES: [NarrowNode; 3] = [
+            TERMINAL,
+            TERMINAL,
+            NarrowNode {
+                zero: 1,
+                one: 0,
+                zero_count: 0,
+            },
+        ];
+        let table = DecisionTable {
+            max_holes: 0,
+            root: 2,
+            board_count: 1,
+            nodes: StoredNodes::Narrow(&NODES),
+            prefix: &[],
+        };
+
+        check_table_counts(&table, 1);
     }
 }

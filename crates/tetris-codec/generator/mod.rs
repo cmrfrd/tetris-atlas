@@ -10,7 +10,7 @@
 //! 2. `admission_rules` uses it to express which boards a configuration admits.
 //! 3. `counted_graph` converts the result into table nodes with board counts.
 
-mod admission_rules;
+pub(crate) mod admission_rules;
 mod codec_configuration;
 mod counted_graph;
 mod decision_diagram;

@@ -204,8 +204,11 @@ pub(crate) fn unrank<N: StoredNode>(
 
 #[cfg(test)]
 mod tests {
-    use super::{rank, unrank};
+    use super::{DecisionTable, rank, unrank};
+    use crate::codec::tests::{Game, random};
     use crate::table_format::{ACCEPT, REJECT, WideNode};
+    use crate::{BoardCodec, GameDimensions, SupportedConfiguration};
+    use tetris_game::StandardTetris;
 
     /// Builds the table drawn in the module documentation and checks every row of it.
     #[test]
@@ -250,5 +253,60 @@ mod tests {
                 assert_eq!(decoded, cells);
             }
         }
+    }
+
+    /// Compares encoding through the prefix jumps with the plain walk on the same graph.
+    fn check_prefix_ranking<const R: usize, const H: usize>()
+    where
+        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
+    {
+        let codec = BoardCodec::<StandardTetris, R, H>::new();
+        let table = <GameDimensions<StandardTetris, R, H> as SupportedConfiguration>::TABLE;
+        assert!(!table.prefix.is_empty());
+        let without_prefix = DecisionTable {
+            max_holes: table.max_holes,
+            root: table.root,
+            board_count: table.board_count,
+            nodes: table.nodes,
+            prefix: &[],
+        };
+
+        let samples = if codec.len() <= 32_768 {
+            codec.len()
+        } else {
+            4096
+        };
+        let mut seed = 0x38d1_a45b_c701_942e;
+        for id in [0, codec.len() - 1]
+            .into_iter()
+            .chain((0..samples).map(|index| {
+                if codec.len() <= 32_768 {
+                    index
+                } else {
+                    random(&mut seed) % codec.len()
+                }
+            }))
+        {
+            let rows = codec.rows_from_u64(id).expect("valid prefix fixture");
+            let is_occupied = |cell: usize| rows[R - 1 - cell % R] & (1 << (cell / R)) != 0;
+            assert_eq!(without_prefix.rank(10 * R, is_occupied), Some(id));
+            assert_eq!(table.rank(10 * R, is_occupied), Some(id));
+        }
+    }
+
+    /// Exhausts a small configuration and samples larger ones, including a tall board.
+    #[test]
+    fn prefix_jumps_preserve_ids() {
+        check_prefix_ranking::<2, 0>();
+        check_prefix_ranking::<4, 2>();
+        check_prefix_ranking::<6, 0>();
+        check_prefix_ranking::<20, 0>();
+
+        // A board with fewer cells than a prefix covers stores none.
+        assert!(
+            <GameDimensions<Game<1, 20>, 3, 2> as SupportedConfiguration>::TABLE
+                .prefix
+                .is_empty()
+        );
     }
 }
