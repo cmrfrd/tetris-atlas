@@ -2750,10 +2750,17 @@ its certificate, the sliced six-kind height-3 family);
 agrees with the fast search on 600 sampled roots for K = 0 and 600
 for K = 1 (hole-free boards up to height 3, seven kinds).
 
+**Taller boards do not rescue hole-free play at height 7**
+(director's run, `artifacts/director/symbolic/flush/sky7k0`, about
+six thread-hours): the exact prune of all 395,633,287 even hole-free
+boards up to height 7 with no hole allowed at any move ends empty
+after six rounds: 6,914,300, 1,644,115, 376,185, 33,408, 72, none
+(chaotic rounds). Odd boards were not run; they cannot follow the
+empty board. Height 8 (1,206,521,289 even boards) is running.
+
 What it means: the family found needs holes inside a bag, and more
-than one at a time. Whether hole-free play closes on taller
-boards, away from the empty board, is not decided by this run: the
-family only holds boards up to height 6.
+than one at a time. A game on ten heights alone has no closed
+family up to height 7.
 
 ### Two long plan-search slices ended without an answer
 
