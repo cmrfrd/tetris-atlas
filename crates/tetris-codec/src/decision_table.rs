@@ -1,4 +1,7 @@
-//! A configuration's embedded decision graph and the two walks over it.
+//! A configuration's decision table: the two walks over it, and the table embedded for
+//! each supported configuration.
+//!
+//! # The walks
 //!
 //! Every node decides one board cell, in the same order along every path. A node's
 //! zero-branch count is the number of admitted boards that leave its cell empty. An ID
@@ -30,7 +33,34 @@
 //!                 C     0 >= 0  cell 2 occupied            ->  board 011
 //! ```
 //!
-//! The test at the end of this module builds exactly this table.
+//! A test at the end of this module builds exactly this table.
+//!
+//! # The embedded tables
+//!
+//! The build script writes one table file per configuration listed in
+//! `generator/codec_configuration.rs`, and a catalogue, `codec-tables.rs`, that invokes
+//! `register_tables!` with one entry per file. Each entry becomes a module holding its
+//! embedded table, and [`table`] maps the three dimensions to it. The codec evaluates
+//! `table` at compile time, so a codec for an unlisted configuration does not build.
+//!
+//! ```text
+//!     OUT_DIR/codec-tables.rs                          OUT_DIR/tables/10-4-2.bin
+//!     register_tables! {                               records only, no header
+//!         c10_r4_h2(10, 4, 2) => {                                |
+//!             file: "/tables/10-4-2.bin",                         | include_bytes!
+//!             root: ...,                                          v
+//!             board_count: ...,                        mod c10_r4_h2
+//!             occupancy_modulus: 2,                      NODES   its nodes
+//!             nodes: Narrow[NarrowNode; ...],            PREFIX  its prefix jumps
+//!             prefix_jumps: 1,                           TABLE   &DecisionTable over
+//!         },                                                     them, with the
+//!         ...                                                    entry's other values
+//!     }
+//!               |
+//!               v
+//!     table(10, 4, 2) -> c10_r4_h2::TABLE
+//!     table(10, 3, 0) -> stops the build: the configuration is not listed
+//! ```
 
 use crate::table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, PrefixJumps, REJECT, WideNode};
 use tetris_macros::inline_conditioned;
@@ -72,29 +102,31 @@ impl_stored_node!(NarrowNode, WideNode);
 
 /// A table's nodes in the record width chosen when the table was generated.
 #[derive(Clone, Copy)]
-pub(crate) enum StoredNodes {
+enum StoredNodes {
     Narrow(&'static [NarrowNode]),
     Wide(&'static [WideNode]),
 }
 
 /// One supported configuration's decision graph, embedded at compile time.
 ///
-/// Fields are private to the crate. Use [`BoardCodec`](crate::codec::BoardCodec) for encoding,
-/// decoding, counts and storage statistics.
-pub struct DecisionTable {
+/// [`table`] returns the table of a configuration. [`BoardCodec`](crate::codec::BoardCodec)
+/// is the public interface over it.
+pub(crate) struct DecisionTable {
     /// The configuration's hole cap, and the number every admitted board's cell count
-    /// is a multiple of. The walks do not use them; they name the rule a rejected
-    /// board breaks.
+    /// is a multiple of. The walks do not use them; the codec reads them to name the
+    /// rule a rejected board breaks.
     pub(crate) max_holes: usize,
     pub(crate) occupancy_modulus: usize,
 
-    pub(crate) root: u32,
+    /// Number of boards the table admits.
     pub(crate) board_count: u64,
-    pub(crate) nodes: StoredNodes,
+
+    root: u32,
+    nodes: StoredNodes,
 
     /// Where the first [`PREFIX_CELLS`] decisions lead, or `None` for a board with fewer
     /// cells. Encoding uses it to skip those decisions.
-    pub(crate) prefix: Option<&'static PrefixJumps>,
+    prefix: Option<&'static PrefixJumps>,
 }
 
 impl DecisionTable {
@@ -194,13 +226,90 @@ pub(crate) fn unrank<N: StoredNode>(
     debug_assert!(node == ACCEPT && rank == 0, "ID does not name a board");
 }
 
+/// Embeds one table per entry and defines [`table`], which maps a configuration to its
+/// table. The build script's catalogue invokes this once, with every supported
+/// configuration.
+macro_rules! register_tables {
+    ($(
+        $module:ident($cols:literal, $rows:literal, $holes:literal) => {
+            file: $file:literal,
+            root: $root:literal,
+            board_count: $board_count:literal,
+            occupancy_modulus: $occupancy_modulus:literal,
+            nodes: $kind:ident[$record:ident; $node_count:literal],
+            prefix_jumps: $prefix_jumps:literal,
+        },
+    )*) => {
+        $(
+            mod $module {
+                use super::{DecisionTable, StoredNodes};
+                use crate::table_format::{$record, PrefixJumps, records};
+
+                const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), $file));
+                const NODE_BYTES: usize = $node_count * size_of::<$record>();
+                const _: () = assert!(
+                    BYTES.len() == NODE_BYTES + $prefix_jumps * size_of::<PrefixJumps>(),
+                    "embedded codec table does not have the size its catalogue entry states"
+                );
+
+                static NODES: [$record; $node_count] =
+                    records::<$node_count, { size_of::<$record>() }, _>(BYTES, 0);
+                static PREFIX: [PrefixJumps; $prefix_jumps] =
+                    records::<$prefix_jumps, { size_of::<PrefixJumps>() }, _>(BYTES, NODE_BYTES);
+
+                pub(super) const TABLE: &DecisionTable = &DecisionTable {
+                    max_holes: $holes,
+                    occupancy_modulus: $occupancy_modulus,
+                    root: $root,
+                    board_count: $board_count,
+                    nodes: StoredNodes::$kind(&NODES),
+                    prefix: match PREFIX.as_slice() {
+                        [jumps, ..] => Some(jumps),
+                        [] => None,
+                    },
+                };
+            }
+        )*
+
+        /// Returns the embedded table of a supported configuration.
+        ///
+        /// # Panics
+        ///
+        /// Panics for any other configuration. The codec evaluates this at compile time,
+        /// so an unsupported configuration stops the build with this message.
+        #[allow(
+            clippy::panic,
+            reason = "an unsupported configuration must stop the build with this message"
+        )]
+        pub(crate) const fn table(
+            cols: usize,
+            rows: usize,
+            max_holes: usize,
+        ) -> &'static DecisionTable {
+            match (cols, rows, max_holes) {
+                $(($cols, $rows, $holes) => $module::TABLE,)*
+                _ => panic!(
+                    "unsupported board codec configuration: add this width, height cap and \
+                     hole cap to crates/tetris-codec/generator/codec_configuration.rs"
+                ),
+            }
+        }
+    };
+}
+
+include!(concat!(env!("OUT_DIR"), "/codec-tables.rs"));
+
 #[cfg(test)]
 mod tests {
-    use super::{DecisionTable, rank, unrank};
+    use super::{DecisionTable, StoredNode, StoredNodes, rank, table, unrank};
     use crate::codec::BoardCodec;
     use crate::codec::tests::random;
-    use crate::embedded_tables::table;
-    use crate::table_format::{ACCEPT, REJECT, WideNode};
+    use crate::generator::admission_rules::occupancy_modulus;
+    use crate::generator::counted_graph::{has_prefix_jumps, prefix_jumps};
+    use crate::generator::{
+        CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph,
+    };
+    use crate::table_format::{ACCEPT, NarrowNode, REJECT, WideNode};
     use tetris_game::{StandardTetris, TetrisGameConfig};
 
     /// Builds the table drawn in the module documentation and checks every row of it.
@@ -295,5 +404,153 @@ mod tests {
 
         // A board with fewer cells than a prefix covers stores none.
         assert!(table(1, 3, 2).prefix.is_none());
+    }
+
+    /// Compares every embedded field with a freshly built graph.
+    fn compare(configuration: CodecConfiguration, graph: &CountedGraph) {
+        let CodecConfiguration {
+            cols,
+            rows,
+            max_holes,
+        } = configuration;
+        let table = table(cols, rows, max_holes);
+        assert_eq!(table.board_count, graph.board_count);
+        assert_eq!(table.root, graph.root);
+        assert_eq!(table.max_holes, max_holes);
+        assert_eq!(table.occupancy_modulus, occupancy_modulus(cols));
+        let nodes = &graph.nodes;
+
+        macro_rules! check_records {
+            ($records:expr) => {{
+                assert_eq!($records.len(), nodes.len());
+                for (stored, original) in $records.iter().zip(nodes) {
+                    assert_eq!(u32::from(stored.zero), original.zero);
+                    assert_eq!(u32::from(stored.one), original.one);
+                    assert_eq!(u64::from(stored.zero_count), original.zero_count);
+                }
+            }};
+        }
+        match table.nodes {
+            StoredNodes::Narrow(records) => check_records!(records),
+            StoredNodes::Wide(records) => check_records!(records),
+        }
+
+        let expected = has_prefix_jumps(cols * rows).then(|| prefix_jumps(nodes, graph.root));
+        assert_eq!(table.prefix, expected.as_ref());
+    }
+
+    #[test]
+    fn embedded_tables_match_freshly_built_graphs() {
+        for &configuration in SUPPORTED_CONFIGURATIONS {
+            compare(configuration, &build_graph(configuration));
+        }
+    }
+
+    /// Asking for an unlisted configuration panics with the message that stops a build.
+    #[test]
+    fn unlisted_configurations_have_no_table() {
+        // The second hole cap is more than a one-column board can hold. Hole caps are
+        // not clamped to the geometry: each cap is its own configuration.
+        for (cols, rows, max_holes) in [(10, 3, 0), (1, 3, 3)] {
+            let panic = std::panic::catch_unwind(|| table(cols, rows, max_holes))
+                .err()
+                .expect("an unlisted configuration has no table");
+            let message = panic.downcast_ref::<&str>().expect("a literal message");
+            assert!(message.contains("unsupported board codec configuration"));
+        }
+    }
+
+    /// Recomputes every stored zero-branch count bottom-up with u128 arithmetic, and checks
+    /// that every path decides every cell in order.
+    fn check_table_counts(table: &DecisionTable, cells: usize) {
+        let records: Vec<_> = match table.nodes {
+            StoredNodes::Narrow(nodes) => nodes
+                .iter()
+                .map(|n| (n.zero(), n.one(), n.zero_count()))
+                .collect(),
+            StoredNodes::Wide(nodes) => nodes
+                .iter()
+                .map(|n| (n.zero(), n.one(), n.zero_count()))
+                .collect(),
+        };
+        assert!(records.len() >= 2);
+
+        // The accepting terminal sits after the last cell; every node decides the cell
+        // before its children's.
+        let mut cell_of = vec![cells; records.len()];
+        let mut boards = vec![0u128; records.len()];
+        boards[ACCEPT as usize] = 1;
+
+        for (index, &(zero, one, zero_count)) in records.iter().enumerate().skip(2) {
+            let zero = zero as usize;
+            let one = one as usize;
+            assert!(zero < index && one < index, "children precede their parent");
+
+            let accepting_child = if zero == REJECT as usize { one } else { zero };
+            assert_ne!(
+                accepting_child, REJECT as usize,
+                "a node accepts some board"
+            );
+            let cell = cell_of[accepting_child] - 1;
+            for child in [zero, one] {
+                assert!(
+                    child == REJECT as usize || cell_of[child] == cell + 1,
+                    "node {index} skips a cell"
+                );
+            }
+            cell_of[index] = cell;
+
+            assert_eq!(u128::from(zero_count), boards[zero], "node {index}");
+            boards[index] = boards[zero] + boards[one];
+            assert!(boards[index] > 0 && boards[index] <= u128::from(u64::MAX));
+        }
+
+        let root = table.root as usize;
+        assert!(root < records.len());
+        assert_eq!(cell_of[root], 0, "the root decides the first cell");
+        assert_eq!(boards[root], u128::from(table.board_count));
+    }
+
+    /// Covers both record widths, odd widths with undecided cells, and one-column boards.
+    #[test]
+    fn stored_counts_match_independent_bottom_up_counting() {
+        check_table_counts(table(1, 3, 2), 3);
+        check_table_counts(table(3, 3, 2), 9);
+        check_table_counts(table(5, 2, 1), 10);
+        check_table_counts(table(6, 3, 2), 18);
+        check_table_counts(table(10, 4, 2), 40);
+        check_table_counts(table(9, 20, 0), 180);
+        check_table_counts(table(10, 20, 0), 200);
+    }
+
+    /// Ensures the audit rejects a deliberately incorrect stored zero-branch count.
+    #[test]
+    #[should_panic(expected = "node 2")]
+    fn count_audit_rejects_a_corrupt_zero_branch_count() {
+        const TERMINAL: NarrowNode = NarrowNode {
+            zero: 0,
+            one: 0,
+            zero_count: 0,
+        };
+        // The only node accepts one board through its zero branch but stores a count of zero.
+        static NODES: [NarrowNode; 3] = [
+            TERMINAL,
+            TERMINAL,
+            NarrowNode {
+                zero: 1,
+                one: 0,
+                zero_count: 0,
+            },
+        ];
+        let table = DecisionTable {
+            max_holes: 0,
+            occupancy_modulus: 1,
+            root: 2,
+            board_count: 1,
+            nodes: StoredNodes::Narrow(&NODES),
+            prefix: None,
+        };
+
+        check_table_counts(&table, 1);
     }
 }

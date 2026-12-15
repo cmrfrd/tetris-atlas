@@ -27,7 +27,6 @@ pub mod codec;
 pub mod error;
 
 mod decision_table;
-mod embedded_tables;
 mod table_format;
 
 // The build script generates each supported configuration's table with this module.

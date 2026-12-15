@@ -111,10 +111,6 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/embedded_tables.rs"
-                )),
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/error.rs"
                 )),
                 include_bytes!(concat!(

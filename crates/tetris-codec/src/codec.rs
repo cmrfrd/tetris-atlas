@@ -1,8 +1,7 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
 use crate::board_id::BoardId;
-use crate::decision_table::DecisionTable;
-use crate::embedded_tables::table;
+use crate::decision_table::{DecisionTable, table};
 use crate::error::Error;
 use std::marker::PhantomData;
 use tetris_game::config::constants::BackingColType;

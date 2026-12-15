@@ -309,8 +309,8 @@ function, in this order. The canonical engine supplies the piece shapes.
                    |
                    v
     src/table_format.rs                     the stored records and the file layout
-    src/embedded_tables.rs                  embeds each table; maps a configuration to its table
-    src/decision_table.rs                   the two walks: rank (encode) and unrank (decode)
+    src/decision_table.rs                   embeds each table and maps a configuration to it;
+                                            the two walks: rank (encode) and unrank (decode)
     src/codec.rs, src/board_id.rs           the public BoardCodec and BoardId
 ```
 
