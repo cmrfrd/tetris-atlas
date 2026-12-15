@@ -3008,6 +3008,59 @@ The kernel has checked the generic implications and a concrete opening.
 Checking all the data inside the kernel remains open, as do F1 and F2
 for the original opening.
 
+### Play that straddles no wall does not close inside the family (worker-1)
+
+Branch `experiment/w1-zones`, integrated 2026-12-15. The question:
+does the seven-kind family survive if the ten columns are cut into
+zones and no piece may lie across a cut? A family that did would be
+close to a product of small per-zone sets, a form a proof could
+describe without listing boards. `PRUNE_ZONES=MASK` adds the
+restriction to `symbolic prune`, its samples and `share`; bit i is a
+wall between columns i and i + 1.
+
+**No split that was pruned to the end closes.** Exact for the
+4,628,646 even hole-free boards up to height 6, all rerun by the
+director (`artifacts/director/symbolic/zones/`, chaotic rounds, so
+only the fixed point is exact and the counts in between depend on
+timing):
+
+| Walls | Live per round (director) | Worker's run |
+|---|---|---|
+| 5\|5 | 1,011,143, 129,715, 2,176, 2, none | 1,011,143, 129,713, 2,174, 2, none |
+| 3\|4\|3 | 149,090, 870, none | the same |
+| 4\|2\|4 | 194,965, 1,854, none | 194,947, 1,852, none |
+| 2\|6\|2 | 131,367, 898, none | 131,369, 898, none |
+
+The empty board is out in every one. A family closed under any
+set of walls that includes one of these is empty too, since more
+walls only remove moves. Not decided: 2|8 (cut in round one with
+4,345,116 boards undecided; an asymmetric split loses the mirror
+reduction and one round costs about 2.5 hours), 3|7 and 4|6.
+
+Round-one samples on the family (worker's, 2,000 roots, a sample
+proves nothing): one wall keeps 31% to 42% of the boards, two walls
+10% to 13%, 1|8|1 keeps 2.9% and five lanes of two keep none.
+
+How the winning play uses the walls (worker's count on the
+unrestricted strategy of the first 1,000 boards from the empty one,
+3,553,232 moves): each of the nine boundaries is crossed by 12% to
+15% of the moves, and every kind crosses every boundary. No boundary
+is rarely used.
+
+Checks by the director: with the variable unset the reference
+results are unchanged (`CHECK_OK` three times; 14,182, 2,675, 522,
+42, 0; won=236; 4,808 with the same family file; `REPLAY_OK`; the
+221,514-board family byte for byte). With it set, the brute-force
+`PRUNE_INHOLES_CHECK=1`, which tests the walls cell by cell from the
+shape words, agrees with the fast search on 2,000 roots each for
+5|5 and 3|4|3 with fresh seeds (five kinds, heights up to 3).
+
+What it means: the family does not factor along columns. Its
+strategy needs pieces across every boundary, so a proof built from
+independent column zones is closed for boards of this kind. This
+agrees with the owner's earlier result that column zoning fails by
+rate coupling.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

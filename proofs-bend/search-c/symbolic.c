@@ -3892,7 +3892,10 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * on sky:3,even k127 (2,000 roots each), K = 2 on sky:3,even k31 (2,000), K = 0, 1 on rows:2 k31
  * (2,000 each, table layout with holed targets), all agree; a -DPBCHECK build agrees under K = 0,
  * 1, 2. The flush fixed point of sky:3,even k127 is empty (3 rounds, Jacobi and chaotic), and so
- * is the one inside the sky:6,even k127 witness family (4,628,646 boards; chaotic, 4 rounds). */
+ * is the one inside the sky:6,even k127 witness family (4,628,646 boards; chaotic, 4 rounds)
+ * Restricted game (PRUNE_ZONES=MASK, also for samples and share; 0 / unset = the game above):
+ * bit i (0 to 8) is a wall between columns i and i + 1 and no placement may straddle a wall (see
+ * `PZONES`); it combines with PRUNE_INHOLES, and PRUNE_INHOLES_CHECK=1 checks both. */
 
 static Board *PB;          /* the universe, sorted by column words, distinct */
 static uint32_t PN;
@@ -4028,6 +4031,27 @@ static inline int pholes(const Board *b) {
     return n;
 }
 static inline int pinh_ok(const Board *b) { return PINH < 0 || pholes(b) <= PINH; }
+/* PRUNE_ZONES=MASK (prune, samples and share; 0 = unset, no restriction): a restriction of the
+ * game, not a cut. Bit i (0 to 8) is a wall between columns i and i + 1; a placement is legal only
+ * when all its cells lie between two consecutive walls (the piece straddles no wall). It depends
+ * on the move only (kind, orientation, leftmost column: the piece covers columns col .. col +
+ * width - 1, every one of them holding a cell), so `pplace` rejects it first and every other
+ * placement path (`play` on a clear, the strategy walk, share's rule path, build and replay)
+ * tests `pzone_ok`. It combines with PRUNE_INHOLES (both must hold). A mask that is not its own
+ * mirror image (bit i <-> bit 8 - i) turns the mirror reduction off. State files carry it (prune:
+ * header prefix `PRUNE_ZONES=MASK `; share: the other magic and the mask in the last header
+ * word) and a resume of another mask is refused. Checked by PRUNE_INHOLES_CHECK=1 on samples
+ * (`pbf_win` tests the walls cell by cell from the shape words, independent of `pzone_ok`). */
+static uint32_t PZONES = 0;
+static inline int pzone_ok(int p, int rot, int col) {
+    return !(PZONES >> col & ((1u << (SHAPES[p][rot].width - 1)) - 1u));
+}
+static inline uint32_t pzones_mirror(uint32_t m) {
+    uint32_t r = 0;
+    for (int i = 0; i < 9; i++)
+        if (m >> i & 1) r |= 1u << (8 - i);
+    return r;
+}
 static uint64_t PCELLS[4];
 static void plive_build(void) {
     if (PSKY) return; /* the live test is the bit of PALIVEW */
@@ -4442,6 +4466,7 @@ static inline void pst_init(const Board *b, PSt *s, int full, uint32_t S) {
 static PINL int pplace(const Board *b, const PSt *s, int p, int rot, int col, uint32_t nw[4], int *nk) {
     const Shape *sh = &SHAPES[p][rot];
     if (col > 10 - sh->width) return 0;
+    if (PZONES >> col & ((1u << (sh->width - 1)) - 1u)) return 0; /* PRUNE_ZONES: straddles a wall */
     int shift = 32;
     for (int k = 0; k < 4; k++) {
         if (!sh->w[k]) continue;
@@ -4543,7 +4568,7 @@ static PINL int pchild(const Board *b, const PSt *s, int p, int rot, int col, ui
 static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, uint32_t S2, Board *nb) {
     int r = pchild_(b, s, p, rot, col, S2, nb), lines;
     Board rb;
-    if (!r && !PCOLOFF && play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb)) {
+    if (!r && !PCOLOFF && play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb) && pzone_ok(p, rot, col)) {
         PCOLOFF = 1;
         int old = pbound(&rb, S2);
         PCOLOFF = 0;
@@ -4737,7 +4762,7 @@ static int pgen(PT *t, const Board *b, const PSt *st, int p, uint32_t S2, Board 
 #ifdef PBCHECK
             {
                 Board rb;
-                int x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb) && pbound(&rb, S2);
+                int x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb) && pzone_ok(p, rot, col) && pbound(&rb, S2);
                 int y = pchild(b, st, p, rot, col, S2, nb);
                 if (x != y || (x && memcmp(&rb, nb, sizeof rb)) || (x && !pbound_ref(&rb, S2))) {
                     fprintf(stderr, "PBCHECK mismatch\n");
@@ -4811,7 +4836,7 @@ static int pdecide_h(PT *t, const Board *b, uint32_t S, const uint8_t *hin) {
 #ifdef PBCHECK
                 {
                     Board rb, fb;
-                    int lines, x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb) && pfits(&rb);
+                    int lines, x = play(b, p, rot, col, &rb, &lines) == OUT_PLAYED && xwithin(&rb) && pinh_ok(&rb) && pzone_ok(p, rot, col) && pfits(&rb);
                     int y = pleaf(b, &st, p, rot, col, &fb);
                     if (x != y || (x && memcmp(&rb, &fb, sizeof rb))) {
                         fprintf(stderr, "PBCHECK leaf mismatch\n");
@@ -5016,7 +5041,7 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
             for (int col = 0; col < 10; col++) {
                 Board nb;
                 int lines;
-                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb)) continue;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb) || !pzone_ok(p, rot, col)) continue;
                 int64_t x = plive_idx(&nb);
                 if (x < 0) continue;
                 if (!FRANK) return pwalk(t, &nb, 0);
@@ -5049,7 +5074,8 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
         if (!(S >> p & 1)) continue;
         Board nb;
         int lines;
-        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb)) {
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb) ||
+            !pzone_ok(p, mv[p] / 16, mv[p] % 16)) {
             t->bad = 1;
             return 1;
         }
@@ -5139,7 +5165,9 @@ static int ps_walk(PT *t, PSCtx *c, const Board *b, uint32_t S) {
             for (int col = 0; col < 10; col++) {
                 Board nb;
                 int lines;
-                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || plive_idx(&nb) < 0) continue;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || plive_idx(&nb) < 0 || !pinh_ok(&nb) ||
+                    !pzone_ok(p, rot, col))
+                    continue;
                 ps_emit(c, (uint8_t)(PS_RANK[p][rot] * 16 + col));
                 return 1;
             }
@@ -5679,6 +5707,8 @@ static int psave(const char *dir, int round) {
     int ends = PDLEN != NULL, ok;
     /* PRUNE_INHOLES=K: the header starts with `PRUNE_INHOLES=K ` (older binaries refuse it) */
     if (PINH >= 0) fprintf(f, "PRUNE_INHOLES=%d ", PINH);
+    /* PRUNE_ZONES=MASK: then `PRUNE_ZONES=MASK ` (older binaries refuse it) */
+    if (PZONES) fprintf(f, "PRUNE_ZONES=%u ", PZONES);
     if (PSKY) {
         /* a chaotic cut writes PRUNE_STATE4 (= 3 plus live0), which older binaries refuse: they
          * would resume the round without counting the boards removed before the cut */
@@ -5715,10 +5745,16 @@ static int pload(const char *dir, int *round) {
     unsigned long long hs;
     char buf[256], *line = buf;
     int ver = 0, inh = -1;
+    unsigned zon = 0;
     if (fgets(buf, sizeof buf, f)) {
         int v34 = 0;
         if (!strncmp(line, "PRUNE_INHOLES=", 14)) { /* a restricted run (PRUNE_INHOLES=K) */
             inh = atoi(line + 14);
+            line = strchr(line, ' ');
+            line = line ? line + 1 : buf + strlen(buf);
+        }
+        if (!strncmp(line, "PRUNE_ZONES=", 12)) { /* a restricted run (PRUNE_ZONES=MASK) */
+            zon = (unsigned)strtoul(line + 12, NULL, 10);
             line = strchr(line, ' ');
             line = line ? line + 1 : buf + strlen(buf);
         }
@@ -5740,6 +5776,11 @@ static int pload(const char *dir, int *round) {
     if (ver && inh != PINH) {
         fclose(f);
         fprintf(stderr, "%s was written with PRUNE_INHOLES %d, this run has %d (-1: unset); refused\n", p, inh, PINH);
+        return -1;
+    }
+    if (ver && zon != PZONES) {
+        fclose(f);
+        fprintf(stderr, "%s was written with PRUNE_ZONES %u, this run has %u (0: unset); refused\n", p, zon, PZONES);
         return -1;
     }
     if (h != H || k != KINDS || n != PNL || hs != puniverse_hash()) {
@@ -6036,6 +6077,18 @@ static int pbf_holes(const Board *b) { /* cell by cell, independent of `pholes` 
         }
     return n;
 }
+/* PRUNE_ZONES from the shape words, column by column, independent of `pzone_ok` */
+static int pbf_zone_ok(int p, int rot, int col) {
+    int lo = 99, hi = -1;
+    for (int k = 0; k < 4; k++)
+        if (SHAPES[p][rot].w[k] & 0xF0000000u) {
+            if (col + k < lo) lo = col + k;
+            if (col + k > hi) hi = col + k;
+        }
+    for (int c = lo; c < hi; c++)
+        if (PZONES >> c & 1) return 0;
+    return 1;
+}
 static int pbf_win(const Board *b, uint32_t S, uint64_t *nodes) {
     ++*nodes;
     if (!S) {
@@ -6051,6 +6104,7 @@ static int pbf_win(const Board *b, uint32_t S, uint64_t *nodes) {
                 int lines;
                 if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
                 if (PINH >= 0 && pbf_holes(&nb) > PINH) continue;
+                if (!pbf_zone_ok(p, rot, col)) continue;
                 any = pbf_win(&nb, S & ~(1u << p), nodes);
             }
         if (!any) return 0;
@@ -6096,7 +6150,7 @@ static int pbf_check(const uint32_t *idx, long n) {
     for (int i = 0; i < PTHREADS; i++)
         if (pthread_create(&th[i], &at, pbf_worker, &a) != 0) return fprintf(stderr, "prune: cannot start a thread\n"), 2;
     for (int i = 0; i < PTHREADS; i++) pthread_join(th[i], NULL);
-    printf("PRUNE_INHOLES_CHECK inholes=%d roots=%llu of %ld agree=%llu disagree=%llu won=%llu nodes=%llu secs=%.1f %s\n", PINH,
+    printf("PRUNE_INHOLES_CHECK inholes=%d zones=%u roots=%llu of %ld agree=%llu disagree=%llu won=%llu nodes=%llu secs=%.1f %s\n", PINH, PZONES,
            (unsigned long long)done, n, (unsigned long long)agree, (unsigned long long)disagree, (unsigned long long)won,
            (unsigned long long)nodes, now_s() - t0, disagree ? "CHECK_FAIL" : done < (uint64_t)n ? "CHECK_CUT" : "CHECK_OK");
     if (first_bad >= 0) {
@@ -6140,10 +6194,13 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     if (PINH >= 0)
         printf("PRUNE_INHOLES K=%d (a restricted game: every board after a placement has at most K holes; 0 = the flush game)\n",
                PINH);
+    if (PZONES)
+        printf("PRUNE_ZONES mask=%u (a restricted game: no placement straddles a wall; mirror %s)\n", PZONES,
+               pzones_mirror(PZONES) == PZONES ? "symmetric" : "asymmetric, the mirror reduction is off");
     pthreads_init(1);
     PMIR = NULL, PMIRROR = 0;
     int ksym = pmirror_mask(KINDS) == KINDS;
-    if (ymirror && ksym) {
+    if (ymirror && ksym && pzones_mirror(PZONES) == PZONES) {
         int usym = 1;
         if (PSKY) {
             for (uint64_t w = 0; w < ((uint64_t)PN + 63) / 64 && usym; w++)
@@ -6440,6 +6497,7 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     printf("PRUNE_FIXED_POINT live=%u root=%s H=%d K=%u rounds=%d secs=%.1f family=%s", live,
            ei >= 0 && palive((uint64_t)ei) ? "in" : "out", H, KINDS, done_rounds, now_s() - T0, fp);
     if (PINH >= 0) printf(" inholes=%d", PINH);
+    if (PZONES) printf(" zones=%u", PZONES);
     printf("\n");
     return 0;
 }
@@ -7293,7 +7351,7 @@ static int schoose1(const Board *b, uint32_t S, int p, uint8_t *out) {
             uint32_t S2 = S & ~(1u << p);
             Board nb;
             int lines;
-            if (play(b, p, m / 16, m % 16, &nb, &lines) == OUT_PLAYED && xwithin(&nb) && pinh_ok(&nb) && (S2 ? swin(&nb, S2) : plive(&nb)))
+            if (play(b, p, m / 16, m % 16, &nb, &lines) == OUT_PLAYED && xwithin(&nb) && pinh_ok(&nb) && pzone_ok(p, m / 16, m % 16) && (S2 ? swin(&nb, S2) : plive(&nb)))
                 return *out = (uint8_t)m, RHIT++, 1;
             if (atomic_load(&PSTOPF)) return 0;
         }
@@ -7384,7 +7442,8 @@ static int sbuild(const Board *b, uint32_t S) {
         }
         Board nb;
         int lines;
-        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb))
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pinh_ok(&nb) ||
+            !pzone_ok(p, mv[p] / 16, mv[p] % 16))
             return SBAD = 1, 1;
         if (!sbuild(&nb, S & ~(1u << p))) return 0;
         if (SBAD) return 1;
@@ -7447,7 +7506,7 @@ static void sreplay(const Board *b, uint32_t S, uint8_t bit) {
         Board nb;
         int lines;
         if (e[p] == 255 || play(b, p, e[p] / 16, e[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || H > 20 ||
-            (PINH >= 0 && pbf_holes(&nb) > PINH)) {
+            (PINH >= 0 && pbf_holes(&nb) > PINH) || !pbf_zone_ok(p, e[p] / 16, e[p] % 16)) {
             RBAD++;
             continue;
         }
@@ -7482,9 +7541,10 @@ static int ssave(const char *dir, uint64_t uh, uint64_t fcur) {
     FILE *f = fopen(tp, "wb");
     if (!f) return 0;
     uint64_t na = ((uint64_t)PN + 63) / 64;
-    /* PRUNE_INHOLES=K: another magic (older binaries refuse it) and K + 1 in the last word */
-    uint64_t hd[12] = {PINH >= 0 ? 0x53484152453156ull : 0x53484152453155ull, uh, (uint64_t)H, KINDS, (uint64_t)SSTRAT, (uint64_t)SBFS,
-                       SQH, SQT, fcur, SGN, SON, (uint64_t)(PINH + 1)};
+    /* PRUNE_INHOLES=K or PRUNE_ZONES=MASK: another magic (older binaries refuse it) and K + 1 | MASK << 32
+     * in the last word */
+    uint64_t hd[12] = {PINH >= 0 || PZONES ? 0x53484152453156ull : 0x53484152453155ull, uh, (uint64_t)H, KINDS, (uint64_t)SSTRAT,
+                       (uint64_t)SBFS, SQH, SQT, fcur, SGN, SON, (uint64_t)(PINH + 1) | (uint64_t)PZONES << 32};
     int ok = fwrite(hd, 8, 12, f) == 12 && fwrite(SQ, 4, SQT, f) == SQT && fwrite(SSEEN, 8, na, f) == na && fwrite(SENDW, 8, na, f) == na;
     for (uint64_t i = 0; i < SGCAP && ok; i++)
         if (SG[i].flag) ok = fwrite(&SG[i], sizeof(SEnt), 1, f) == 1;
@@ -7532,9 +7592,9 @@ static int sload(const char *dir, uint64_t uh, uint64_t *fcur) {
     FILE *f = fopen(fp, "rb");
     if (!f) return 0;
     uint64_t na = ((uint64_t)PN + 63) / 64, hd[12];
-    int ok = fread(hd, 8, 12, f) == 12 && hd[0] == (PINH >= 0 ? 0x53484152453156ull : 0x53484152453155ull) && hd[1] == uh &&
+    int ok = fread(hd, 8, 12, f) == 12 && hd[0] == (PINH >= 0 || PZONES ? 0x53484152453156ull : 0x53484152453155ull) && hd[1] == uh &&
              hd[2] == (uint64_t)H && hd[3] == KINDS && hd[4] == (uint64_t)SSTRAT && hd[5] == (uint64_t)SBFS && hd[7] <= PNL &&
-             hd[11] == (uint64_t)(PINH + 1);
+             hd[11] == ((uint64_t)(PINH + 1) | (uint64_t)PZONES << 32);
     if (!ok) return fclose(f), fprintf(stderr, "share: %s does not match this family and options\n", fp), -1;
     SQH = hd[6], SQT = hd[7], *fcur = hd[8];
     uint64_t ng = hd[9], no = hd[10];
@@ -7607,6 +7667,7 @@ static int share_mode(const char *dir, const char *fam) {
     printf("SHARE H=%d K=%u family=%u (%s) strat=%s order=%s roots_limit=%llu empty_in=%d load_secs=%.1f%s\n", H, KINDS, PNL, fam,
            SN[SSTRAT], SBFS ? "bfs" : "file", (unsigned long long)limit, root >= 0, now_s() - tl, rs ? " RESUMED" : "");
     if (PINH >= 0) printf("SHARE_INHOLES K=%d (every board after a placement has at most K holes; 0 = the flush game)\n", PINH);
+    if (PZONES) printf("SHARE_ZONES mask=%u (no placement straddles a wall)\n", PZONES);
     if (!rs && SBFS && root >= 0) senqueue((uint64_t)root);
     int closure_done = !SBFS || root < 0 || rs;
     uint64_t target = limit && limit < PNL ? limit : PNL, step = target / 20 ? target / 20 : 1, next = (SQH / step + 1) * step;
@@ -9228,6 +9289,15 @@ int main(int argc, char **argv) {
             if (strcmp(mode, "prune") && strcmp(mode, "share"))
                 return fprintf(stderr, "PRUNE_INHOLES applies to prune and share only\n"), 2;
             PINH = (int)v;
+        }
+        const char *zn = getenv("PRUNE_ZONES");
+        if (zn && *zn) {
+            char *end;
+            long v = strtol(zn, &end, 0);
+            if (*end || v < 0 || v > 511) return fprintf(stderr, "PRUNE_ZONES is a wall mask, 0 to 511 (bit i: a wall after column i)\n"), 2;
+            if (v && strcmp(mode, "prune") && strcmp(mode, "share"))
+                return fprintf(stderr, "PRUNE_ZONES applies to prune and share only\n"), 2;
+            PZONES = (uint32_t)v;
         }
     }
     if (strcmp(mode, "export") == 0) {

@@ -1192,6 +1192,13 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   another restriction is refused. `PRUNE_INHOLES_CHECK=1` with `-n`
   decides every sampled root again by plain recursion (no cut, no
   memo) and prints `CHECK_OK` or the first disagreement.
+  `PRUNE_ZONES=MASK` (prune, samples and share) restricts the game:
+  bit i (0 to 8) is a wall between columns i and i + 1, and no
+  placement may straddle a wall (16 is 5|5, 68 is 3|4|3, 40 is
+  4|2|4, 130 is 2|6|2). It combines with `PRUNE_INHOLES`. A mask
+  that is not its own mirror image turns the mirror reduction off.
+  A state file written under another mask is refused.
+  `PRUNE_INHOLES_CHECK=1` checks the walls too.
   `scripts/eval-bench/run.sh [1 2 3 4]` reruns the checker-throughput
   measurements (step cost, hole-free placement, one-bag search, board
   sets) and prints CPU seconds and peak memory per file; it writes
