@@ -3061,6 +3061,77 @@ independent column zones is closed for boards of this kind. This
 agrees with the owner's earlier result that column zoning fails by
 rate coupling.
 
+### A board form the checker replays at about a quarter of a millisecond a move (worker-1)
+
+Branch `experiment/w1-model`, integrated 2026-12-15. The question:
+what does one guided move on a board with holes cost inside the
+checker, and is a replay of the whole seven-kind strategy
+(2,314,655 records, 6,119,978,143 moves) within reach of it?
+
+Baselines, checker CPU per move on the empty board's record
+(worker's measurements, not rerun):
+
+| Form | CPU per move |
+|---|---|
+| `G.play` on ten `U32` words | about 7,800 µs |
+| `Fast.play` on 32 Bools a column (proven equal to `G.play`) | about 1,400 µs |
+| One `G.Board` equality | 560 to 800 µs |
+| One stream digest (`R.bucket`) | 45,000 µs |
+
+The existing stream verifier needs a `G.play` and a digest per move,
+so it would cost 50 ms a move or more in the checker (the worker's
+estimate from the two parts; not run as a law).
+
+**The model** (`Tetris/Model.bend`): a column is a unary height and
+a falling list of its hole rows; the board also keeps, per row, the
+number of empty cells, so a full row is found in one walk up to the
+piece. `Tetris/ModelReplay.bend` replays a record: it recomputes
+every board, and the record supplies only the move (`Go`), an exact
+memo hit (`Hit`, compared for equality) or a family lookup (`End`).
+
+| Measurement (checker CPU, all-in with imports and literals) | Worker | Director |
+|---|---|---|
+| Empty board's record, 4,015 moves | 389 µs a move | 339 µs (1.36 s; routine budget) |
+| Records 0 to 3 of stream 000, 15,242 moves | 261 µs | not rerun |
+| Records 0 to 3 of stream 030, 12,970 moves | 271 µs | not rerun |
+| Records 6 to 10 of stream 017, 12,805 moves | | 265 µs (3.39 s, 421 MB) |
+| Placement alone, 11,000 moves, net | about 100 µs | not rerun |
+
+The worker splits a replayed move into about 100 µs of placement,
+70 µs of walk, memo, equality and family lookup, and 58 µs of
+type-checking the step literals.
+
+**Agreement with the game is measured, not proven.**
+`Examples/RunModelCheck.bend`, compiled natively, plays every piece,
+rotation and column on both forms from real strategy positions, from
+those positions lifted to rows 17 to 20 and from random boards:
+243,190,948 pairs without a mismatch (worker); 18,429,488 pairs from
+59,836 lines of stream 017 with the director's own seed, none
+(`MODEL_XCHECK_OK`), and 32,220 recorded moves equal to the C
+engine's result.
+
+`Proofs/Model.bend` states the bridge as the type `ModelPlaySame`:
+on a board that `M.normal` accepts, `M.decode_out(M.play(board,
+piece, rotation, column), remaining) == G.play(G.Turn{M.decode(board),
+remaining, piece}, rotation, column)`. **It is not proven.** Proven
+are `model_width_same` and `model_empty_same`. Open, listed in the
+file: invalid moves, column height, landing, placement, full rows,
+clear, loss, and that play keeps a board normal.
+
+What it means. At 230 to 270 µs a move the whole strategy is about
+390 to 460 CPU-hours of checking (an estimate: moves times the
+measured rate; it leaves out loading the family in each shard).
+That is 15 times cheaper than `Fast.play` with equality and 200
+times cheaper than the stream verifier, and it is the first form in
+which a checked replay of the whole family is a matter of weeks of
+resumable shards and not of years. It is still not a proof of
+anything about the game: the replay law
+`Examples/ModelReplayEmpty.bend` speaks about the model only, until
+`ModelPlaySame` and a law from a successful model replay to
+`F.wins` are proven. The independent `--verdict` kernel ran out of
+fuel on the replay example (worker); `make check` uses
+`--check-only`, where it passes.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

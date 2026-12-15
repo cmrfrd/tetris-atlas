@@ -1199,6 +1199,18 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   that is not its own mirror image turns the mirror reduction off.
   A state file written under another mask is refused.
   `PRUNE_INHOLES_CHECK=1` checks the walls too.
+  The cheap board model: `Tetris/Model.bend` (`M.play`, `M.normal`,
+  `M.decode`), `Tetris/ModelReplay.bend` (`MR.wins(root, steps,
+  fam)`), bridge statement `ModelPlaySame` in `Proofs/Model.bend`
+  (not proven). To measure a replay in the checker: build
+  `search-c/model_trace.c`, run `model_trace MAXRECORDS < STREAM >
+  TRACE` on a strategy stream, then `python3 -I
+  scripts/model-bench/gen_replay.py TRACE OUT.bend FIRST COUNT` and
+  `scripts/model-bench/measure.sh OUT.bend`. Native cross-check
+  against `G.play`: `python3 -I scripts/model-bench/gen_xcheck.py
+  OUT SEED TRACE...`, `./scripts/bend Examples/RunModelCheck.bend -o
+  BIN`, `BIN OUT +RTS --threads 1 --gpu off`, which must print
+  `MODEL_XCHECK_OK`.
   `scripts/eval-bench/run.sh [1 2 3 4]` reruns the checker-throughput
   measurements (step cost, hole-free placement, one-bag search, board
   sets) and prints CPU seconds and peak memory per file; it writes
