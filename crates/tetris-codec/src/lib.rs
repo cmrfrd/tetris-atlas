@@ -26,7 +26,6 @@ pub mod board_id;
 pub mod codec;
 pub mod error;
 
-mod decision_table;
 mod table_format;
 
 // The build script generates each supported configuration's table with this module.

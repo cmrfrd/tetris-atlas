@@ -1,4 +1,4 @@
-//! The stored form of a configuration's decision table: its records and their file layout.
+//! The stored form of a configuration's codec table: its records and their file layout.
 //!
 //! A table stores one decision graph. Node 0 rejects and node 1 accepts. Every other
 //! node decides one board cell and refers to earlier nodes, and every accepting path

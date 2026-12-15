@@ -1,4 +1,4 @@
-//! Generates the decision table of every supported codec configuration.
+//! Generates the codec table of every supported codec configuration.
 //!
 //! For each entry of `generator/codec_configuration.rs` this script builds the
 //! configuration's decision graph and writes it as a table file under `OUT_DIR`. It

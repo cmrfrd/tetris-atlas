@@ -190,7 +190,7 @@ number to choose a branch.
                     C     0 >= 0  cell 2 occupied            ->  board 011
 ```
 
-A unit test in [`src/decision_table.rs`](src/decision_table.rs) builds exactly this table.
+A unit test in [`src/codec.rs`](src/codec.rs) builds exactly this table.
 
 ### The six admission rules
 
@@ -309,9 +309,10 @@ function, in this order. The canonical engine supplies the piece shapes.
                    |
                    v
     src/table_format.rs                     the stored records and the file layout
-    src/decision_table.rs                   embeds each table and maps a configuration to it;
-                                            the two walks: rank (encode) and unrank (decode)
-    src/codec.rs, src/board_id.rs           the public BoardCodec and BoardId
+    src/codec.rs                            the public BoardCodec; its CodecTable, embedded per
+                                            configuration; the two walks: rank (encode) and
+                                            unrank (decode)
+    src/board_id.rs                         the public BoardId
 ```
 
 Graph generation never runs in the library or at run time. `generator/` is compiled into the
@@ -325,7 +326,7 @@ files whose contents changed.
 At run time a call touches only the codec's own table:
 
 ```text
-    Caller               BoardCodec                DecisionTable
+    Caller               BoardCodec                CodecTable
       |                      |                          |
       | new()                |                          |
       |--------------------->|   zero-sized: the type selects the table

@@ -827,7 +827,7 @@ pub(crate) mod tests {
     };
     use crate::codec::BoardCodec;
     use crate::codec::tests::{CODEC, Game, random};
-    use crate::decision_table::{rank, unrank};
+    use crate::codec::{rank, unrank};
     use crate::error::Error;
     use crate::table_format::WideNode;
     use std::sync::LazyLock;
