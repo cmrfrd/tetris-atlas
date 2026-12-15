@@ -37,7 +37,7 @@ pub trait SupportedConfiguration: private::Sealed {
     const BOARD_COUNT: u64;
 
     /// Smallest of `u8`, `u16`, `u32` and `u64` that holds every ID below the board count.
-    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
+    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64, Error: fmt::Debug> + Into<u64>;
 
     /// The decision graph [`BoardCodec`](crate::BoardCodec) walks to encode and decode.
     const TABLE: &'static DecisionTable;
@@ -88,7 +88,7 @@ pub struct IdWidth<const BYTES: usize>;
 /// Const evaluation selects the width; these implementations supply the Rust type.
 pub trait IdStorage {
     /// Unsigned integer with exactly the selected number of bytes.
-    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
+    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64, Error: fmt::Debug> + Into<u64>;
 }
 
 // Rust macros cannot evaluate BOARD_COUNT. Const evaluation chooses the width;

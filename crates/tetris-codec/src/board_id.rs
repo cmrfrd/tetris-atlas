@@ -110,11 +110,10 @@ where
     #[inline_conditioned]
     pub(crate) fn from_rank(rank: u64) -> Self {
         debug_assert!(rank < BoardCodec::<C, ROWS, MAX_HOLES>::BOARD_COUNT);
-        let Ok(value) = rank.try_into() else {
-            unreachable_rank()
-        };
         Self {
-            value,
+            value: rank
+                .try_into()
+                .expect("a decision table's rank fits its ID integer"),
             game: PhantomData,
         }
     }
@@ -124,14 +123,6 @@ where
     pub fn get(self) -> <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::Id {
         self.value
     }
-}
-
-/// Reports a rank outside the ID integer, kept out of line from the encoding path.
-#[cold]
-#[inline(never)]
-#[allow(clippy::panic, reason = "a table that returns such a rank is corrupt")]
-fn unreachable_rank() -> ! {
-    panic!("a decision table returned a rank outside its ID range")
 }
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> TryFrom<u64>
