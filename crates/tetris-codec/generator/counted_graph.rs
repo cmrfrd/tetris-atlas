@@ -296,13 +296,44 @@ pub(crate) fn prefix_jumps(nodes: &[TableNode], root: u32) -> PrefixJumps {
     jumps
 }
 
+/// The byte order a table's integers are written in.
+///
+/// The library reads a table's bytes exactly as they are stored. A table is therefore
+/// written in the byte order of the target it will be embedded in, which can differ
+/// from the byte order of the machine that runs the build script.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ByteOrder {
+    Little,
+    Big,
+}
+
+impl ByteOrder {
+    /// Puts one integer's bytes, given least significant byte first, in this order.
+    fn arrange<const N: usize>(self, mut least_significant_first: [u8; N]) -> [u8; N] {
+        if self == Self::Big {
+            least_significant_first.reverse();
+        }
+        least_significant_first
+    }
+}
+
 /// Serializes a graph of a board with `cells` cells: its nodes, then its prefix jumps.
+///
+/// Each integer is written in `byte_order`, and each record's fields in the order the
+/// record declares them, so the result is the memory image of the records on a target
+/// with that byte order.
 ///
 /// # Panics
 ///
 /// Panics if a node field does not fit the record width selected for the graph, which
 /// would mean a child index or count exceeds the node or board count.
-pub(crate) fn encode(nodes: &[TableNode], root: u32, board_count: u64, cells: usize) -> Vec<u8> {
+pub(crate) fn encode(
+    nodes: &[TableNode],
+    root: u32,
+    board_count: u64,
+    cells: usize,
+    byte_order: ByteOrder,
+) -> Vec<u8> {
     let mut bytes = Vec::new();
 
     macro_rules! append_nodes {
@@ -316,7 +347,9 @@ pub(crate) fn encode(nodes: &[TableNode], root: u32, board_count: u64, cells: us
                         .try_into()
                         .expect("zero-branch count fits the record"),
                 };
-                bytes.extend_from_slice(bytemuck::bytes_of(&stored));
+                bytes.extend(byte_order.arrange(stored.zero_count.to_le_bytes()));
+                bytes.extend(byte_order.arrange(stored.zero.to_le_bytes()));
+                bytes.extend(byte_order.arrange(stored.one.to_le_bytes()));
             }
         };
     }
@@ -326,17 +359,32 @@ pub(crate) fn encode(nodes: &[TableNode], root: u32, board_count: u64, cells: us
     }
 
     if has_prefix_jumps(cells) {
-        bytes.extend_from_slice(bytemuck::bytes_of(&prefix_jumps(nodes, root)));
+        let jumps = prefix_jumps(nodes, root);
+        for rank in jumps.ranks {
+            bytes.extend(byte_order.arrange(rank.to_le_bytes()));
+        }
+        for node in jumps.nodes {
+            bytes.extend(byte_order.arrange(node.to_le_bytes()));
+        }
     }
     bytes
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CountedGraph, NodeKind, TableNode, encode, has_prefix_jumps, prefix_jumps};
+    use super::{
+        ByteOrder, CountedGraph, NodeKind, TableNode, encode, has_prefix_jumps, prefix_jumps,
+    };
     use crate::generator::codec_configuration::CodecConfiguration;
     use crate::generator::decision_diagram::{DecisionDiagram, TRUE, not};
     use crate::table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, PrefixJumps, REJECT, records};
+
+    /// The byte order of the machine running the tests, which is also their target.
+    const NATIVE: ByteOrder = if cfg!(target_endian = "big") {
+        ByteOrder::Big
+    } else {
+        ByteOrder::Little
+    };
 
     /// A function of the middle cell alone gets a node for every cell.
     #[test]
@@ -406,7 +454,7 @@ mod tests {
         };
         let nodes = [TERMINAL, TERMINAL, decision];
 
-        let bytes = encode(&nodes, 2, 1, 1);
+        let bytes = encode(&nodes, 2, 1, 1, NATIVE);
         assert!(!has_prefix_jumps(1));
         assert_eq!(bytes.len(), nodes.len() * size_of::<NarrowNode>());
 
@@ -434,7 +482,7 @@ mod tests {
         }
         let root = below;
 
-        let bytes = encode(&nodes, root, 1, PREFIX_CELLS);
+        let bytes = encode(&nodes, root, 1, PREFIX_CELLS, NATIVE);
         let node_bytes = nodes.len() * size_of::<NarrowNode>();
         assert_eq!(bytes.len(), node_bytes + size_of::<PrefixJumps>());
 
@@ -443,5 +491,25 @@ mod tests {
         assert_eq!(jumps, prefix_jumps(&nodes, root));
         assert_eq!((jumps.nodes[0], jumps.ranks[0]), (ACCEPT, 0));
         assert_eq!(jumps.nodes[1], REJECT);
+    }
+
+    /// The two byte orders write the same fields in the same places; only the bytes
+    /// inside each integer are reversed.
+    #[test]
+    fn byte_order_reverses_the_bytes_of_each_integer_and_nothing_else() {
+        let node = TableNode {
+            zero: 0x0102,
+            one: 0x0304,
+            zero_count: 0x0506_0708,
+        };
+        let nodes = [TERMINAL, TERMINAL, node];
+        let last_record = (nodes.len() - 1) * size_of::<NarrowNode>();
+
+        // A NarrowNode stores its count, then its zero child, then its one child.
+        let little = encode(&nodes, 2, 1, 1, ByteOrder::Little);
+        assert_eq!(little[last_record..], [8, 7, 6, 5, 2, 1, 4, 3]);
+
+        let big = encode(&nodes, 2, 1, 1, ByteOrder::Big);
+        assert_eq!(big[last_record..], [5, 6, 7, 8, 1, 2, 3, 4]);
     }
 }

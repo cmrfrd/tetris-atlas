@@ -16,8 +16,8 @@ mod generator;
 )]
 mod table_format;
 
-use anyhow::{Context, Result};
-use generator::counted_graph::{self, NodeKind};
+use anyhow::{Context, Result, bail};
+use generator::counted_graph::{self, ByteOrder, NodeKind};
 use generator::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
 use quote::{format_ident, quote};
 use std::{
@@ -27,6 +27,20 @@ use std::{
 
 /// Directory under `OUT_DIR` that holds one table file per configuration.
 const TABLE_DIRECTORY: &str = "tables";
+
+/// Returns the byte order of the target the library is being compiled for.
+///
+/// This script runs on the build machine, whose own byte order can differ when
+/// cross-compiling. Cargo reports the target's.
+fn target_byte_order() -> Result<ByteOrder> {
+    let order = env::var("CARGO_CFG_TARGET_ENDIAN")
+        .context("Cargo did not supply CARGO_CFG_TARGET_ENDIAN")?;
+    match order.as_str() {
+        "little" => Ok(ByteOrder::Little),
+        "big" => Ok(ByteOrder::Big),
+        other => bail!("unknown target byte order `{other}`"),
+    }
+}
 
 /// Writes a file unless it already holds `contents`.
 ///
@@ -50,6 +64,7 @@ fn main() -> Result<()> {
 
     // The catalogue invokes `register_tables!` with one entry per configuration. A table
     // file holds only records, so the entry carries everything else about the table.
+    let byte_order = target_byte_order()?;
     let mut entries = Vec::new();
     for &configuration in SUPPORTED_CONFIGURATIONS {
         let CodecConfiguration {
@@ -60,7 +75,13 @@ fn main() -> Result<()> {
         let cells = cols * rows;
 
         let graph = generator::build_graph(configuration);
-        let table = counted_graph::encode(&graph.nodes, graph.root, graph.board_count, cells);
+        let table = counted_graph::encode(
+            &graph.nodes,
+            graph.root,
+            graph.board_count,
+            cells,
+            byte_order,
+        );
         write_if_changed(&tables.join(format!("{configuration}.bin")), &table)?;
 
         let module = format_ident!("c{cols}_r{rows}_h{max_holes}");

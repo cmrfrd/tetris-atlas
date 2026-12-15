@@ -27,13 +27,11 @@
 //!     |   nodes  [u32; 256]                         |
 //!     +---------------------------------------------+  end of file
 //!
-//!     Integers are little-endian, the native order of every supported target.
+//!     Integers are in the byte order of the target the crate is built for, so the
+//!     file is the memory image of its records and the library reads it unchanged.
 //! ```
 
 use bytemuck::{Pod, Zeroable};
-
-#[cfg(target_endian = "big")]
-compile_error!("tetris-codec embeds little-endian tables and does not support big-endian targets");
 
 /// Index of the node that rejects a board.
 pub(crate) const REJECT: u32 = 0;

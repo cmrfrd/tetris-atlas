@@ -299,7 +299,9 @@ Each configuration has its own embedded arrays, so the linker can discard the ta
 does not use. A table stores its nodes in one of two widths, chosen by the size of the graph. A
 table for a board with at least eight cells also stores prefix jumps, which replace the first
 eight steps of encoding with one lookup. A table file holds only these records; the diagram at
-the top of [`src/table_format.rs`](src/table_format.rs) draws its layout.
+the top of [`src/table_format.rs`](src/table_format.rs) draws its layout. The build script
+writes each file in the byte order of the target, so the library reads it unchanged on
+little-endian and big-endian targets alike, including when cross-compiling.
 
 ## Tests and benchmarks
 
