@@ -51,10 +51,10 @@ where
     type Id = <IdWidth<{ id_bytes(board_count(C, R, H)) }> as IdStorage>::Id;
 }
 
-/// Returns the smallest integer width in bytes that fits every ID in `0..board_count`.
+/// Returns the size in bytes of the smallest unsigned integer that holds every ID in
+/// `0..board_count`.
 ///
-/// Supported widths are 1, 2, 4, and 8 bytes. Selection uses the largest ID,
-/// `board_count - 1`, so a count of 256 still fits in one byte.
+/// The choice depends on the bits the largest ID needs, so a count of 256 still fits `u8`.
 ///
 /// # Panics
 ///
@@ -62,40 +62,37 @@ where
 pub const fn id_bytes(board_count: u64) -> usize {
     assert!(board_count > 0, "a codec must contain the empty board");
 
-    let max_id = board_count - 1;
-    if max_id <= u8::MAX as u64 {
-        1
-    } else if max_id <= u16::MAX as u64 {
-        2
-    } else if max_id <= u32::MAX as u64 {
-        4
-    } else {
-        8
+    let largest_id = board_count - 1;
+    let id_bits = u64::BITS - largest_id.leading_zeros();
+    match id_bits {
+        bits if bits <= u8::BITS => size_of::<u8>(),
+        bits if bits <= u16::BITS => size_of::<u16>(),
+        bits if bits <= u32::BITS => size_of::<u32>(),
+        _ => size_of::<u64>(),
     }
 }
 
-/// Type-level bridge from a const-evaluated byte width to an integer type.
+/// Type-level bridge from a const-evaluated integer size to the integer type.
 ///
-/// [`IdStorage`] maps widths 1, 2, 4, and 8 to their unsigned integers.
+/// [`IdStorage`] maps each size [`id_bytes`] returns to the unsigned integer of that size.
 /// Callers use [`BoardId`] instead.
 pub struct IdWidth<const BYTES: usize>;
 
-/// Maps the four supported [`IdWidth`] values to `u8`, `u16`, `u32`, or `u64`.
+/// Names the unsigned integer whose size is the [`IdWidth`]'s `BYTES`.
 ///
-/// Const evaluation selects the width; these implementations supply the Rust type.
+/// Const evaluation selects the size; these implementations supply the Rust type.
 pub trait IdStorage {
     /// Unsigned integer with exactly the selected number of bytes.
     type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64, Error: fmt::Debug> + Into<u64>;
 }
 
-// Rust macros cannot evaluate BOARD_COUNT. Const evaluation chooses the width;
-// this macro supplies the four type mappings, entirely within this crate.
+// One implementation per ID integer, keyed by that integer's own size.
 macro_rules! integer_storage {
-    ($($bytes:literal => $integer:ty),+ $(,)?) => {
-        $(impl IdStorage for IdWidth<$bytes> {
+    ($($integer:ty),+ $(,)?) => {
+        $(impl IdStorage for IdWidth<{ size_of::<$integer>() }> {
             type Id = $integer;
         })+
     };
 }
 
-integer_storage!(1 => u8, 2 => u16, 4 => u32, 8 => u64);
+integer_storage!(u8, u16, u32, u64);
