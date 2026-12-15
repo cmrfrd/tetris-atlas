@@ -3156,13 +3156,33 @@ director; `--verdict` not run):
 | `Fast.clear` on a board is ten column clears; its line count is the number of rows | `clear_columns`, `clear_count` | `Proofs/ModelClearWord.bend` |
 | Loss on a cleared board: `Fast.is_lost` of ten column words equals `M.is_lost` | `model_lost_same` | `Proofs/ModelLoss.bend` |
 
-Still open, none of them attempted yet (the worker ran out of time,
-no proof failed, and no disagreement between model and game turned
-up): the minimum of the landing distances over the piece's window;
-the dispatch on invalid moves and the window read and write lemmas;
-full rows (`M.fill` against `G.full_rows`, which needs the per-row
-empties invariant); the loss shortcut when nothing clears; that play
-keeps a board normal; and the assembly into `model_play_same`.
+**Second part** (branch `experiment/w1-bridge2`, integrated
+2026-12-15): **the bridge is proven for every move that clears no
+row.** `model_play_dry` in `Proofs/ModelBridge.bend` is
+`ModelPlaySame` with one more premise, `dry_move(board, piece,
+rotation, column) == True{}` (the model's row walk reports no full
+row). It covers columns out of range, top-outs and placements, and
+goes through `fast_play_same`. Behind it, all hole-free:
+
+| Fact | Laws | File |
+|---|---|---|
+| Landing over the piece's window | `cap_dist`, `window_land` | `Proofs/ModelLanding.bend` |
+| Window read and write, placed columns | `decode_cu`, `read_cu`, `write_cu`, `put_col`, `window_place` | `Proofs/ModelWindow.bend` |
+| Full rows against the per-row empties | `row_full`, `col_row`, `full_empties`; `fill_shift`, `fill_full`, `rows_at`, `pcf_out`, `span_lt`; `cells_same`, `cells_count`; `full_false`, `bit_same`, `full_word`, `mask_same` | `Proofs/ModelRows.bend`, `ModelFill.bend`, `ModelShapes.bend`, `ModelFull.bend` |
+| Loss when nothing clears | `wok_put`, `top_same`, `lost_placed` | `Proofs/ModelTopOut.bend` |
+
+All 14 `Proofs/Model*.bend` files pass the routine check, at most
+2.1 CPU seconds each (rerun by the director). The independent
+`--verdict` kernel was stopped at its 20-second limit on
+`ModelBridge.bend` (worker), so these laws are confirmed by the
+ordinary checker only.
+
+Still open, neither started: **moves that clear a row** (the per
+column clear `model_clear_same` needs its row list increasing,
+below the height and off the holes, and the loss law needs the
+cleared column's holes to stay decreasing), and **that play keeps a
+board normal** (the hard part is the per-row empties of the new
+board). No disagreement between model and game has turned up.
 
 ### Two long plan-search slices ended without an answer
 

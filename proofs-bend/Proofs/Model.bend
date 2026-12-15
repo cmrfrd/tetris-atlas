@@ -2,7 +2,12 @@
 #
 # `ModelPlaySame` is the statement a kernel replay on the model needs: on a
 # normal model board, a model move decodes to exactly the `G.play` outcome.
-# It is stated here as a type and is NOT proven. The native cross-check
+# It is stated here as a type and is NOT proven for every move. Proven:
+# `model_play_dry` (Proofs/ModelBridge.bend), the same statement for every
+# move whose row walk `M.fill` reports no full row. Open: moves that clear
+# rows (the per-column clear and loss facts are in ModelClearWord.bend and
+# ModelLoss.bend; the order of a cleared column's holes is not proven) and
+# that a played board is normal again. The native cross-check
 # Examples/RunModelCheck.bend compares both sides on real strategy boards;
 # that is evidence, not a proof. The laws below are the parts proven so far.
 #
