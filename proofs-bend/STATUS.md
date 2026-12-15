@@ -2761,8 +2761,10 @@ sub-list to a fixed point answers exactly for that sub-list.
 The director rebuilt the first four lists from the family file with
 its own script (byte-identical to the worker's) and reran the first
 two in the table layout without `PRUNE_CHAOTIC`: the same round
-counts. The other rows are the worker's runs. The two cut runs prove
-nothing; they resume with the same command.
+counts. It also reran the third and fourth with `PRUNE_CHAOTIC`:
+empty after five rounds, and empty after eight rounds across 13
+cuts of 300 seconds. The last two rows are the worker's runs; a cut
+proves nothing, and both resume with the same command.
 
 Greedy shrinking (`PRUNE_SHRINK`) was not run: it needs one stored
 strategy per board, a full round over the family.
@@ -2798,6 +2800,160 @@ What it means: with the result above on rule tables, neither the
 family nor the play on it has a short description of the kinds
 tried, and no part of it found so far stands alone. A list of this
 size cannot be checked in Bend (see the certificate section above).
+
+### What the checker can evaluate when the check is computed (worker-2)
+
+Branch `experiment/w2-eval`, integrated 2026-12-14 (measurements
+only; the generators are now `scripts/eval-bench/`). The question:
+if a closure check is computed inside the checker, with no strategy
+literal, how large a family can one 4-hour, 8 GiB check cover? The
+leanest form was measured: hole-free boards as ten small numbers,
+moves that fit the surface exactly, a plain one-bag search.
+
+The checker has no machine words: a `U32` is evaluated bit by bit,
+and a small `Nat` steps in constant time. So the heights are ten
+`Nat`s, not packed words.
+
+| Measurement | Worker | Director's rerun |
+| --- | --- | --- |
+| One loop iteration on `Nat` (10^6 iterations) | 22 µs, memory flat | 20.3 µs, 218 MB |
+| One loop iteration on `U32` | 320 µs, memory grows | not rerun |
+| One hole-free placement on ten heights (10^5 calls) | 37 µs | 37 µs, 200 MB |
+| One search node (21 roots, 653,470 nodes, about ten placements a node) | 254 µs | 245 µs, 492 MB |
+| The whole 4,628,646-board family as a set literal (prefix trie on seven columns, string leaves) | 16.7 MB of source, 1.5 GB, 164 µs a query | 16.7 MB, 1.6 GB, 100,000 queries in 20 CPU seconds |
+| `Tetris/BoardSet.bend`, 1,000 boards | 9.7 ms an insert, 5.6 ms a query | not rerun |
+
+Two things follow. **The family itself is not the obstacle:** all
+4,628,646 boards load as one literal in a few seconds, and a
+membership test costs a sixth of a millisecond. **The search is:**
+one check has time for about 57 million nodes. A plain search costs
+35,000 to 108,000 nodes for a board that wins (the measured roots;
+their target was any hole-free board up to height 6, weaker than the
+family). Even a search that tried the right move first every time
+visits 13,700 nodes a board without a memo. That is about 3,300
+boards a check at best and about 700 as measured, against at least
+695,343 boards needed. One check would cover them only at fewer
+than about 80 nodes a board (the worker's extrapolation, an
+estimate from the measured rates).
+
+The exact-fit game also loses at once from the empty board: an S or
+a Z drawn first has no placement on a flat floor without a hole. So
+play from the empty board needs boards with holes inside a bag.
+
+A bridge from this form to `G.play` was assessed, not proven: it
+would rest on the frame laws and `fast_play_same`; the hardest
+lemma is that solid columns land a piece exactly when the heights
+under it fit.
+
+What it means: a computed check does not rescue a family of this
+size either. The gap is a factor of several hundred with the
+simplest search, not a matter of tuning.
+
+### Play restricted to hole-free boards does not close inside the family (worker-1)
+
+Branch `experiment/w1-flush`, integrated 2026-12-14. The question:
+is there a closed seven-kind family when every board, also inside a
+bag, must be hole-free? Such a board is ten heights, which would
+make both a proof and a check far cheaper.
+
+`PRUNE_INHOLES=K` restricts `prune`, samples and `share` to boards
+with at most K holes after every placement (K = 0: hole-free
+throughout). It is a restriction of the game, not a cut.
+
+**No.** Inside the 4,628,646-board family the hole-free game has no
+closed family: the prune under K = 0 ends empty (worker's chaotic
+rounds: 809,967, 96,723, 627, 0; director's rerun: 809,977, 96,739,
+631, 0, the counts of chaotic rounds differ with the thread count).
+The empty board does not win even one bag: an O, S or Z drawn
+first leaves it without a winning placement (director's rerun of
+the single root: lost). Hole-free boards up to height 3 are empty
+after three rounds.
+
+With one hole allowed (K = 1) the family empties too. The worker's
+prune was stopped inside round 4 at 2,613,072, 1,844,952 and
+1,400,430 live boards; the director continued it from that state
+(`artifacts/director/symbolic/flush/k1`): 1,064,904, 744,888,
+381,258, 78,157, 1,890, none, **empty after nine rounds**. So the
+play that keeps the family closed needs two or more holes on the
+board at some moment inside a bag.
+
+Samples, which prove nothing: 71 of 2,000 even hole-free boards up
+to height 7 win one hole-free bag back into that universe; on the
+family, 1,387 of 2,000 win one bag with K = 1 and 1,779 with K = 2.
+
+Checked by the director on the merged source: `check` passes; the
+reference runs are unchanged with the variable unset (the six-kind
+height-2 rounds, the 1,200-board sample, the five-kind family and
+its certificate, the sliced six-kind height-3 family);
+`PRUNE_INHOLES_CHECK=1`, a plain recursion with no cut and no memo,
+agrees with the fast search on 600 sampled roots for K = 0 and 600
+for K = 1 (hole-free boards up to height 3, seven kinds).
+
+**Taller boards do not rescue hole-free play at height 7**
+(director's run, `artifacts/director/symbolic/flush/sky7k0`, about
+six thread-hours): the exact prune of all 395,633,287 even hole-free
+boards up to height 7 with no hole allowed at any move ends empty
+after six rounds: 6,914,300, 1,644,115, 376,185, 33,408, 72, none
+(chaotic rounds). Odd boards were not run; they cannot follow the
+empty board. Height 8 (1,206,521,289 even boards) is running.
+
+What it means: the family found needs holes inside a bag, and more
+than one at a time. A game on ten heights alone has no closed
+family up to height 7.
+
+### The seven-kind family verified in full by a second program (worker-3)
+
+Branch `experiment/w3-verify`, integrated 2026-12-15. The 4,628,646
+boards came from one program, `symbolic.c`. Before, a second program
+had replayed 1,500 of them. Now a second program has replayed
+**every one**.
+
+`search-c/verify_family.c` shares no code with the search. It builds
+the seven pieces from their cells by quarter turns and has its own
+drop, row-clear and loss code. For each board of the family it walks
+every position (board, kinds left) that play can reach in one bag,
+takes one move per kind left from a stream, and requires that the
+move is a legal hard drop, does not lose, and that the seventh piece
+ends on a board of the family. The stream is the strategy the search
+found (`PRUNE_STREAM`); it supplies the choice of moves and nothing
+else. A missing or extra move, a missing or repeated board, or a cut
+stream fails.
+
+The worker's full run, in 93 chunks of 50,000 boards: **`VERIFY_OK`**,
+4,628,646 boards, 5,719,406,683 positions, 12,225,095,711 moves, no
+board ever above 12 rows, about four hours of wall time on a loaded
+machine.
+
+Checked by the director on the merged source:
+
+- **Engine.** On 1,000,000 fresh random (board, kind) pairs (seed
+  20261215; 756,217 boards with holes, 572,871 with 16 rows or more)
+  the set of resulting boards and which drops lose equal those of
+  the canonical Rust engine `crates/tetris-game`, through the new
+  `examples/drop_sets.rs`: `XCHECK_OK`, 23,137,688 results, no
+  mismatch.
+- **Negative controls.** On a 300-board stream that verifies, each
+  of the six mutations is rejected with its reason: an illegal move,
+  an end board outside the family, a dropped move, a dropped board,
+  a repeated board, a cut stream.
+- **Chunks.** Three chunks rerun from scratch (the first, the
+  middle one and the last: 128,646 boards, 355,442,588 moves), all
+  `CHUNK_OK`. A full rerun by the director is in progress
+  (`artifacts/director/verify`).
+- **Summary.** `verify_family summary` over the worker's 93 logs
+  prints `VERIFY_OK roots=4628646`; it trusts the `CHUNK_OK` lines
+  in those logs.
+- The search tool's reference results are unchanged, and the Rust
+  example passes `cargo fmt --check` and `cargo clippy -D warnings`.
+
+What it is: a closed set of boards that contains the empty board,
+with a selected legal move for every piece at every reachable
+position, verified against the canonical engine's rules by a program
+independent of the one that found it. In the terms of the root
+AGENTS.md that is milestones M2 and M3 at the level of native
+programs. What it is not: a Bend proof. F1 and F2 stay open, and the
+family is too large to be checked in Bend by either method measured
+above.
 
 ### Two long plan-search slices ended without an answer
 

@@ -1,0 +1,6 @@
+import Base
+
+law base0:
+  {Nat.add(2n, 2n) == 4n : Nat}
+def base0():
+  {==}

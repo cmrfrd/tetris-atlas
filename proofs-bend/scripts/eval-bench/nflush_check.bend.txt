@@ -1,0 +1,9 @@
+import Base
+import ../../../proofs-bend/Tetris/Game.bend as G
+import ./nflush.bend as F
+import ./search.bend as S
+
+law nf_smoke:
+  {F.play(F.H{0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n}, G.I{}, G.R0{}, 0n) == Some{F.H{1n, 1n, 1n, 1n, 0n, 0n, 0n, 0n, 0n, 0n}} : Maybe<&2, F.H>}
+def nf_smoke():
+  {==}
