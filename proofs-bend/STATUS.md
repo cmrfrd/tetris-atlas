@@ -2940,14 +2940,18 @@ hole-free boards up to height 8 ends empty after seven rounds:
 15,509,616, 4,427,920, 1,608,224, 476,834, 68,516, 422, none.
 
 **Two holes allowed** (`PRUNE_INHOLES=2` on the witness, director's
-run, `flush/k2`, still running): 3,795,115, 3,379,225, 3,148,953 and
-3,009,804 boards after four rounds. Each round removes a little more
-than half of what the round before removed, so the run is heading for
-a fixed point that is not empty, somewhere near 2.8 million boards.
-That figure is an extrapolation and no result until the run stops by
-itself with the empty board still in. If it does, the family can be
-played with at most two holes on the board at any time, which matters
-for the cost of a board model inside the checker.
+run, `flush/k2`, about 25 thread-hours in slices): the prune stops by
+itself after 26 rounds at 2,723,174 boards with the empty board in
+(`PRUNE_FIXED_POINT live=2723174 root=in`). The counts start 3,795,115,
+3,379,225, 3,148,953, 3,009,804 and end 2,723,212, 2,723,182, 2,723,174,
+2,723,174. The list is `artifacts/director/symbolic/flush/k2/family.txt`.
+So 59% of the family is closed under play that never has more than two
+holes on the board at any move. This is one program's result (the prune
+tool with its chaotic rounds; only the fixed point is exact) and has
+not been replayed by the second verifier, which has no hole limit.
+It is no smaller certificate: the count is the same order as before.
+What it gives is a bound on the boards a model inside the checker has
+to carry between moves (at most two holes).
 
 What it means: the family found needs holes inside a bag, and more
 than one at a time. A game on ten heights alone has no closed
