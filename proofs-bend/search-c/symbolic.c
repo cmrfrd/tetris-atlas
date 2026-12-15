@@ -7015,7 +7015,8 @@ static int funnel_mode(const char *dir, const char *uspec, int iters, long chunk
 /* ------------------------------------------------------------------ share: one memoryless certificate for a closed family
  *
  *   symbolic share -H H -k MASK -o DIR [-s SECONDS] [-M GIB] FAMILY.txt
- *     SHARE_STRAT=first|reuse|same (default reuse)  SHARE_ORDER=bfs|file (default bfs)  SHARE_ROOTS=N
+ *     SHARE_STRAT=first|reuse|same|low (default reuse)  SHARE_ORDER=bfs|file (default bfs)  SHARE_ROOTS=N
+ *     SHARE_DIAG=1 [SHARE_DIAG_ORDER=lr,rl,co] [SHARE_DIAG_ROWS=1] [SHARE_DIAG_CHECK=1]  (see "diagrams")
  *
  * A measurement; it decides nothing new. FAMILY should be closed (a prune fixed point). One
  * global table maps a state (board, kinds left S, S nonempty) to one move per kind of S, fixed
@@ -7027,7 +7028,8 @@ static int funnel_mode(const char *dir, const char *uspec, int iters, long chunk
  * (its memo); reuse = a placement whose child state is already in the table, else the first
  * winning one by fewest cells, then lowest height (prune's order); same = as reuse, but before the
  * first winning one, a move that p already plays from b at another S (placements that do not
- * depend on what else is left make orders meet again). With reuse and same, the kinds of a state
+ * depend on what else is left make orders meet again); low = the lowest move id rot*16+col whose
+ * child wins (a function of (b, S, p) alone, no table preference). With reuse and same, the kinds of a state
  * are chosen one at a time after the previous kind's subtree is built, and the last piece prefers
  * an end board already in the certificate. A state enters the table after its whole subtree
  * (post-order), so the table only ever holds complete strategies.
@@ -7382,6 +7384,13 @@ static int schoose1_base(const Board *b, uint32_t S, int p, uint8_t *out) {
             n++;
         }
     if (!n) return 0;
+    if (SSTRAT == 3) { /* low: the lowest move id (rot*16+col, the generation order) whose child wins into the family */
+        for (int j = 0; j < n; j++) {
+            if (!S2 || swin(&cand[j], S2)) return *out = cm[j], 1;
+            if (atomic_load(&PSTOPF)) return 0;
+        }
+        return 0;
+    }
     if (!S2) { /* every candidate ends in the family: one already in the certificate, else the first */
         for (int j = 0; j < n; j++) {
             int64_t x = plive_idx(&cand[ord[j]]);
@@ -7621,10 +7630,425 @@ static int sload(const char *dir, uint64_t uh, uint64_t *fcur) {
     for (uint64_t w = 0; w < na; w++) SENDN += (uint64_t)__builtin_popcountll(SENDW[w]);
     return 1;
 }
+/* ---- diagrams (SHARE_DIAG=1, after a successful replay; a measurement, nothing here is a proof)
+ * The certificate written as sets of boards. For every set U of kinds used (S = KINDS minus U
+ * left): L_U = the boards of the table with kinds left S, and L of the full U = the end boards the
+ * moves of the one-kind states reach; P(U, p, m) = the part of L_U on which kind p plays m. Each
+ * set is a reduced ordered decision diagram, built bottom-up from its sorted boards and hash-consed
+ * level by level in one table per pass: one level per column in an order (SHARE_DIAG_ORDER, a
+ * comma list of lr, rl, co (centre out: 4 5 3 6 2 7 1 8 0 9) or ten digits; default lr,rl,co), the
+ * symbol the whole column word (height and holes); or (SHARE_DIAG_ROWS=1, L sets only) one level
+ * per row, bottom up and top down, the symbol the row's ten cells. A set's size is the number of
+ * distinct nodes of its own diagram (the accept terminal not counted); each pass also prints the
+ * size of the shared forest of all its sets. SHARE_DIAG_CHECK=1 (left-to-right order) expands every
+ * P diagram to boards, checks each lies in the L_U diagram with the stored move m for p and that the
+ * parts over m cover L_U exactly once, plays m with `play` and checks the child against the
+ * L_{U+p} diagram and the sorted list (and, at the last kind, the family). */
+typedef struct { uint32_t c[10]; uint8_t S, mv[7]; } DRec; /* c in the current column order */
+typedef struct { uint64_t off, h; uint32_t cnt, stamp; uint8_t lev; } DNode;
+static DRec *DR;
+static uint64_t DRN;
+static int DMODE, DK = 10, DPERM[10]; /* DMODE 0 columns (DR.c already permuted), 1 rows bottom up, 2 rows top down */
+static DNode *DN;
+static uint64_t DNN, DNCAP, *DE, DEN, DECAP, DHCAP;
+static uint32_t *DHT, DSTAMP;
+static uint64_t DARCS; /* arcs (edges) of the nodes counted by dbuild, the accept arcs included */
+static uint64_t *DGF;
+static uint32_t *DGC;
+static uint8_t *DGL;
+static size_t DBUDGET;
+static int DFULL;
+static inline uint32_t dsym(const DRec *r, int k) {
+    if (DMODE == 0) return r->c[k];
+    int row = DMODE == 1 ? k : 19 - k;
+    uint32_t s = 0;
+    for (int j = 0; j < 10; j++) s |= (r->c[DPERM[j]] >> row & 1u) << j;
+    return s;
+}
+static int dcmp_rows(const DRec *a, const DRec *b) {
+    for (int k = 0; k < DK; k++) {
+        uint32_t x = dsym(a, k), y = dsym(b, k);
+        if (x != y) return x < y ? -1 : 1;
+    }
+    return 0;
+}
+static int drec_cmp(const void *x, const void *y) {
+    const DRec *a = x, *b = y;
+    if (a->S != b->S) return a->S < b->S ? -1 : 1;
+    return dcmp_rows(a, b);
+}
+static size_t dbytes(void) { return DNCAP * sizeof(DNode) + DECAP * 8 + DHCAP * 4; }
+static void dreset(void) {
+    free(DN), free(DE), free(DHT);
+    DNCAP = 1u << 16, DECAP = 1u << 18, DHCAP = 1u << 17;
+    DN = calloc(DNCAP, sizeof(DNode)), DE = malloc(DECAP * 8), DHT = calloc(DHCAP, 4);
+    if (!DN || !DE || !DHT) fprintf(stderr, "diag: out of memory\n"), exit(4);
+    DNN = 1, DEN = 0; /* node 0: the accept terminal */
+}
+static int dgrow_ok(size_t extra) {
+    if (dbytes() + extra > DBUDGET) return DFULL = 1, 0;
+    return 1;
+}
+/* the node (lev, edges DE[base .. base+cnt)); the edges are dropped from the pool if it exists */
+static uint32_t dintern(uint8_t lev, uint64_t base, uint32_t cnt) {
+    uint64_t h = 0x9E3779B97F4A7C15ull * (lev + 1) ^ cnt;
+    for (uint32_t i = 0; i < cnt; i++) h = (h ^ DE[base + i]) * 0xBF58476D1CE4E5B9ull, h ^= h >> 29;
+    uint64_t s = h & (DHCAP - 1);
+    while (DHT[s]) {
+        DNode *n = &DN[DHT[s]];
+        if (n->h == h && n->lev == lev && n->cnt == cnt && !memcmp(&DE[n->off], &DE[base], cnt * 8ull)) {
+            DEN = base;
+            return DHT[s];
+        }
+        s = (s + 1) & (DHCAP - 1);
+    }
+    if (DNN == DNCAP) {
+        if (!dgrow_ok(DNCAP * sizeof(DNode))) return 0;
+        DN = realloc(DN, 2 * DNCAP * sizeof(DNode)), DNCAP *= 2;
+        if (!DN) fprintf(stderr, "diag: out of memory\n"), exit(4);
+    }
+    uint32_t id = (uint32_t)DNN++;
+    DN[id] = (DNode){base, h, cnt, 0, lev};
+    DHT[s] = id;
+    if (DNN * 10 > DHCAP * 7) {
+        if (!dgrow_ok(DHCAP * 4)) return id;
+        free(DHT), DHCAP *= 2, DHT = calloc(DHCAP, 4);
+        if (!DHT) fprintf(stderr, "diag: out of memory\n"), exit(4);
+        for (uint32_t i = 1; i < DNN; i++) {
+            uint64_t t = DN[i].h & (DHCAP - 1);
+            while (DHT[t]) t = (t + 1) & (DHCAP - 1);
+            DHT[t] = i;
+        }
+    }
+    return id;
+}
+static int dpush(uint64_t e) {
+    if (DEN == DECAP) {
+        if (!dgrow_ok(DECAP * 8)) return 0;
+        DE = realloc(DE, 2 * DECAP * 8), DECAP *= 2;
+        if (!DE) fprintf(stderr, "diag: out of memory\n"), exit(4);
+    }
+    DE[DEN++] = e;
+    return 1;
+}
+/* the diagram of the distinct sorted rows R[0..n); returns its root and adds its own node count */
+static uint32_t dbuild(DRec **R, uint64_t n, uint64_t *cnt) {
+    if (!n || DFULL) return 0;
+    DSTAMP++;
+    for (uint64_t i = 0; i < n; i++) {
+        int l = 0;
+        if (i)
+            while (l < DK && dsym(R[i - 1], l) == dsym(R[i], l)) l++;
+        DGF[i] = i, DGC[i] = 0, DGL[i] = (uint8_t)l;
+    }
+    uint64_t ng = n;
+    for (int d = DK - 1; d >= 0; d--) {
+        uint64_t nn = 0;
+        for (uint64_t g = 0; g < ng;) {
+            uint64_t h = g + 1;
+            while (h < ng && DGL[h] >= d) h++;
+            uint64_t base = DEN;
+            for (uint64_t x = g; x < h; x++)
+                if (!dpush((uint64_t)dsym(R[DGF[x]], d) << 32 | DGC[x])) return 0;
+            uint32_t id = dintern((uint8_t)d, base, (uint32_t)(h - g));
+            if (DFULL) return 0;
+            if (DN[id].stamp != DSTAMP) DN[id].stamp = DSTAMP, ++*cnt, DARCS += DN[id].cnt;
+            DGF[nn] = DGF[g], DGC[nn] = id, DGL[nn] = DGL[g], nn++;
+            g = h;
+        }
+        ng = nn;
+    }
+    return DGC[0];
+}
+static int dmember(uint32_t root, const DRec *r) {
+    uint32_t v = root;
+    if (!v) return 0;
+    for (int k = 0; k < DK; k++) {
+        const DNode *n = &DN[v];
+        uint32_t s = dsym(r, k), lo = 0, hi = n->cnt;
+        while (lo < hi) {
+            uint32_t m = (lo + hi) / 2;
+            if ((uint32_t)(DE[n->off + m] >> 32) < s) lo = m + 1;
+            else hi = m;
+        }
+        if (lo == n->cnt || (uint32_t)(DE[n->off + lo] >> 32) != s) return 0;
+        v = (uint32_t)DE[n->off + lo];
+    }
+    return v == 0;
+}
+static void dpermute(const int *perm) { /* DR.c from the order DPERM to the order perm */
+    for (uint64_t i = 0; i < DRN; i++) {
+        uint32_t c[10];
+        for (int k = 0; k < 10; k++) c[DPERM[k]] = DR[i].c[k];
+        for (int k = 0; k < 10; k++) DR[i].c[k] = c[perm[k]];
+    }
+    memcpy(DPERM, perm, sizeof DPERM);
+}
+static uint64_t drange(uint32_t S, uint64_t *end) { /* DR sorted: the rows with kinds left S */
+    uint64_t lo = 0, hi = DRN;
+    while (lo < hi) {
+        uint64_t m = (lo + hi) / 2;
+        if (DR[m].S < S) lo = m + 1;
+        else hi = m;
+    }
+    uint64_t e = lo;
+    while (e < DRN && DR[e].S == S) e++;
+    *end = e;
+    return lo;
+}
+static int64_t dfind(uint64_t a, uint64_t b, const DRec *r) { /* r's index among DR[a..b) (same S, sorted), or -1 */
+    while (a < b) {
+        uint64_t m = (a + b) / 2;
+        int c = dcmp_rows(&DR[m], r);
+        if (!c) return (int64_t)m;
+        if (c < 0) a = m + 1;
+        else b = m;
+    }
+    return -1;
+}
+/* the boards of diagram v below level k (prefix in cur), each passed to fn */
+static DRec DXCUR;
+static void dexpand(uint32_t v, int k, void (*fn)(const DRec *)) {
+    if (k == DK) {
+        fn(&DXCUR);
+        return;
+    }
+    const DNode *n = &DN[v];
+    for (uint32_t i = 0; i < n->cnt; i++) DXCUR.c[k] = (uint32_t)(DE[n->off + i] >> 32), dexpand((uint32_t)DE[n->off + i], k + 1, fn);
+}
+static uint32_t DXROOT[128];
+static uint64_t DXS, DXP, DXM, DXA, DXB, DXN, DXIN, DXMV, DXDUP, DXPLAY, DXTGT, DXARR, DXFAM;
+static uint8_t *DXMARK;
+static void dxvisit(const DRec *r) {
+    DXN++;
+    int64_t i = dfind(DXA, DXB, r);
+    if (i >= 0 && dmember(DXROOT[DXS], r)) DXIN++;
+    if (i < 0) return;
+    DXMV += DR[i].mv[DXP] == DXM;
+    if (DXMARK[i - (int64_t)DXA]) DXDUP++;
+    DXMARK[i - (int64_t)DXA] = 1;
+    Board b, nb;
+    for (int k = 0; k < 10; k++) b.c[DPERM[k]] = r->c[k];
+    int lines;
+    if (play(&b, (int)DXP, (int)DXM / 16, (int)DXM % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) return;
+    DXPLAY++;
+    DRec t;
+    memset(&t, 0, sizeof t);
+    uint32_t S2 = (uint32_t)DXS & ~(1u << DXP);
+    for (int k = 0; k < 10; k++) t.c[k] = nb.c[DPERM[k]];
+    t.S = (uint8_t)S2;
+    DXTGT += dmember(DXROOT[S2], &t);
+    uint64_t e2, a2 = drange(S2, &e2);
+    DXARR += dfind(a2, e2, &t) >= 0;
+    if (!S2) DXFAM += plive_idx(&nb) >= 0;
+}
+static void sdiagram(void) {
+    double t0 = now_s();
+    const char *e;
+    int nk = __builtin_popcount(KINDS);
+    DBUDGET = MEMCAP / 2;
+    uint64_t cap = SGN + SON + 1;
+    for (int k = 0; k < 10; k++) DPERM[k] = k;
+    DR = malloc(cap * 2 * sizeof(DRec)); /* the table states, then the end boards */
+    if (!DR) return (void)printf("DIAG_FULL records\n");
+    for (uint64_t i = 0; i < SGCAP + SOCAP; i++) {
+        DRec r;
+        memset(&r, 0, sizeof r);
+        if (i < SGCAP) {
+            if (!SG[i].flag) continue;
+            u128 x = (u128)SG[i].hi << 64 | SG[i].lo;
+            for (int k = 0; k < 10; k++) r.c[k] = (uint32_t)(x >> (12 * k)) & 4095u;
+            r.S = (uint8_t)(SG[i].hi >> 56), memcpy(r.mv, SG[i].mv, 7);
+        } else {
+            if (!SO[i - SGCAP].flag) continue;
+            memcpy(r.c, SO[i - SGCAP].b.c, 40), r.S = (uint8_t)SO[i - SGCAP].S, memcpy(r.mv, SO[i - SGCAP].mv, 7);
+        }
+        DR[DRN++] = r;
+    }
+    uint64_t nt = DRN;
+    for (uint64_t i = 0; i < nt; i++) {
+        if (__builtin_popcount(DR[i].S) != 1) continue;
+        int p = __builtin_ctz(DR[i].S), lines;
+        Board b, nb;
+        memcpy(b.c, DR[i].c, 40);
+        if (play(&b, p, DR[i].mv[p] / 16, DR[i].mv[p] % 16, &nb, &lines) != OUT_PLAYED) continue;
+        DRec r;
+        memset(&r, 0, sizeof r);
+        memcpy(r.c, nb.c, 40), memset(r.mv, 255, 7);
+        DR[DRN++] = r;
+    }
+    DMODE = 0, DK = 10;
+    qsort(DR, DRN, sizeof(DRec), drec_cmp);
+    { /* the end boards: distinct */
+        uint64_t m = 0;
+        for (uint64_t i = 0; i < DRN; i++)
+            if (!m || drec_cmp(&DR[m - 1], &DR[i])) DR[m++] = DR[i];
+        DRN = m;
+    }
+    uint64_t mx = 0;
+    for (uint64_t i = 0, j; i < DRN; i = j) {
+        for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+        mx = j - i > mx ? j - i : mx;
+    }
+    DGF = malloc((mx + 1) * 8), DGC = malloc((mx + 1) * 4), DGL = malloc(mx + 1);
+    DRec **PR = malloc((mx + 1) * sizeof(DRec *)), **PB = malloc((mx + 1) * sizeof(DRec *));
+    if (!DGF || !DGC || !DGL || !PR || !PB) return (void)printf("DIAG_FULL work arrays\n");
+    printf("DIAG records=%llu (table states %llu, end boards %llu) largest_set=%llu secs=%.1f\n", (unsigned long long)DRN,
+           (unsigned long long)nt, (unsigned long long)(DRN - nt), (unsigned long long)mx, now_s() - t0);
+    char ords[256];
+    snprintf(ords, sizeof ords, "%s", (e = getenv("SHARE_DIAG_ORDER")) && *e ? e : "lr,rl,co");
+    for (char *tok = strtok(ords, ","); tok; tok = strtok(NULL, ",")) {
+        int perm[10];
+        if (!strcmp(tok, "lr"))
+            for (int k = 0; k < 10; k++) perm[k] = k;
+        else if (!strcmp(tok, "rl"))
+            for (int k = 0; k < 10; k++) perm[k] = 9 - k;
+        else if (!strcmp(tok, "co")) {
+            static const int co[10] = {4, 5, 3, 6, 2, 7, 1, 8, 0, 9};
+            memcpy(perm, co, sizeof perm);
+        } else if (strlen(tok) == 10) {
+            int seen = 0;
+            for (int k = 0; k < 10; k++) perm[k] = tok[k] - '0', seen |= (perm[k] >= 0 && perm[k] <= 9) << perm[k];
+            if (seen != 1023) return (void)printf("DIAG bad order %s\n", tok);
+        } else return (void)printf("DIAG bad order %s\n", tok);
+        double t1 = now_s();
+        DMODE = 0, DK = 10;
+        dpermute(perm);
+        qsort(DR, DRN, sizeof(DRec), drec_cmp);
+        uint64_t ns[8] = {0}, ne[8] = {0}, dl[8] = {0}, dc[8] = {0}, np[8] = {0}, sh_l, sh_c;
+        dreset(), DFULL = 0, DARCS = 0;
+        for (uint64_t i = 0, j; i < DRN; i = j) {
+            for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+            int dep = nk - __builtin_popcount(DR[i].S);
+            for (uint64_t x = i; x < j; x++) PR[x - i] = &DR[x];
+            ns[dep] += j - i, ne[dep] += (j - i) * (uint64_t)(nk - dep);
+            dbuild(PR, j - i, &dl[dep]);
+        }
+        sh_l = DNN - 1;
+        uint64_t arcs_l = DARCS;
+        DARCS = 0;
+        dreset();
+        for (uint64_t i = 0, j; i < DRN && !DFULL; i = j) {
+            for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+            int dep = nk - __builtin_popcount(DR[i].S);
+            for (int p = 0; p < 7; p++) {
+                if (!(DR[i].S >> p & 1)) continue;
+                uint64_t c[257] = {0};
+                for (uint64_t x = i; x < j; x++) c[DR[x].mv[p] + 1]++;
+                for (int m = 0; m < 256; m++) c[m + 1] += c[m];
+                for (uint64_t x = i; x < j; x++) PB[c[DR[x].mv[p]]++] = &DR[x]; /* stable: each part stays sorted */
+                for (uint64_t a = 0, b; a < j - i; a = b) {
+                    for (b = a; b < j - i && PB[b]->mv[p] == PB[a]->mv[p];) b++;
+                    np[dep]++;
+                    dbuild(PB + a, b - a, &dc[dep]);
+                }
+            }
+        }
+        sh_c = DNN - 1;
+        if (DFULL) {
+            printf("DIAG_FULL order=%s (diagram tables passed -M/2)\n", tok);
+            continue;
+        }
+        uint64_t S0 = 0, E0 = 0, L0 = 0, C0 = 0, P0 = 0;
+        for (int d = 0; d <= nk; d++) {
+            printf("DIAG_DEPTH order=%s used=%d N_states=%llu N_edges=%llu D_sets=%llu D_cert=%llu parts=%llu states_per_node=%.2f "
+                   "edges_per_node=%.2f\n",
+                   tok, d, (unsigned long long)ns[d], (unsigned long long)ne[d], (unsigned long long)dl[d], (unsigned long long)dc[d],
+                   (unsigned long long)np[d], dl[d] ? (double)ns[d] / dl[d] : 0.0, dc[d] ? (double)ne[d] / dc[d] : 0.0);
+            S0 += ns[d], E0 += ne[d], L0 += dl[d], C0 += dc[d], P0 += np[d];
+        }
+        printf("DIAG_TOTAL order=%s N_states=%llu (table %llu + ends %llu) N_edges=%llu D_sets=%llu D_cert=%llu parts=%llu "
+               "N_states/D_sets=%.2f N_edges/D_cert=%.2f shared_sets=%llu shared_cert=%llu N_edges/shared_cert=%.2f arcs_sets=%llu "
+               "arcs_cert=%llu secs=%.1f\n",
+               tok, (unsigned long long)S0, (unsigned long long)(S0 - ns[nk]), (unsigned long long)ns[nk], (unsigned long long)E0,
+               (unsigned long long)L0, (unsigned long long)C0, (unsigned long long)P0, L0 ? (double)S0 / L0 : 0.0,
+               C0 ? (double)E0 / C0 : 0.0, (unsigned long long)sh_l, (unsigned long long)sh_c, sh_c ? (double)E0 / sh_c : 0.0,
+               (unsigned long long)arcs_l, (unsigned long long)DARCS, now_s() - t1);
+    }
+    if ((e = getenv("SHARE_DIAG_ROWS")) && atoi(e)) {
+        static const int id[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        dpermute(id);
+        for (DMODE = 1; DMODE <= 2; DMODE++) {
+            double t1 = now_s();
+            DK = 20;
+            qsort(DR, DRN, sizeof(DRec), drec_cmp);
+            uint64_t ns[8] = {0}, dl[8] = {0}, S0 = 0, L0 = 0;
+            dreset(), DFULL = 0;
+            for (uint64_t i = 0, j; i < DRN; i = j) {
+                for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+                int dep = nk - __builtin_popcount(DR[i].S);
+                for (uint64_t x = i; x < j; x++) PR[x - i] = &DR[x];
+                ns[dep] += j - i;
+                dbuild(PR, j - i, &dl[dep]);
+            }
+            for (int d = 0; d <= nk; d++) S0 += ns[d], L0 += dl[d];
+            printf("DIAG_ROWS order=%s N_states=%llu D_sets=%llu N_states/D_sets=%.2f shared_sets=%llu%s secs=%.1f per_depth", DMODE == 1 ? "bottom_up" : "top_down",
+                   (unsigned long long)S0, (unsigned long long)L0, L0 ? (double)S0 / L0 : 0.0, (unsigned long long)(DNN - 1),
+                   DFULL ? " FULL" : "", now_s() - t1);
+            for (int d = 0; d <= nk; d++) printf(" %d:%llu/%llu", d, (unsigned long long)ns[d], (unsigned long long)dl[d]);
+            printf("\n");
+        }
+        DMODE = 0, DK = 10;
+    }
+    if ((e = getenv("SHARE_DIAG_CHECK")) && atoi(e)) {
+        double t1 = now_s();
+        static const int id[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        DMODE = 0, DK = 10;
+        dpermute(id);
+        qsort(DR, DRN, sizeof(DRec), drec_cmp);
+        dreset(), DFULL = 0;
+        uint64_t junk = 0, sets = 0, parts = 0, bad_cover = 0, rows = 0;
+        memset(DXROOT, 0, sizeof DXROOT);
+        for (uint64_t i = 0, j; i < DRN; i = j) {
+            for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+            for (uint64_t x = i; x < j; x++) PR[x - i] = &DR[x];
+            DXROOT[DR[i].S] = dbuild(PR, j - i, &junk), sets++;
+        }
+        uint64_t lsize = DNN; /* the P diagrams go after the L diagrams in the same table */
+        DXMARK = malloc(mx + 1);
+        DXN = DXIN = DXMV = DXDUP = DXPLAY = DXTGT = DXARR = DXFAM = 0;
+        uint64_t ends_checked = 0;
+        for (uint64_t i = 0, j; i < DRN && !DFULL; i = j) {
+            for (j = i; j < DRN && DR[j].S == DR[i].S;) j++;
+            DXS = DR[i].S, DXA = i, DXB = j;
+            for (int p = 0; p < 7; p++) {
+                if (!(DR[i].S >> p & 1)) continue;
+                memset(DXMARK, 0, j - i), DXP = (uint64_t)p, rows += j - i;
+                if (!(DR[i].S & ~(1u << p))) ends_checked += j - i;
+                uint64_t c[257] = {0};
+                for (uint64_t x = i; x < j; x++) c[DR[x].mv[p] + 1]++;
+                for (int m = 0; m < 256; m++) c[m + 1] += c[m];
+                for (uint64_t x = i; x < j; x++) PB[c[DR[x].mv[p]]++] = &DR[x];
+                for (uint64_t a = 0, b; a < j - i; a = b) {
+                    for (b = a; b < j - i && PB[b]->mv[p] == PB[a]->mv[p];) b++;
+                    DXM = PB[a]->mv[p], parts++;
+                    uint32_t r = dbuild(PB + a, b - a, &junk);
+                    if (!DFULL) dexpand(r, 0, dxvisit);
+                }
+                for (uint64_t x = 0; x < j - i; x++) bad_cover += !DXMARK[x];
+            }
+        }
+        printf("DIAG_CHECK order=lr L_sets=%llu parts=%llu L_nodes=%llu P_nodes=%llu rows=%llu expanded=%llu in_L=%llu stored_move=%llu "
+               "duplicates=%llu uncovered=%llu played=%llu child_in_L_diagram=%llu child_in_list=%llu last_kind_rows=%llu "
+               "last_kind_in_family=%llu secs=%.1f %s\n",
+               (unsigned long long)sets, (unsigned long long)parts, (unsigned long long)(lsize - 1), (unsigned long long)(DNN - lsize),
+               (unsigned long long)rows, (unsigned long long)DXN, (unsigned long long)DXIN, (unsigned long long)DXMV,
+               (unsigned long long)DXDUP, (unsigned long long)bad_cover, (unsigned long long)DXPLAY, (unsigned long long)DXTGT,
+               (unsigned long long)DXARR, (unsigned long long)ends_checked, (unsigned long long)DXFAM, now_s() - t1,
+               !DFULL && DXN == rows && DXIN == rows && DXMV == rows && !DXDUP && !bad_cover && DXPLAY == rows && DXTGT == rows &&
+                       DXARR == rows && DXFAM == ends_checked
+                   ? "DIAG_CHECK_OK"
+                   : "DIAG_CHECK_FAIL");
+        free(DXMARK);
+    }
+    free(DGF), free(DGC), free(DGL), free(PR), free(PB), free(DR), free(DN), free(DE), free(DHT);
+    DR = NULL, DN = NULL, DE = NULL, DHT = NULL;
+    printf("DIAG_DONE secs=%.1f\n", now_s() - t0);
+}
 static int share_mode(const char *dir, const char *fam) {
     double tl = now_s();
     const char *e;
-    if ((e = getenv("SHARE_STRAT"))) SSTRAT = !strcmp(e, "first") ? 0 : !strcmp(e, "same") ? 2 : 1;
+    if ((e = getenv("SHARE_STRAT"))) SSTRAT = !strcmp(e, "first") ? 0 : !strcmp(e, "same") ? 2 : !strcmp(e, "low") ? 3 : 1;
     if ((e = getenv("SHARE_ORDER"))) SBFS = strcmp(e, "file") != 0;
     uint64_t limit = (e = getenv("SHARE_ROOTS")) ? strtoull(e, NULL, 0) : 0;
     if ((e = getenv("SHARE_RULE")) && *e) {
@@ -7663,7 +8087,7 @@ static int share_mode(const char *dir, const char *fam) {
     int rs = sload(dir, uh, &fcur);
     if (rs < 0) return 2;
     if (SSTRAT == 2) sfl_build();
-    static const char *SN[3] = {"first", "reuse", "same"};
+    static const char *SN[4] = {"first", "reuse", "same", "low"};
     printf("SHARE H=%d K=%u family=%u (%s) strat=%s order=%s roots_limit=%llu empty_in=%d load_secs=%.1f%s\n", H, KINDS, PNL, fam,
            SN[SSTRAT], SBFS ? "bfs" : "file", (unsigned long long)limit, root >= 0, now_s() - tl, rs ? " RESUMED" : "");
     if (PINH >= 0) printf("SHARE_INHOLES K=%d (every board after a placement has at most K holes; 0 = the flush game)\n", PINH);
@@ -7871,6 +8295,7 @@ static int share_mode(const char *dir, const char *fam) {
         if (fclose(f) != 0) return 2;
         printf("SHARE_DUMP %s\n", cmd);
     }
+    if (ok && (e = getenv("SHARE_DIAG")) && atoi(e)) sdiagram();
     return ok ? 0 : 1;
 }
 

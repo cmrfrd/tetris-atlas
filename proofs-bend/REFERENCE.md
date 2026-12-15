@@ -1271,6 +1271,15 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   `SHARE_POSFREE=1` prints how often a piece's move at a board is the
   same for every set of kinds left; `SHARE_SAVE=1` checkpoints at
   `SHARE_ROOTS`.
+  `SHARE_DIAG=1` (share) builds, for the finished strategy, the
+  decision diagram of every set of boards per used-kinds set and of
+  every part per (kind, move), one level per column, and prints
+  `DIAG_DEPTH` and `DIAG_TOTAL` (states, edges, nodes, ratios).
+  `SHARE_DIAG_ORDER=lr|rl|co` picks the column order (unset: all
+  three), `SHARE_DIAG_ROWS=1` adds one level per row for the sets,
+  `SHARE_DIAG_CHECK=1` expands every part, replays its move and
+  prints `DIAG_CHECK`. `SHARE_STRAT=low` plays the lowest winning
+  move id.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

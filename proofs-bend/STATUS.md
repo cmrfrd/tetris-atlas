@@ -3265,6 +3265,56 @@ memory were solved. A proof by replay needs a family, or a shared
 form of its strategy, about a hundred times smaller; otherwise the
 closure of the family has to be proven for sets of boards at once.
 
+### Decision diagrams do not compress the strategy (worker-1)
+
+Branch `experiment/w1-diagrams`, integrated 2026-12-15. After
+enumeration was closed by cost, the question was whether one move
+could be checked on a whole set of boards at once. The certificate
+would hold, for every set U of kinds already used in a bag, the set
+L_U of boards that occur under one shared strategy, and for every
+kind p and move m the part P(U, p, m) of L_U that plays m; each set
+as a reduced decision diagram with one level per column (the symbol
+is the column's whole word). A set-at-once check costs about one
+step per diagram node, so the measure is edges of the strategy per
+node of the parts' diagrams. `SHARE_DIAG=1` on `symbolic share`
+builds the diagrams exactly and counts them.
+
+| Family | Roots | Strategy rule | States | Edges | Nodes, sets | Nodes, parts | Edges per part node |
+|---|---|---|---|---|---|---|---|
+| 5 kinds | all 4,808 | `same` | 204,118 | 475,283 | 116,343 | 621,784 | 0.76 |
+| 5 kinds | all | `low` (lowest winning move) | 218,237 | 506,079 | 120,185 | 636,688 | 0.79 |
+| 5 kinds | all | `first` | 165,261 | 406,198 | 99,319 | 551,580 | 0.74 |
+| 6 kinds | all 221,514 | `same` | 25,281,585 | 63,135,605 | 5,733,651 | 30,504,732 | 2.07 |
+| 7 kinds | first 1,500 | `same` | 2,656,224 | 5,161,395 | 1,762,403 | 9,370,960 | 0.55 |
+| 7 kinds | first 5,000 (director) | `same` | 6,811,555 | 14,082,155 | 3,533,538 | 18,813,190 | 0.75 |
+| 7 kinds | first 20,000 | `same` | 16,589,436 | 37,747,919 | 6,856,631 | 37,672,319 | 1.00 |
+| 7 kinds | first 45,000 | `same` | 28,135,649 | 67,364,638 | 10,226,221 | 56,861,290 | 1.18 |
+
+Worker's runs except the marked row; the director reran the first
+five-kind row (same numbers, right-to-left order) and the 5,000-root
+row. Seven-kind rows are partial: the whole family does not fit
+8 GiB (45,000 roots peaked at 7.24 GB).
+
+Other orders and forms change little: on five kinds left-to-right
+and right-to-left agree within 1% and centre-out is worse (0.66);
+one level per row instead of per column gives 3.97 states per node
+for the sets alone; sharing nodes across all parts raises edges per
+node to about 2 on five kinds, 4.1 on six and 3.1 at 45,000
+seven-kind roots.
+
+The cross-check on five kinds (`SHARE_DIAG_CHECK=1`, rerun by the
+director, `DIAG_CHECK`): 1,776 parts expand to 475,283 boards, all
+in their set with the stored move, none twice, none uncovered; all
+475,283 replayed moves land in the next set's diagram; all 41,611
+last moves land in the family.
+
+**The route is closed.** A set-at-once check needs something near a
+hundred edges per node to bring 6.1 billion moves within one check.
+Column diagrams give about one. The parts of the strategy share too
+few column words: which move is played depends on the whole surface,
+as the zone result and the rule-table result already said in other
+words.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
