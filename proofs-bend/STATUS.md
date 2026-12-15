@@ -2932,8 +2932,12 @@ six thread-hours): the exact prune of all 395,633,287 even hole-free
 boards up to height 7 with no hole allowed at any move ends empty
 after six rounds: 6,914,300, 1,644,115, 376,185, 33,408, 72, none
 (chaotic rounds). Odd boards were not run; they cannot follow the
-empty board. Height 8 (1,206,521,289 even boards) is running: its
-first round, finished after six slices, leaves 15,509,616 boards.
+empty board.
+
+**Nor at height 8** (director's run, `flush/sky8k0`, about fourteen
+thread-hours in slices): the same prune of all 1,206,521,289 even
+hole-free boards up to height 8 ends empty after seven rounds:
+15,509,616, 4,427,920, 1,608,224, 476,834, 68,516, 422, none.
 
 **Two holes allowed** (`PRUNE_INHOLES=2` on the witness, director's
 run, `flush/k2`, still running): 3,795,115, 3,379,225, 3,148,953 and
@@ -2947,7 +2951,7 @@ for the cost of a board model inside the checker.
 
 What it means: the family found needs holes inside a bag, and more
 than one at a time. A game on ten heights alone has no closed
-family up to height 7.
+family up to height 8.
 
 ### The seven-kind family verified in full by a second program (worker-3)
 
