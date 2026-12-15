@@ -2932,7 +2932,18 @@ six thread-hours): the exact prune of all 395,633,287 even hole-free
 boards up to height 7 with no hole allowed at any move ends empty
 after six rounds: 6,914,300, 1,644,115, 376,185, 33,408, 72, none
 (chaotic rounds). Odd boards were not run; they cannot follow the
-empty board. Height 8 (1,206,521,289 even boards) is running.
+empty board. Height 8 (1,206,521,289 even boards) is running: its
+first round, finished after six slices, leaves 15,509,616 boards.
+
+**Two holes allowed** (`PRUNE_INHOLES=2` on the witness, director's
+run, `flush/k2`, still running): 3,795,115, 3,379,225, 3,148,953 and
+3,009,804 boards after four rounds. Each round removes a little more
+than half of what the round before removed, so the run is heading for
+a fixed point that is not empty, somewhere near 2.8 million boards.
+That figure is an extrapolation and no result until the run stops by
+itself with the empty board still in. If it does, the family can be
+played with at most two holes on the board at any time, which matters
+for the cost of a board model inside the checker.
 
 What it means: the family found needs holes inside a bag, and more
 than one at a time. A game on ten heights alone has no closed
