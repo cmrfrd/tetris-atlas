@@ -24,6 +24,26 @@ premise excludes a failed return on the representative side. This can
 be attacked directly without evaluating a multi-gigabyte list in the kernel.
 The same premise yields zero first-loss counts under the visible-turn rule.
 
+[FamilyShardCover](Proofs/FamilyShardCover.bend) splits that premise into
+two proofs about **the same start trie**. The [archive](REFERENCE.md#preserve-the-frozen-witness)
+contains the witness from which to construct them.
+
+1. **Winning records.** Prove `Shards.checked(~Reps.family(~Atlas.accepts), root)`
+   is true. Each bucket must win seven draws from all its starts into the
+   same full landing predicate. Landings may lie outside that bucket.
+   [FamilyShards](Proofs/FamilyShards.bend) joins the results.
+2. **Complete coverage.** For every board accepted by `Atlas.accepts`, prove
+   `FamilyShardCover.contains(root, board)` is true. Either orientation
+   suffices. The diagram and streams can choose opposite orientations.
+   Shared diagram suffixes or matching shard counts cannot identify the
+   concrete starting boards.
+
+The kernel checked the general implication from these proofs to exclusion
+of a failed representative. The [two-start example](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction)
+exercises the join and both lookup orientations. The full proof must
+supply both arguments for a single complete trie. A missing proof, timeout
+or replay receipt cannot discharge either argument.
+
 The original F1 and F2 concern a **specific** first-bag strategy ending
 on two boards with holes. Neither is a boundary of the new family. A
 targeted C search found no one-bag handoff from either of those boards
@@ -233,8 +253,12 @@ Z8  Same premise implies zero first losses at every offset     ✓ kernel
 │  └─ All 502 landings satisfy the generated predicate         ✓ kernel
 ├─ A failed return would also fail on a representative        ✓ kernel
 └─ No representative fails to return to the full family        ○ kernel
-   ├─ Exact export of all 4,628,646 boards                     ✓ file check
-   └─ All 2,314,655 mirror pairs have winning records          ✓ native
+   ├─ Checked starts + coverage exclude failed returns         ✓ kernel
+   ├─ All stored starts win into the same full predicate      ○ kernel
+   │  ├─ Joined opening and one later record                  ✓ kernel
+   │  └─ All 2,314,655 mirror pairs have winning records      ✓ native
+   └─ Every accepted representative has a checked start        ○ kernel
+      └─ Exact export and reflected coverage                  ✓ file + native
 ```
 
 The final premise concerns every representative admitted by the literal
@@ -284,6 +308,7 @@ gives the rules for changing this table.
 | R7 | R | reduction | proven | `mirrored_streams_play_forever` derives `Branches.InfinitePlay()` from `Cert.test(n, cols, U.build(U32, tree), records) == True{}`, `n == 7n` and `cols == 10n`. | [FamilyCertificate](Proofs/FamilyCertificate.bend), `make verify-family-certificate`. Off the original chain. The kernel checked the implication. Discharging its concrete replay premise is open. |
 | Z7 | R7 | consequence | proven | `mirrored_streams_zero` derives zero `Words.mass` at every offset from the same replay premise. | [FamilyPolicyCertificate](Proofs/FamilyPolicyCertificate.bend), `make verify-family-certificate`. The rule consults only the boundary predicate and the visible turn. |
 | R8 | R | reduction | proven | `representatives_play_forever` derives `Branches.InfinitePlay()` from entry and exclusion of `FailedRepresentative`. The generated `frozen_boundary_suffices` supplies entry for the literal predicate. | [FamilyReturn](Proofs/FamilyReturn.bend) and [FamilyRepresentative](Proofs/FamilyRepresentative.bend). The remaining premise is open in the kernel. |
+| R9 | R8 | reduction | proven | `covered_representatives_return` excludes a failed representative from a checked start trie and complete coverage up to reflection. | [FamilyShardCover](Proofs/FamilyShardCover.bend). The two inputs for the full family remain open. |
 | Z8 | R8 | consequence | proven | `first_loss_failed_return` traces a positive first-loss count to an admitted board with a failed one-bag return. The generated `frozen_policy_zero` needs only the premise of `frozen_boundary_suffices` at any offset. | [Fixed policy](Proofs/FamilyPolicy.bend). First-loss counts are for the same fixed selector at all horizons. |
 | E7 | R8 | entry | proven | `frozen_family_opening` wins seven draws from `Game.init()` into the full predicate, using the current piece and remaining mask. | [Generation and kernel check](REFERENCE.md#isolating-the-first-bag). The proof includes the terminal membership equations. |
 | R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |

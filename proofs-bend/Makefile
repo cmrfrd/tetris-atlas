@@ -62,7 +62,7 @@ ENTRIES += Examples/StrategyTableData.bend Examples/StrategyTableZero.bend Examp
 ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
 ENTRIES += Proofs/MirrorLayers.bend Examples/MirrorLayers.bend
 ENTRIES += Proofs/FamilyShards.bend Proofs/FamilyInsert.bend Proofs/FamilyCache.bend Proofs/FamilyCacheArray.bend
-ENTRIES += Proofs/FamilyDraw.bend
+ENTRIES += Proofs/FamilyDraw.bend Proofs/FamilyShardCover.bend Examples/FamilyShardPair.bend
 ENTRIES += Proofs/BagPhase.bend Proofs/FamilyPolicy.bend Proofs/FamilyPolicyCertificate.bend
 ENTRIES += Proofs/FamilyStream.bend Proofs/FamilyDomain.bend Proofs/FamilyCoverage.bend Proofs/FamilyCertificate.bend
 ENTRIES += Examples/RunFamilyStream.bend Examples/CheckFamilyStream.bend Examples/RunFamilyCoverage.bend
@@ -277,6 +277,7 @@ check:
 test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	@./scripts/test-proof-index.sh
+	python3 -I -B scripts/family-bundle/test_bundle.py
 	./scripts/check-negative.sh
 
 # Gate for the open infinite-play theorem. See OBLIGATIONS.md and

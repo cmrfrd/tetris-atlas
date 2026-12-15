@@ -10,7 +10,14 @@ Bend soundness theorems derive infinite play and a
 [fixed policy with zero first-loss counts](Proofs/FamilyPolicyCertificate.bend)
 from successful replay and complete coverage. The kernel also checks
 the [first bag from empty](REFERENCE.md#isolating-the-first-bag) against
-the full family. A kernel proof of every later return remains open.
+the full family. The [shard proof](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction)
+joins the opening and one later record. The kernel still needs the
+winning records and complete coverage for the entire family.
+
+The [portable witness](REFERENCE.md#preserve-the-frozen-witness) packages
+the strategy, pinned verifier sources, proof files and replay receipts.
+Use the [archive instructions](scripts/family-bundle/README.md) to check
+a saved ZIP without repeating the search.
 
 The separate six-row, two-hole training game has a checked guarantee of
 30 draws from empty for every legal bag order.
@@ -187,7 +194,8 @@ against the structural codec. `make -C proofs-bend codec-row-sweep-wide`
 also checks IDs beyond the native word size.
 The [codec reference](REFERENCE.md#factored-codec-without-a-board-table)
 describes the constructor, supported keys and proof status.
-`make test` adds two small negative controls. Optional `make verdict` requests
+`make test` adds proof-index checks, archive tests and Bend negative controls.
+Optional `make verdict` requests
 independent kernel checking and needs its separate backend. These checks do not
 prove correspondence with [the canonical Rust engine](../crates/tetris-game).
 The overnight target compiles [RunReturnSearch.bend](RunReturnSearch.bend), then

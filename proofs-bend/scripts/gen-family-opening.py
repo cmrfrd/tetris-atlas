@@ -18,6 +18,7 @@ from types import SimpleNamespace
 
 PROJECT = Path(__file__).resolve().parents[1]
 HEADER = struct.Struct("<c10IQ")
+RECORDS_PER_CHUNK = 50_000
 MAX_MOVES = 7 + 42 + 210 + 840 + 2520 + 5040 + 5040
 EMPTY = (0,) * 10
 DRAW_ORDER = "IJLOSTZ"
@@ -33,23 +34,23 @@ game = SimpleNamespace(**runpy.run_path(str(PROJECT / "search-c/verify_share_cer
 gst = proof.gst
 
 
-def empty_record(source):
+def find_record(source, start):
     """Within a chunk the order of the producer's workers is immaterial."""
     with source.open("rb") as stream:
-        for _ in range(50_000):
+        for _ in range(RECORDS_PER_CHUNK):
             header = stream.read(HEADER.size)
             if len(header) != HEADER.size:
                 break
             tag, *columns, n = HEADER.unpack(header)
             if tag != b"R" or not 0 < n <= MAX_MOVES:
                 raise ValueError("bad strategy header")
-            if tuple(columns) == EMPTY:
+            if tuple(columns) == start:
                 moves = stream.read(n)
                 if len(moves) != n:
-                    raise ValueError("short empty record")
+                    raise ValueError("short strategy record")
                 return header + moves, moves
             stream.seek(n, 1)
-    raise ValueError("no empty-board record in chunk 000")
+    raise ValueError(f"no record for {start} in {source}")
 
 
 def rotation_order(piece):
@@ -59,7 +60,7 @@ def rotation_order(piece):
     return sorted(range(game.NROT[piece]), key=footprint)
 
 
-def read_strategy(moves):
+def read_strategy(moves, start=EMPTY):
     """Reconstruct the DFS in protocol order. Retain one reply per state and draw."""
     rotations = [rotation_order(p) for p in range(len(DRAW_ORDER))]
     choices = iter(moves)
@@ -75,28 +76,28 @@ def read_strategy(moves):
             p = gst.PIECES.index(piece)
             code = next(choices, None)
             if code is None or code >> 4 >= len(rotations[p]):
-                raise ValueError("absent or invalid opening move")
+                raise ValueError("absent or invalid strategy move")
             rotation = rotations[p][code >> 4]
             column = code & 15
             child = game.drop(board, p, rotation, column)
             if child is None:
-                raise ValueError("losing opening move")
+                raise ValueError("losing strategy move")
             rest = mask ^ gst.MASK[piece]
             replies[piece] = rotation, column, child, rest
             walk(child, rest)
         strategy[board, mask] = replies
 
-    walk(EMPTY, FULL)
+    walk(start, FULL)
     if next(choices, None) is not None:
-        raise ValueError("unused moves in empty record")
-    return gst.merge([(EMPTY, strategy)])
+        raise ValueError("unused moves in strategy record")
+    return gst.merge([(start, strategy)])
 
 
-def check_ends(table, ends):
-    """Exhaust the opening orders before exporting the proof."""
+def check_ends(table, ends, start=EMPTY):
+    """Exhaust the draw orders before exporting the proof."""
     landings = set()
     for order in permutations(DRAW_ORDER):
-        state = EMPTY, FULL
+        state = start, FULL
         for piece in order:
             _, _, board, rest = table[state][piece]
             state = board, rest
@@ -104,7 +105,7 @@ def check_ends(table, ends):
             raise ValueError("unconsumed draw")
         landings.add(board)
     if landings != set(ends):
-        raise ValueError("opening endpoints differ")
+        raise ValueError("strategy endpoints differ")
 
 
 def family_keys(path, ends):
@@ -234,10 +235,10 @@ def literal(board, mask):
     return f"G.State{{{gst.board_text(board)}, {mask}}}"
 
 
-def decision(state, replies, indices):
+def decision(state, replies, indices, root):
     """Use stream order. Every child has one fewer remaining piece."""
     board, mask = state
-    source = "G.init()" if mask == FULL else literal(board, mask)
+    source = root if mask == FULL else literal(board, mask)
     depth = mask.bit_count() - 1
     terms = []
     for piece in DRAW_ORDER:
@@ -257,9 +258,9 @@ def decision(state, replies, indices):
             + ",\n    ".join(terms) + ")\n\n")
 
 
-def emit_opening(out, table, order, ends):
+def emit_bag(out, table, order, ends, filename, root, conclusion):
     """Share proofs by complete state. No strategy lookup is evaluated in the kernel."""
-    text = [proof.header(out, "Opening.bend", [
+    text = [proof.header(out, filename, [
         ("Proofs/FamilyRepresentative.bend", "Reps", True),
         ("Tetris/Game.bend", "G", True),
         ("Boundary.bend", "Atlas", False),
@@ -270,14 +271,14 @@ def emit_opening(out, table, order, ends):
     indices = {state: i for i, state in enumerate(states)}
     for i, state in enumerate(states):
         board, mask = state
-        if state == (EMPTY, FULL):
-            text.append(CONCLUSION)
+        if mask == FULL:
+            text.append(conclusion)
         else:
             text.append(f"def w{i}() -> Cache.Won(~Reps.family(~Atlas.accepts), {mask.bit_count()}n, {literal(board, mask)}):\n")
-        text.append(decision(state, table[state], indices) if mask else "  {==}\n\n")
-    out.write("Opening.bend", "".join(text).rstrip() + "\n")
+        text.append(decision(state, table[state], indices, root) if mask else "  {==}\n\n")
+    out.write(filename, "".join(text).rstrip() + "\n")
     edges = sum(mask.bit_count() for _, mask in order)
-    print(f"OPENING_EMITTED positions={len(order)} moves={edges} ends={len(ends)}")
+    print(f"{Path(filename).stem.upper()}_EMITTED positions={len(order)} moves={edges} ends={len(ends)}")
 
 
 def emit_reduction(out):
@@ -327,8 +328,8 @@ def frozen_family_opening():
 """
 
 
-def main(source, directory):
-    record, moves = empty_record(source / "streams/000.bin")
+def emit_opening(source, directory):
+    record, moves = find_record(source / "streams/000.bin", EMPTY)
     table, order, ends = read_strategy(moves)
     check_ends(table, ends)
     keys = family_keys(source / "family.txt", ends)
@@ -338,11 +339,12 @@ def main(source, directory):
     (directory / "ends.txt").write_text("".join(f"1 {' '.join(map(str, b))}\n" for b in ends))
     out = proof.Out(str(directory), "Opening")
     emit_boundary(out, keys)
-    emit_opening(out, table, order, ends)
+    emit_bag(out, table, order, ends, "Opening.bend", "G.init()", CONCLUSION)
     emit_reduction(out)
+    return ends
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.exit("usage: gen-family-opening.py CERTIFICATE_DIR NEW_OUTPUT_DIR")
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    emit_opening(Path(sys.argv[1]), Path(sys.argv[2]))

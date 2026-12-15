@@ -690,6 +690,82 @@ strategy may remember its boundary and its path through the current record.
 The game uses all 20 rows with clear-before-loss. Solid columns of height at
 most six are a restriction on these boundary boards only.
 
+#### Preserve the frozen witness
+
+For the saved ZIP, compare its digest with [STATUS](STATUS.md#evidence-and-reproduction).
+The following integrity check reads every member without unpacking or
+running any archived code. It needs only the current checkout and the ZIP.
+Follow the [archive README](scripts/family-bundle/README.md) to extract
+and replay the strategy without rerunning the search.
+
+```sh
+cert=../artifacts/certificate
+zip="$cert/tetris-atlas-7bag-v1.zip"
+python3 -I -B scripts/family-bundle/bundle.py check "$zip"
+```
+
+To build a new copy, use the **original** evidence directory.
+Run these commands from `proofs-bend/` in a checkout containing the verified
+source revision and the saved `run/`, `entry-zero/` and evidence files. The
+[packer](scripts/family-bundle/bundle.py) uses Python 3.9+ and Git.
+The output path must be new. Reserve space for both the ZIP and a fresh
+extraction.
+
+```sh
+python3 -I -B scripts/family-bundle/test_bundle.py
+python3 -I -B scripts/family-bundle/bundle.py pack "$cert" ../artifacts/new-copy.zip
+```
+
+Both `pack` and `check` print the SHA-256 of the complete archive on success. Record
+that digest separately. The manifest identifies individual streams and their
+root lists. Before decompression, the checker pins the member paths, Unix
+modes and uncompressed sizes. It also pins the input inventory, with one
+`<lowercase SHA-256>  <relative path>\n` record for each input sorted by
+path relative to the top-level directory. It includes the sources exported
+from Git, the frozen data and the historical evidence. The generated
+`README.md`, `manifest.json` and `SHA256SUMS` are checked separately. Different
+DEFLATE implementations can change the outer ZIP digest without changing
+the input inventory.
+
+The packer reads the ZIP back before publishing and never replaces an
+existing archive. The archive contains ordinary files, including a real copy
+of the family when the input is a symlink. It intentionally excludes other
+files in the research directory. Changed witnesses or regenerated receipts
+require independent review and their own pin. The transport checks do not
+execute any proof or strategy.
+
+#### Check a pair of starts and the family reduction
+
+Use the current proof checkout for this extension. The archived source
+predates it. Run from `proofs-bend/` with Python 3.10+ and the pinned
+Bend compiler. Set `cert` to the original or extracted `artifacts/certificate`
+directory. The output directory must be new. Generation reads the family
+and two records. It leaves the witness unchanged.
+
+```sh
+export BUN_JSC_numberOfGCMarkers=1
+out=../artifacts/certificate/shards
+python3 -I -B scripts/family-bundle/shards.py "$cert/run" "$out"
+./scripts/check.sh Proofs/FamilyShardCover.bend --verdict --roof-physical
+./scripts/check.sh "$out/Pair.bend" --verdict --roof-physical
+./scripts/check.sh "$out/FromShards.bend" --verdict --roof-physical
+```
+
+The [generator](scripts/family-bundle/shards.py) emits the same opening
+and diagram as the [first-bag export](#isolating-the-first-bag).
+`Later.bend` proves a second record from a landing of that opening.
+`Pair.bend` uses [the two-start example](Examples/FamilyShardPair.bend)
+to join the records against **one** landing predicate. It checks the empty
+board directly, the second board through reflection, and a missing key.
+Both starts use exact ten-column equality. The hash only selects a bucket.
+
+`FromShards.bend` imports the original conditional proof independently of
+the pair. Its `survive` and `zero` definitions take the same start trie,
+proof of winning records (`Ready`) and proof of complete coverage
+(`Covers`). A different representative orientation is allowed for each
+lookup. These two arguments are still required after a successful verdict.
+The [proof obligations](OBLIGATIONS.md#obligation-tree) describe their scope.
+
 #### Reproduce the replay
 
 Use the pinned Bend compiler and Rust toolchain. Run from `proofs-bend/` on
@@ -4971,7 +5047,8 @@ Inspect the check entries’ import closure when adding a pure Bend source.
 [toolchain.env](toolchain.env) pins Bend2 and Bun. `scripts/bend` launches the
 pinned external compiler using Bun; `scripts/check.sh` enforces 20 CPU and 60
 wall seconds for each proof entry and requires `ALL PROOFS CHECK`. Run `make
-check` for all entries or `make test` to add two Bend negative controls.
+check` for all entries or `make test` to add proof-index checks, archive
+transport tests and Bend negative controls.
 `make verdict` is the optional independent kernel gate and needs its separate
 backend. The small controls do not replace the removed mutation and runtime
 integration suites. A missing verdict, cap hit or parser error is unresolved.

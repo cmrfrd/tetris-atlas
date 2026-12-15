@@ -145,6 +145,31 @@ a failed return from an actual finite losing word of the fixed rule.
 This is a one-way implication. A failed return at an unreachable board
 need not produce a loss from empty.
 
+[FamilyShardCover](Proofs/FamilyShardCover.bend) now gives the remaining
+premise from two inputs. Every stored start must win a bag into the full
+landing predicate, and every representative the predicate accepts must
+have a stored start in one orientation. The kernel checked this implication.
+It also checked `FromShards.bend` against the frozen opening and diagram.
+Its `survive` and `zero` conclusions both require `Ready` and `Covers` for
+the same trie.
+The concrete inputs for all 2,314,655 representatives remain open.
+
+The [two-start example](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction)
+joins the empty record with a real landing from the opening. Its record
+in stream `007` uses 517 positions and 1,241 moves and finishes on 79
+distinct boards. The diagram admits the mirror of that starting board.
+The kernel checked both wins against the same landing predicate and
+checked the reflected lookup. The example covers one later start, leaving
+the other transitions from the opening outside its scope. The checker
+rejected a claimed lookup of a third board absent on both sides.
+
+In a separate audit, enumerating the opening orders and counting paths
+through its shared states both gave 437 of 5,040 orders ending on that
+later board. Testing every row of `representatives.txt` against the decoded
+diagram gave 1,177,939 direct matches only, 1,136,052 reflected matches
+only and 664 self-mirrors. No start missed both tests. These counts are
+external checks. They explain why the proof needs both orientations.
+
 The concrete closure check runs in native code. Its file reader, compiler
 and execution remain part of the computational trust base. A kernel proof
 could discharge either the pure stream premise or the failed-return
@@ -171,8 +196,34 @@ are excluded from Git. The
 [replay instructions](REFERENCE.md#verifying-the-seven-piece-family)
 also work with the original `sky6e-k127-family.txt`.
 
+The [portable witness](REFERENCE.md#preserve-the-frozen-witness) in the
+same directory is `tetris-atlas-7bag-v1.zip` (3,493,664,421 bytes, or
+6,483,466,473 bytes unpacked). The ZIP includes the replay source at
+`dadf694f595eac3952d07ce352df6d011be219d7`, all 47 streams, their root
+lists, the diagram, opening, conditional proofs and original receipts.
+The later shard proofs live in this checkout. The archive does not
+depend on paths in the original worktree. Its companion `.zip.sha256`
+supports a quick check before extraction.
+The separate directories `shards-667847af/` and `verification-667847af/`
+hold the generated shard example and the new verification logs.
+
+A fresh extraction passed all 1,884 file checks, the framing and diagram
+audits, the 21 rejection controls and both full replays. Native Bend
+confirmed global coverage. All 47 chunk receipts agreed across engines,
+and both complete logs matched the archived copies byte for byte.
+The kernel checked the extracted implications, opening and conditional
+first-loss proof. Regenerating the six opening outputs reproduced each
+file byte for byte.
+
+The proof checkout passed `make test frontier` with 515 routine entries,
+11 heavy entries, four archive tests, all three negative controls and the
+two expected holes on the original route. Workspace formatting, strict
+Clippy, tests including doctests, and documentation checks passed.
+The existing codec constant-evaluation warnings remain.
+
 | Input or manifest | SHA-256 |
 | --- | --- |
+| `tetris-atlas-7bag-v1.zip` | `667847af2903718c9a36ccb8a54f323965b0c1cfc9c98654d38162d82caabeb9` |
 | `frozen.txt` | `c2b7e0569bb72d520e01be95c4cd07aedf995ba751f7dfe50412e9c8a10a3aad` |
 | `run/representatives.txt` | `4a825ef13aa334dd1f47c4ef868589430592a6deea28b277ee396b3d32676905` |
 | `run/streams.sha256` | `67670fc92d1952c8f15445f74f732d18e6c930b6399ea68d0e66c174ed94c9b3` |
@@ -198,6 +249,12 @@ also work with the original `sky6e-k127-family.txt`.
 | Independent expansion of the exported paths | 7.00 | 10.26 | 603,832,320 |
 | Kernel proof of entry and the conditional representative reduction | 523.54 | 646.73 | 4,159,029,248 |
 | Same check including the conditional fixed-policy zero counts | 530.93 | 665.35 | 4,365,942,784 |
+| Extracted Rust replay with reflections | 575.97 | 879.95 | 73,285,632 |
+| Extracted native Bend replay and global coverage | 1,976.98 | 5,763.19 | 587,726,848 |
+| Extracted kernel proof of entry and both conditional implications | 535.99 | 861.17 | 4,045,045,760 |
+| Kernel proof of reflected lookup and the coverage reduction | 520.90 | 649.07 | 790,986,752 |
+| Kernel proof joining two records and checking both lookups | 779.03 | 1,126.11 | 4,641,456,128 |
+| Kernel assembly for the frozen family, conditional on winning starts and coverage | 722.16 | 1,053.07 | 4,139,597,824 |
 
 Runs overlapped. Wall times include contention and must not be added
 together for an end-to-end time.
