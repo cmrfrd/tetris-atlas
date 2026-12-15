@@ -2730,10 +2730,13 @@ first leaves it without a winning placement (director's rerun of
 the single root: lost). Hole-free boards up to height 3 are empty
 after three rounds.
 
-With one hole allowed (K = 1) the worker's prune of the family was
-stopped inside round 4 at 2,613,072, 1,844,952 and 1,400,430 live
-boards, the empty board still among them. That proves nothing; the
-director continues the run (`artifacts/director/symbolic/flush/k1`).
+With one hole allowed (K = 1) the family empties too. The worker's
+prune was stopped inside round 4 at 2,613,072, 1,844,952 and
+1,400,430 live boards; the director continued it from that state
+(`artifacts/director/symbolic/flush/k1`): 1,064,904, 744,888,
+381,258, 78,157, 1,890, none, **empty after nine rounds**. So the
+play that keeps the family closed needs two or more holes on the
+board at some moment inside a bag.
 
 Samples, which prove nothing: 71 of 2,000 even hole-free boards up
 to height 7 win one hole-free bag back into that universe; on the
@@ -2747,8 +2750,8 @@ its certificate, the sliced six-kind height-3 family);
 agrees with the fast search on 600 sampled roots for K = 0 and 600
 for K = 1 (hole-free boards up to height 3, seven kinds).
 
-What it means: the family found needs holes inside a bag, at least
-from the empty board. Whether hole-free play closes on taller
+What it means: the family found needs holes inside a bag, and more
+than one at a time. Whether hole-free play closes on taller
 boards, away from the empty board, is not decided by this run: the
 family only holds boards up to height 6.
 
