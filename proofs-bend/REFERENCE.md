@@ -1206,8 +1206,13 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   `Proofs/ModelPlaySame.bend`; the facts behind it are in the other
   `Proofs/Model*.bend` files, against `Fast.play` of
   `Proofs/FastPlay.bend`). `M.normal` alone is not kept by play
-  (`Examples/ModelNormalGap.bend`); the kept invariant also bounds
-  the row list at 24 entries and is not proven yet.
+  (`Examples/ModelNormalGap.bend`); the kept invariant is
+  `MG.good` (`model_play_good`, `Proofs/ModelGood.bend`).
+  `model_replay_wins` (`Proofs/ModelReplay.bend`) turns
+  `MR.wins(root, steps, fam) == True{}` on a good root into
+  `F.wins(~F.every_move, ~inv, 7n, G.State{M.decode(root), 0})`,
+  given that boards accepted by `fam` decode into `inv`; see
+  `Examples/ModelReplayWins.bend` for a complete use.
   To measure a replay in the checker: build
   `search-c/model_trace.c`, run `model_trace MAXRECORDS < STREAM >
   TRACE` on a strategy stream, then `python3 -I

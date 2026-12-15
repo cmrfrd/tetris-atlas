@@ -3201,8 +3201,69 @@ whose successor under an upright I in column 0 is not normal
 (`gap_played_not_normal`). `M.play` is not affected. The statement
 to prove instead adds that the row list has at most 24 entries, and
 concludes the same for the played board; a replay from a family
-board meets it. Open: that law, and the law from a successful model
-replay (`MR.wins`) to `F.wins`.
+board meets it. Both that law and the law from a successful model
+replay (`MR.wins`) to `F.wins` are proven in the next section.
+
+### A checked model replay is a one-bag win of the game (worker-1)
+
+Branch `experiment/w1-replay`, integrated 2026-12-15. Two laws close
+the path from the cheap board model to the game's own bag check.
+Both are hole-free and pass the routine check (rerun by the
+director, all 22 `Proofs/Model*.bend` files, at most 4.8 CPU
+seconds each).
+
+- **`model_play_good`** (`Proofs/ModelGood.bend`): with `good(board)
+  = M.normal(board)` and at most 24 entries in the row list, a
+  played board is good again, clears included. Behind it:
+  `fill_rows`, `fill_count`, `rows_ok_step`, `no_full_step`
+  (`Proofs/ModelGoodRows.bend`), `emp_placed`, `wok_placed`
+  (`Proofs/ModelGoodPlace.bend`), `emp_clear`.
+- **`model_replay_wins`** (`Proofs/ModelReplay.bend`): for any board
+  test `inv`, any family trie `fam` and a proof that a good model
+  board accepted by `fam` decodes into `inv`, a good root with
+  `MR.wins(root, steps, fam) == True{}` gives
+  `F.wins(~F.every_move, ~inv, 7n, G.State{M.decode(root), 0}) ==
+  True{}`. The memo of the replay is proven sound (`insert_sound`,
+  `find_sound`, `decode_same`); the 128 bag masks are in
+  `Proofs/ModelReplayBag.bend`.
+
+This is the per-board premise of R6 `invariant_plays_forever`.
+End to end, `record0_wins` in `Examples/ModelReplayWins.bend` is
+`F.wins` for the empty board from its 4,015-move record, into the
+boards that record ends on: 6.4 CPU seconds and 1.26 GB, against
+173 CPU seconds for the earlier literal proof of the same bag.
+
+The independent `--verdict` kernel does not confirm these (worker's
+runs): it passes `ModelReplayBag`, stops on the CPU limit for
+`ModelGoodRows`, `ModelGood` and `ModelPlaySame`, and rejects
+`ModelReplay` with "no model for Children~lands", a limit on `~`
+hypotheses. They rest on the ordinary checker, which is what `make
+check` runs.
+
+**What one check can hold** (director's measurement, records of
+stream 017 replayed in one file, `--heavy`):
+
+| Records | Moves | Checker CPU | Peak memory |
+|---|---|---|---|
+| 5 | 12,805 | 3.4 s | 0.42 GB |
+| 20 | 53,435 | 10.4 s | 0.88 GB |
+| 60 | 157,873 | 27.0 s | 2.25 GB |
+
+That is about 170 µs and 13 KB a move at this size. A file
+re-checks all its imports, so the proof of the root is checked in
+one process and its replays cannot be spread over separately
+checked files. Under the limits for a run (4 hours, 8 GiB), memory
+allows about 600,000 moves (some 230 records) and time alone would
+allow about 85 million (some 32,000 records, 64,000 boards). The
+family has 2,314,655 records.
+
+What it means. The game side is no longer the cost: a record is now
+checked 30 to 40 times cheaper than before, with a proven bridge.
+What stands between the witness and a Bend proof is the size of the
+strategy against one process: a factor of about 70 in time even if
+memory were solved. A proof by replay needs a family, or a shared
+form of its strategy, about a hundred times smaller; otherwise the
+closure of the family has to be proven for sets of boards at once.
 
 ### Two long plan-search slices ended without an answer
 

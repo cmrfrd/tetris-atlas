@@ -69,6 +69,7 @@ ENTRIES += Examples/RunFamilyStream.bend Examples/CheckFamilyStream.bend Example
 ENTRIES += Proofs/Model.bend Examples/RunModelCheck.bend Examples/ModelReplayEmpty.bend
 ENTRIES += Proofs/ModelColumn.bend Proofs/ModelPlace.bend Proofs/ModelClear.bend Proofs/ModelClearWord.bend Proofs/ModelLoss.bend Proofs/ModelLanding.bend Proofs/ModelWindow.bend Proofs/ModelRows.bend Proofs/ModelFill.bend Proofs/ModelShapes.bend Proofs/ModelFull.bend Proofs/ModelTopOut.bend Proofs/ModelBridge.bend
 ENTRIES += Proofs/ModelWetCol.bend Proofs/ModelWet.bend Proofs/ModelPlaySame.bend Examples/ModelNormalGap.bend
+ENTRIES += Proofs/ModelGoodRows.bend Proofs/ModelGoodPlace.bend Proofs/ModelGood.bend Proofs/ModelReplayBag.bend Proofs/ModelReplay.bend Examples/ModelReplayWins.bend
 ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
