@@ -197,49 +197,105 @@ number to choose a branch.
 
 A unit test in [`src/decision_table.rs`](src/decision_table.rs) builds exactly this table.
 
-The graph admits a board when it passes these rules. Each is a necessary condition for a board to
-arise in play that respects the height cap, so the rules never exclude such a board.
+### The six admission rules
 
-1. The occupied-cell count is a multiple of `gcd(4, columns)`.
-2. The board has at most `MAX_HOLES` holes.
-3. No row is full, and no empty row lies below an occupied row.
-4. At the height cap, at most one run of top-row cells lacks support, and it has at most three cells.
-5. The board is not in a known family of boards that no legal move can enter.
-6. A board with two or more separate runs at the height cap is the result of placing some
-   tetromino without clearing a row.
+The graph admits a board when it passes all six rules below. Each is a necessary condition for a
+board to arise in play that respects the height cap, so the rules never exclude such a board.
+
+Each rule is described the same way: what it says, why it holds, when it applies, which error
+the codec reports for a board that breaks it, and one rejected and one admitted example.
 
 ```text
-    #  occupied    .  empty    o  the last piece    height cap of 4 in each picture
+    #  occupied    .  empty    o  the last piece
+    Every picture is a board of 6 columns with a height cap of 4 and a hole cap of 2,
+    drawn top row first.
 
-    rule 2: a hole         rule 3: a full row       rule 3: a floating row
-    ....                   ....                     ....
-    ###.                   ....                     #..#
-    .##.  <- empty cell    ####  <- should have     ....  <- empty row below
-    ###.     under a cell  #.##     been cleared    ##.#     an occupied row
+    Rule 1: cell count                                    reports OccupancyResidue
+      Says     the number of occupied cells is a multiple of gcd(4, columns).
+      Why      a piece adds 4 cells, and a cleared row removes one cell per column.
+      Applies  to every configuration.
 
-    rule 4: two unsupported top runs
-    #...#.    The top row has two runs, in columns 0 and 4. Neither has a
-    .#...#    cell directly below it. A piece that ends at the cap can
-    ###.##    leave one such run of at most three cells, never two.
-    ###.##
+      rejected       admitted       With 6 columns the count must be even.
+      ......         ......
+      ......         ......
+      ......         ......
+      #.....         ##....
+      1 cell         2 cells
 
-    rule 5: the isolated-cap family
-    #.#...    Columns 0 and 2 reach the cap and are not adjacent.
-    ..#...    Column 0 holds the board's only hole, above the floor.
-    #.#...    Every other column is solid and no taller than the hole's row.
-    #.##..    Lifting any last piece off leaves a board of the same family.
+    Rule 2: hole cap                                      reports TooManyHoles
+      Says     the board has at most MAX_HOLES holes. A hole is an empty cell with an
+               occupied cell above it in its column.
+      Why      it is the configuration's own limit, not a fact about Tetris.
+      Applies  whenever a board could hold more holes than the cap.
 
-    rule 6: separate runs at the cap need a last piece
-    o...#.    The top row has two runs, so one piece cannot have made both.
-    o...#.    Some tetromino must lift off and leave no empty row. Here the
-    o...##    vertical I marked o can: it stands on the floor and every row
-    o##.##    keeps another cell. This board is admitted.
+      rejected       admitted
+      ......         ......
+      ####..         .###..
+      ...#..         ...#..
+      #####.         ####..
+      3 holes        2 holes
+
+    Rule 3: rows                                          reports FullRow or EmptyInternalRow
+      Says     no row is full, and no empty row lies below an occupied row.
+      Why      a full row is cleared as soon as it forms, the rows above a cleared row
+               drop down, and a piece always rests on the floor or on another cell.
+      Applies  to every configuration.
+
+      rejected       rejected       admitted
+      ......         ......         ......
+      ......         ##....         ......
+      ##....         ......         ##....
+      ######         ####..         ####..
+      full row       empty row
+                     under cells
+
+    Rule 4: top-row runs at the cap                       reports UnsupportedTopRun
+      Says     in a top row at the height cap, at most one run of cells has no cell
+               directly below it, and that run is at most three cells long.
+      Why      a piece that ends at the cap can leave one such run, of at most three
+               cells, and never two.
+      Applies  from 4 columns, with a hole cap of at least 2.
+
+      rejected       admitted
+      #...#.         #....#         Left: both top runs hang over empty cells.
+      .#...#         .#...#         Right: the run in column 5 rests on the cell below
+      ###.##         ###.##         it, so only the run in column 0 is unsupported.
+      ###.##         ###.##
+
+    Rule 5: the isolated-cap family                       reports ImpossibleBoard
+      Says     the board is not in this family: it has exactly one hole; at least two
+               columns reach the cap and no two of them are adjacent; one of them
+               holds the hole, above the floor and within the top four rows; every
+               other column is solid and no taller than the hole's row.
+      Why      lifting any last piece off such a board leaves another board of the
+               family, so none of them can be reached from an empty board.
+      Applies  from 5 columns, with a height cap of at least 4 and a hole cap of at
+               least 1.
+
+      rejected       admitted
+      #.#...         #.#...         Left: columns 0 and 2 reach the cap, and column 0
+      ..#...         #.#...         holds the board's only hole.
+      #.#...         #.##..         Right: there is no hole, so the board is outside
+      #.##..         #.##..         the family.
+
+    Rule 6: a last piece                                  reports ImpossibleBoard
+      Says     if the top row at the cap has two or more separate runs, some tetromino
+               can be lifted off the board without leaving an empty row.
+      Why      one piece cannot have made two separate runs, so the board before the
+               last piece also reached the cap, and it had no empty row.
+      Applies  from 5 columns, except where rules 1 to 5 already imply it.
+
+      rejected       admitted
+      #.#...         o...#.         Left: the only tetromino that can be lifted is the
+      #.#...         o...#.         vertical I in column 2, and lifting it empties the
+      #.#.#.         o...##         bottom row.
+      ..#...         o##.##         Right: the vertical I marked o lifts off, and every
+                                    row keeps another cell.
 ```
 
-A unit test encodes each pictured board and checks the outcome shown.
-Rules 4 to 6 apply only where they are sound and not already implied.
-[`generator/admission_rules.rs`](generator/admission_rules.rs) states the conditions and the
-argument for each rule. The canonical engine supplies the piece shapes.
+A unit test encodes every example above and checks the outcome shown.
+[`generator/admission_rules.rs`](generator/admission_rules.rs) implements each rule as one
+function, in this order. The canonical engine supplies the piece shapes.
 
 ## Where things live
 
