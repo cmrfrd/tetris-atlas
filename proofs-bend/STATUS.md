@@ -3177,12 +3177,32 @@ All 14 `Proofs/Model*.bend` files pass the routine check, at most
 `ModelBridge.bend` (worker), so these laws are confirmed by the
 ordinary checker only.
 
-Still open, neither started: **moves that clear a row** (the per
-column clear `model_clear_same` needs its row list increasing,
-below the height and off the holes, and the loss law needs the
-cleared column's holes to stay decreasing), and **that play keeps a
-board normal** (the hard part is the per-row empties of the new
-board). No disagreement between model and game has turned up.
+**Third part** (branch `experiment/w1-bridge3`, integrated
+2026-12-15): **`model_play_same` is proven**
+(`Proofs/ModelPlaySame.bend`, with `model_play_same_holds :
+PM.ModelPlaySame()`). For every model board that `M.normal` accepts
+and every piece, rotation and column, the decoded model outcome is
+the `G.play` outcome, clears and top-outs included. Behind the
+clearing case: `good_placed`, `full_mem`, `wet_board`, `any_settle`
+(`Proofs/ModelWet.bend`) and `good_put`, `lower_ok`, `unc_ok`,
+`clr_ctop`, `clr_height`, `col_word`, `col_wok`, `asc_fill`,
+`cnt_fill`, `allfil_k` (`Proofs/ModelWetCol.bend`). All 17
+`Proofs/Model*.bend` files pass the routine check, at most 2.3 CPU
+seconds each (rerun by the director). The independent `--verdict`
+kernel was killed at its CPU limit on `ModelPlaySame.bend` (worker,
+90 seconds), so the bridge is confirmed by the ordinary checker
+only.
+
+**Play does not keep `M.normal` as it stands.** `M.normal` checks
+the per-row empties on rows 0 to 23 only, so a stray entry further
+up is accepted, and a clear moves it into view:
+`Examples/ModelNormalGap.bend` has a normal board (`gap_normal`)
+whose successor under an upright I in column 0 is not normal
+(`gap_played_not_normal`). `M.play` is not affected. The statement
+to prove instead adds that the row list has at most 24 entries, and
+concludes the same for the played board; a replay from a family
+board meets it. Open: that law, and the law from a successful model
+replay (`MR.wins`) to `F.wins`.
 
 ### Two long plan-search slices ended without an answer
 

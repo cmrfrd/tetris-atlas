@@ -2,14 +2,15 @@
 #
 # `ModelPlaySame` is the statement a kernel replay on the model needs: on a
 # normal model board, a model move decodes to exactly the `G.play` outcome.
-# It is stated here as a type and is NOT proven for every move. Proven:
-# `model_play_dry` (Proofs/ModelBridge.bend), the same statement for every
-# move whose row walk `M.fill` reports no full row. Open: moves that clear
-# rows (the per-column clear and loss facts are in ModelClearWord.bend and
-# ModelLoss.bend; the order of a cleared column's holes is not proven) and
-# that a played board is normal again. The native cross-check
+# It is stated here as a type and proven for every move by
+# `model_play_same` and `model_play_same_holds` (Proofs/ModelPlaySame.bend;
+# the clearing case is Proofs/ModelWet.bend and ModelWetCol.bend). Open:
+# that a played board is normal again (fact 9). As stated with `M.normal`
+# alone that is false: `M.normal` reads the row list on rows 0..23 only, and
+# a stray entry past row 23 moves into that range after a clear
+# (Examples/ModelNormalGap.bend). The native cross-check
 # Examples/RunModelCheck.bend compares both sides on real strategy boards;
-# that is evidence, not a proof. The laws below are the parts proven so far.
+# that is evidence, not a proof. The laws below are the shape facts.
 #
 # How the statement splits (see the worker report for the plan):
 #   1. validity: same widths, so the same column-range test  (model_width_same)
@@ -23,7 +24,8 @@
 #   7. clear: G.clear on those rows == M.word of M.clear_col per column
 #   8. loss: G.is_lost == M.is_lost on cleared boards, and the shortcut
 #      `20 < base + height` when nothing clears (needs `M.normal`)
-#   9. normal boards stay normal after a played move
+#   9. normal boards stay normal after a played move (open; needs a premise
+#      on the row list's length, see Examples/ModelNormalGap.bend)
 # Facts 3-8 are per column over heights at most 24 and hole lists of a
 # normal column; Proofs/FastPlay.bend already reduces G.play to bit walks.
 import Base

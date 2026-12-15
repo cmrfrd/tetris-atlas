@@ -1202,10 +1202,12 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   The cheap board model: `Tetris/Model.bend` (`M.play`, `M.normal`,
   `M.decode`), `Tetris/ModelReplay.bend` (`MR.wins(root, steps,
   fam)`), bridge statement `ModelPlaySame` in `Proofs/Model.bend`
-  (proven for moves that clear no row: `model_play_dry` in
-  `Proofs/ModelBridge.bend`; the facts behind it are in the other
+  (proven: `model_play_same` and `model_play_same_holds` in
+  `Proofs/ModelPlaySame.bend`; the facts behind it are in the other
   `Proofs/Model*.bend` files, against `Fast.play` of
-  `Proofs/FastPlay.bend`; clearing moves and kept normality are open).
+  `Proofs/FastPlay.bend`). `M.normal` alone is not kept by play
+  (`Examples/ModelNormalGap.bend`); the kept invariant also bounds
+  the row list at 24 entries and is not proven yet.
   To measure a replay in the checker: build
   `search-c/model_trace.c`, run `model_trace MAXRECORDS < STREAM >
   TRACE` on a strategy stream, then `python3 -I
