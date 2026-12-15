@@ -44,7 +44,9 @@
 //!     o##.##    keeps another cell. This board is admitted.
 //! ```
 //!
-//! Each rule is a function that narrows the set of boards, applied in order:
+//! A set of boards is a [`Boards`] value, and sets combine with `&`, `|` and `!`, so a
+//! rule reads as the condition it states. Each rule is a function that narrows the set
+//! of boards, applied in order, together with a predicate that says when it applies:
 //!
 //! ```text
 //!     all boards over the cells
@@ -60,6 +62,8 @@
 
 use super::codec_configuration::{CodecConfiguration, MAX_COLS, maximum_holes};
 use super::decision_diagram::{DecisionDiagram, Edge, FALSE, TRUE, not};
+use std::cell::RefCell;
+use std::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, Not};
 use tetris_game::config::constants::BackingColType;
 use tetris_game::{Rotation, TetrisPiece};
 
@@ -82,7 +86,7 @@ pub(crate) const fn occupancy_modulus(cols: usize) -> usize {
     }
 }
 
-/// Number of last-piece predicates combined before they are applied and the diagram is
+/// Number of last-piece candidates combined before they are applied and the diagram is
 /// compacted. Applying them in batches intersects the large board set less often.
 const PREDECESSOR_BATCH: usize = 16;
 
@@ -93,157 +97,283 @@ const PREDECESSOR_BATCH: usize = 16;
 /// Panics if a piece shape of the canonical engine breaks an assumption that rule 6
 /// relies on.
 pub(crate) fn admitted_boards(configuration: CodecConfiguration) -> (DecisionDiagram, Edge) {
-    let mut rules = Rules {
-        diagram: DecisionDiagram::new(configuration.cols * configuration.rows),
-        cols: configuration.cols,
-        rows: configuration.rows,
-        max_holes: configuration.max_holes,
-    };
-    let boards = rules.admitted_boards();
-    (rules.diagram, boards)
+    let rules = Rules::new(configuration);
+    let admitted = rules.admitted_boards().edge;
+    (rules.diagram.into_inner(), admitted)
+}
+
+/// A set of boards, written as a condition on the cells.
+///
+/// Sets combine like conditions: `a & b` holds the boards in both, `a | b` the boards in
+/// either, and `!a` the boards not in `a`. Each operation runs when it is written, so a
+/// rule's statements execute in the order they appear.
+#[derive(Clone, Copy)]
+struct Boards<'d> {
+    edge: Edge,
+    diagram: &'d RefCell<DecisionDiagram>,
+}
+
+impl Boards<'_> {
+    /// Returns whether no board is in the set.
+    fn is_empty(self) -> bool {
+        self.edge == FALSE
+    }
+}
+
+impl BitAnd for Boards<'_> {
+    type Output = Self;
+
+    fn bitand(self, other: Self) -> Self {
+        let edge = self.diagram.borrow_mut().and(self.edge, other.edge);
+        Self { edge, ..self }
+    }
+}
+
+impl BitOr for Boards<'_> {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        let edge = self.diagram.borrow_mut().or(self.edge, other.edge);
+        Self { edge, ..self }
+    }
+}
+
+impl BitAndAssign for Boards<'_> {
+    fn bitand_assign(&mut self, other: Self) {
+        *self = *self & other;
+    }
+}
+
+impl BitOrAssign for Boards<'_> {
+    fn bitor_assign(&mut self, other: Self) {
+        *self = *self | other;
+    }
+}
+
+impl Not for Boards<'_> {
+    type Output = Self;
+
+    fn not(self) -> Self {
+        Self {
+            edge: not(self.edge),
+            ..self
+        }
+    }
 }
 
 /// A piece's cells as one bit mask per board column, bit `y` for row `y`.
 type ColumnMasks = [BackingColType; MAX_COLS];
 
+/// One configuration's rules over one diagram.
+///
+/// The diagram sits in a `RefCell` so that sets of boards can share it and still be
+/// combined with operators. Generation is single-threaded and no borrow outlives one
+/// operation.
 struct Rules {
-    diagram: DecisionDiagram,
+    diagram: RefCell<DecisionDiagram>,
     cols: usize,
     rows: usize,
     max_holes: usize,
 }
 
 impl Rules {
-    /// Applies every rule and returns the admitted boards in a compacted diagram.
-    fn admitted_boards(&mut self) -> Edge {
-        let mut boards = self.boards_with_valid_occupancy();
-        boards = self.limit_holes(boards);
-        boards = self.reject_full_and_floating_rows(boards);
-        boards = self.reject_unsupported_top_runs(boards);
-        boards = self.reject_isolated_cap_family(boards);
-        boards = self.require_last_piece(boards);
+    fn new(configuration: CodecConfiguration) -> Self {
+        let CodecConfiguration {
+            cols,
+            rows,
+            max_holes,
+        } = configuration;
+        Self {
+            diagram: RefCell::new(DecisionDiagram::new(cols * rows)),
+            cols,
+            rows,
+            max_holes,
+        }
+    }
 
-        let [boards] = self.diagram.retain([boards]);
+    /// Applies every rule in order and returns the admitted boards in a compacted diagram.
+    fn admitted_boards(&self) -> Boards<'_> {
+        let mut boards = self.boards_with_valid_occupancy();
+        if self.hole_cap_can_be_exceeded() {
+            boards = self.limit_holes(boards);
+        }
+        boards = self.reject_full_and_floating_rows(boards);
+        if self.top_run_rule_applies() {
+            boards = self.reject_unsupported_top_runs(boards);
+        }
+        if self.isolated_cap_rule_applies() {
+            boards = self.reject_isolated_cap_family(boards);
+        }
+        if self.last_piece_rule_applies() {
+            boards = self.require_last_piece(boards);
+        }
+
+        let [boards] = self.retain([boards]);
         boards
     }
 
-    /// Returns the function "cell (`x`, `y`) is occupied", with `y` counted from the floor.
+    // ---- Building blocks ----
+
+    fn boards(&self, edge: Edge) -> Boards<'_> {
+        Boards {
+            edge,
+            diagram: &self.diagram,
+        }
+    }
+
+    /// Returns the set of all boards.
+    fn every_board(&self) -> Boards<'_> {
+        self.boards(TRUE)
+    }
+
+    /// Returns the empty set.
+    fn no_board(&self) -> Boards<'_> {
+        self.boards(FALSE)
+    }
+
+    /// Returns the boards that are in every one of `sets`.
+    fn all<'d>(&'d self, sets: impl IntoIterator<Item = Boards<'d>>) -> Boards<'d> {
+        sets.into_iter()
+            .fold(self.every_board(), |all, set| all & set)
+    }
+
+    /// Returns the boards that are in at least one of `sets`.
+    fn any<'d>(&'d self, sets: impl IntoIterator<Item = Boards<'d>>) -> Boards<'d> {
+        sets.into_iter().fold(self.no_board(), |any, set| any | set)
+    }
+
+    /// Returns the boards whose cell (`x`, `y`) is occupied, with `y` counted from the floor.
     ///
     /// Cells are ordered by column, and within a column from the top down. This order is
     /// the order of decisions in the table, and therefore the order of board IDs.
-    fn cell(&mut self, x: usize, y: usize) -> Edge {
-        self.diagram.variable(x * self.rows + self.rows - 1 - y)
+    fn cell(&self, x: usize, y: usize) -> Boards<'_> {
+        let variable = x * self.rows + self.rows - 1 - y;
+        self.boards(self.diagram.borrow_mut().variable(variable))
     }
 
-    /// Returns the function "every cell of row `y` is occupied".
-    fn row_is_full(&mut self, y: usize) -> Edge {
-        let mut full = TRUE;
-        for x in 0..self.cols {
+    /// Returns the boards in `if_empty` whose cell number `variable` is empty, together
+    /// with the boards in `if_occupied` whose cell is occupied.
+    ///
+    /// Both sets must only depend on later cells.
+    fn decide<'d>(
+        &'d self,
+        variable: usize,
+        if_empty: Boards<'d>,
+        if_occupied: Boards<'d>,
+    ) -> Boards<'d> {
+        let edge = self
+            .diagram
+            .borrow_mut()
+            .decide(variable, if_empty.edge, if_occupied.edge);
+        self.boards(edge)
+    }
+
+    /// Discards everything the given sets do not need and returns them relocated.
+    ///
+    /// Every other set built so far becomes invalid.
+    fn retain<'d, const SETS: usize>(&'d self, sets: [Boards<'d>; SETS]) -> [Boards<'d>; SETS] {
+        let edges = self.diagram.borrow_mut().retain(sets.map(|set| set.edge));
+        edges.map(|edge| self.boards(edge))
+    }
+
+    /// Returns the boards whose row `y` is full.
+    fn row_is_full(&self, y: usize) -> Boards<'_> {
+        self.all((0..self.cols).map(|x| self.cell(x, y)))
+    }
+
+    /// Returns the boards with some occupied cell in row `y`.
+    fn row_is_occupied(&self, y: usize) -> Boards<'_> {
+        self.any((0..self.cols).map(|x| self.cell(x, y)))
+    }
+
+    /// Returns the boards whose column `x` holds exactly the cells in `mask`.
+    fn column_equals(&self, x: usize, mask: BackingColType) -> Boards<'_> {
+        self.all((0..self.rows).map(|y| {
             let cell = self.cell(x, y);
-            full = self.diagram.and(full, cell);
-        }
-        full
+            if mask & (1 << y) == 0 { !cell } else { cell }
+        }))
     }
 
-    /// Returns the function "some cell of row `y` is occupied".
-    fn row_is_occupied(&mut self, y: usize) -> Edge {
-        let mut occupied = FALSE;
-        for x in 0..self.cols {
-            let cell = self.cell(x, y);
-            occupied = self.diagram.or(occupied, cell);
-        }
-        occupied
-    }
+    // ---- Rule 1 ----
 
-    /// Returns the function "column `x` holds exactly the cells in `mask`".
-    fn column_equals(&mut self, x: usize, mask: BackingColType) -> Edge {
-        let mut matches = TRUE;
-        for y in 0..self.rows {
-            let cell = self.cell(x, y);
-            let wanted = if mask & (1 << y) == 0 {
-                not(cell)
-            } else {
-                cell
-            };
-            matches = self.diagram.and(matches, wanted);
-        }
-        matches
-    }
-
-    /// Rule 1: accepts boards whose cell count is a multiple of the occupancy modulus.
+    /// Rule 1: the boards whose cell count is a multiple of the occupancy modulus.
     ///
     /// A tetromino adds four cells and a cleared row removes `cols`, so the count stays
     /// a multiple of `gcd(4, cols)`.
-    fn boards_with_valid_occupancy(&mut self) -> Edge {
+    fn boards_with_valid_occupancy(&self) -> Boards<'_> {
         let modulus = occupancy_modulus(self.cols);
 
-        // `residues[r]` accepts the later cells when they hold `r` cells modulo `modulus`.
-        let mut residues = [FALSE; 4];
-        residues[0] = TRUE;
+        // `residues[r]` holds the ways to fill the later cells with `r` cells modulo
+        // `modulus`. Cells are added from the last one back to the first.
+        let mut residues = [self.no_board(); 4];
+        residues[0] = self.every_board();
         for variable in (0..self.cols * self.rows).rev() {
             let later = residues;
             for residue in 0..modulus {
-                let with_empty_cell = later[residue];
-                let with_occupied_cell = later[(residue + modulus - 1) % modulus];
-                residues[residue] =
-                    self.diagram
-                        .decide(variable, with_empty_cell, with_occupied_cell);
+                let one_cell_fewer = (residue + modulus - 1) % modulus;
+                residues[residue] = self.decide(variable, later[residue], later[one_cell_fewer]);
             }
         }
         residues[0]
     }
 
+    // ---- Rule 2 ----
+
+    /// Rule 2 only matters when a board can hold more holes than the cap allows.
+    fn hole_cap_can_be_exceeded(&self) -> bool {
+        self.max_holes < maximum_holes(self.cols, self.rows)
+    }
+
     /// Rule 2: rejects boards with more than `max_holes` holes.
     ///
     /// A hole is an empty cell with an occupied cell above it in the same column.
-    fn limit_holes(&mut self, boards: Edge) -> Edge {
-        // Every board fits a cap that the geometry cannot exceed.
-        if self.max_holes >= maximum_holes(self.cols, self.rows) {
-            return boards;
-        }
-
-        // `at_least[n]` accepts boards with at least `n` holes among the cells seen so far.
-        let mut at_least = vec![FALSE; self.max_holes + 2];
-        at_least[0] = TRUE;
+    fn limit_holes<'d>(&'d self, boards: Boards<'d>) -> Boards<'d> {
+        // `at_least[n]` holds the boards with at least `n` holes among the cells seen so far.
+        let mut at_least = vec![self.no_board(); self.max_holes + 2];
+        at_least[0] = self.every_board();
         for x in 0..self.cols {
             for y in 0..self.rows - 1 {
-                let mut occupied_above = FALSE;
-                for above in y + 1..self.rows {
-                    let cell = self.cell(x, above);
-                    occupied_above = self.diagram.or(occupied_above, cell);
-                }
-                let cell = self.cell(x, y);
-                let is_hole = self.diagram.and(occupied_above, not(cell));
+                let occupied_above = self.any((y + 1..self.rows).map(|above| self.cell(x, above)));
+                let is_hole = occupied_above & !self.cell(x, y);
 
                 // Update from the highest count down so this hole is counted once.
                 for holes in (1..=self.max_holes + 1).rev() {
-                    let one_more = self.diagram.and(is_hole, at_least[holes - 1]);
-                    at_least[holes] = self.diagram.or(at_least[holes], one_more);
+                    let one_more_hole = is_hole & at_least[holes - 1];
+                    at_least[holes] |= one_more_hole;
                 }
             }
         }
 
         let too_many = at_least[self.max_holes + 1];
-        self.diagram.and(boards, not(too_many))
+        boards & !too_many
     }
 
+    // ---- Rule 3 ----
+
     /// Rule 3: rejects uncleared full rows and empty rows below occupied rows.
-    fn reject_full_and_floating_rows(&mut self, mut boards: Edge) -> Edge {
+    fn reject_full_and_floating_rows<'d>(&'d self, mut boards: Boards<'d>) -> Boards<'d> {
         // Without holes every column is solid, so a full row or a gap between rows
         // always shows up in the bottom row.
         let checked_rows = if self.max_holes == 0 { 1 } else { self.rows };
         for y in 0..checked_rows {
-            let full = self.row_is_full(y);
-            boards = self.diagram.and(boards, not(full));
-
+            boards &= !self.row_is_full(y);
             if y > 0 {
-                let occupied = self.row_is_occupied(y);
-                let below_is_occupied = self.row_is_occupied(y - 1);
-                let rests_on_a_row = self.diagram.or(not(occupied), below_is_occupied);
-                boards = self.diagram.and(boards, rests_on_a_row);
+                // An occupied row rests on an occupied row.
+                boards &= !self.row_is_occupied(y) | self.row_is_occupied(y - 1);
             }
         }
         boards
+    }
+
+    // ---- Rule 4 ----
+
+    /// Rule 4 applies from width four and with at least two holes allowed.
+    ///
+    /// At width three a full L or J row above the cap can clear and leave a second
+    /// unsupported cell. Each unsupported cell needs its own hole, so one hole cannot
+    /// break the rule.
+    fn top_run_rule_applies(&self) -> bool {
+        self.cols >= 4 && self.max_holes > 1
     }
 
     /// Rule 4: at the height cap, rejects a second unsupported top run and any
@@ -251,19 +381,11 @@ impl Rules {
     ///
     /// A top run is unsupported when no cell directly below it is occupied. A piece
     /// that ends at the cap can leave at most one such run, at most three cells wide.
-    ///
-    /// The rule applies from width four and with at least two holes allowed. At width
-    /// three a full L or J row above the cap can clear and leave a second unsupported
-    /// cell. Each unsupported cell needs its own hole, so one hole cannot break the rule.
-    fn reject_unsupported_top_runs(&mut self, boards: Edge) -> Edge {
-        if self.cols < 4 || self.max_holes <= 1 {
-            return boards;
-        }
-
+    fn reject_unsupported_top_runs<'d>(&'d self, boards: Boards<'d>) -> Boards<'d> {
         let top = self.rows - 1;
-        let mut one_short_run = FALSE;
-        let mut two_short_runs = FALSE;
-        let mut long_run = FALSE;
+        let mut one_short_run = self.no_board();
+        let mut two_short_runs = self.no_board();
+        let mut long_run = self.no_board();
         for start in 0..self.cols {
             // Every cell of an unsupported run sits above a distinct hole.
             let longest_end = if self.max_holes < self.cols - start {
@@ -273,38 +395,40 @@ impl Rules {
             };
 
             for end in start + 1..=longest_end {
-                // Accept boards whose top row has a maximal run exactly at `start..end`
+                // The boards whose top row has a maximal run exactly at `start..end`
                 // with nothing occupied directly below it.
-                let mut run = TRUE;
-                let mut supported = FALSE;
+                let mut run = self.every_board();
+                let mut supported = self.no_board();
                 for x in start..end {
-                    let top_cell = self.cell(x, top);
-                    run = self.diagram.and(run, top_cell);
-                    let cell_below = self.cell(x, top - 1);
-                    supported = self.diagram.or(supported, cell_below);
+                    run &= self.cell(x, top);
+                    supported |= self.cell(x, top - 1);
                 }
                 if start > 0 {
-                    let left_neighbor = self.cell(start - 1, top);
-                    run = self.diagram.and(run, not(left_neighbor));
+                    run &= !self.cell(start - 1, top);
                 }
                 if end < self.cols {
-                    let right_neighbor = self.cell(end, top);
-                    run = self.diagram.and(run, not(right_neighbor));
+                    run &= !self.cell(end, top);
                 }
-                let unsupported_run = self.diagram.and(run, not(supported));
+                let unsupported_run = run & !supported;
 
                 if end - start > 3 {
-                    long_run = self.diagram.or(long_run, unsupported_run);
+                    long_run |= unsupported_run;
                 } else {
-                    let second = self.diagram.and(one_short_run, unsupported_run);
-                    two_short_runs = self.diagram.or(two_short_runs, second);
-                    one_short_run = self.diagram.or(one_short_run, unsupported_run);
+                    two_short_runs |= one_short_run & unsupported_run;
+                    one_short_run |= unsupported_run;
                 }
             }
         }
 
-        let boards = self.diagram.and(boards, not(long_run));
-        self.diagram.and(boards, not(two_short_runs))
+        boards & !long_run & !two_short_runs
+    }
+
+    // ---- Rule 5 ----
+
+    /// Rule 5 needs room for two separate cap columns, a hole above the floor, and a
+    /// hole cap that allows the family's one hole.
+    fn isolated_cap_rule_applies(&self) -> bool {
+        self.cols > 4 && self.rows >= 4 && self.max_holes > 0
     }
 
     /// Rule 5: rejects the isolated-cap family.
@@ -316,20 +440,16 @@ impl Rules {
     ///
     /// Removing the last piece of such a board without a clear leaves a board in the
     /// same family, so no board of the family descends from the empty board.
-    fn reject_isolated_cap_family(&mut self, boards: Edge) -> Edge {
-        if self.cols <= 4 || self.rows < 4 || self.max_holes == 0 {
-            return boards;
-        }
-
-        let [boards] = self.diagram.retain([boards]);
-        let family = self.isolated_cap_family();
-        let boards = self.diagram.and(boards, not(family));
-        let [boards] = self.diagram.retain([boards]);
+    fn reject_isolated_cap_family<'d>(&'d self, boards: Boards<'d>) -> Boards<'d> {
+        // Compacting before and after keeps the family's intermediate sets small.
+        let [boards] = self.retain([boards]);
+        let boards = boards & !self.isolated_cap_family();
+        let [boards] = self.retain([boards]);
         boards
     }
 
-    /// Returns the function that accepts exactly the isolated-cap family.
-    fn isolated_cap_family(&mut self) -> Edge {
+    /// Returns exactly the isolated-cap family.
+    fn isolated_cap_family(&self) -> Boards<'_> {
         // What a scan over the columns has seen so far, as three independent flags.
         const PREVIOUS_IS_CAP: usize = 1;
         const HOLE_SEEN: usize = 2;
@@ -339,29 +459,26 @@ impl Rules {
         let full_column = (1 << self.rows) - 1;
         let lowest_hole_row = if self.rows > 5 { self.rows - 4 } else { 1 };
 
-        let mut family = FALSE;
+        let mut family = self.no_board();
         for hole_row in lowest_hole_row..self.rows - 1 {
-            let mut states = [FALSE; STATES];
-            states[0] = TRUE;
+            // `states[s]` holds the ways to fill the columns scanned so far that end in state `s`.
+            let mut states = [self.no_board(); STATES];
+            states[0] = self.every_board();
             for x in 0..self.cols {
                 // The three shapes a column may take for this hole row.
-                let mut low_solid = FALSE;
-                for height in 0..=hole_row {
-                    let column = self.column_equals(x, (1 << height) - 1);
-                    low_solid = self.diagram.or(low_solid, column);
-                }
+                let low_solid =
+                    self.any((0..=hole_row).map(|height| self.column_equals(x, (1 << height) - 1)));
                 let solid_cap = self.column_equals(x, full_column);
                 let cap_with_hole = self.column_equals(x, full_column ^ (1 << hole_row));
 
-                let mut next = [FALSE; STATES];
-                for (state, &boards) in states.iter().enumerate() {
-                    if boards == FALSE {
+                let mut next = [self.no_board(); STATES];
+                for (state, &so_far) in states.iter().enumerate() {
+                    if so_far.is_empty() {
                         continue;
                     }
 
                     let after_low = state & !PREVIOUS_IS_CAP;
-                    let extended = self.diagram.and(boards, low_solid);
-                    next[after_low] = self.diagram.or(next[after_low], extended);
+                    next[after_low] |= so_far & low_solid;
 
                     // Cap columns may not be adjacent.
                     if state & PREVIOUS_IS_CAP != 0 {
@@ -369,26 +486,37 @@ impl Rules {
                     }
 
                     let after_cap = state | PREVIOUS_IS_CAP | SOLID_CAP_SEEN;
-                    let extended = self.diagram.and(boards, solid_cap);
-                    next[after_cap] = self.diagram.or(next[after_cap], extended);
+                    next[after_cap] |= so_far & solid_cap;
 
                     if state & HOLE_SEEN == 0 {
                         let after_hole = state | PREVIOUS_IS_CAP | HOLE_SEEN;
-                        let extended = self.diagram.and(boards, cap_with_hole);
-                        next[after_hole] = self.diagram.or(next[after_hole], extended);
+                        next[after_hole] |= so_far & cap_with_hole;
                     }
                 }
                 states = next;
             }
 
             // Keep boards with the hole column and at least one other cap column.
-            let complete = self.diagram.or(
-                states[HOLE_SEEN | SOLID_CAP_SEEN],
-                states[PREVIOUS_IS_CAP | HOLE_SEEN | SOLID_CAP_SEEN],
-            );
-            family = self.diagram.or(family, complete);
+            let complete = states[HOLE_SEEN | SOLID_CAP_SEEN]
+                | states[PREVIOUS_IS_CAP | HOLE_SEEN | SOLID_CAP_SEEN];
+            family |= complete;
         }
         family
+    }
+
+    // ---- Rule 6 ----
+
+    /// Rule 6 needs at least five columns, and is skipped where the earlier rules
+    /// already imply it.
+    ///
+    /// With at most one hole, a separated cap has a solid column whose top four cells
+    /// are a removable vertical I. The one exception, at cap four, has seven cells and
+    /// a floor hole, and even widths reject its cell count.
+    fn last_piece_rule_applies(&self) -> bool {
+        let implied_by_earlier_rules = self.rows >= 4
+            && self.max_holes <= 1
+            && (self.max_holes == 0 || self.rows > 4 || self.cols.is_multiple_of(2));
+        self.cols > 4 && !implied_by_earlier_rules
     }
 
     /// Rule 6: a board with separate runs at the height cap must have a last piece.
@@ -397,63 +525,58 @@ impl Rules {
     /// leaves the board at the cap. The predecessor is then a board with no empty row
     /// below its top, and the piece was placed without a clear. The rule keeps such a
     /// board only if some tetromino can be lifted off it that way.
-    ///
-    /// The rule needs at least five columns. It is skipped where the earlier rules
-    /// already imply it: with at most one hole, a separated cap has a solid column whose
-    /// top four cells are a removable vertical I. The one exception, at cap four, has
-    /// seven cells and a floor hole, and even widths reject its cell count.
-    fn require_last_piece(&mut self, boards: Edge) -> Edge {
-        let implied_by_earlier_rules = self.rows >= 4
-            && self.max_holes <= 1
-            && (self.max_holes == 0 || self.rows > 4 || self.cols.is_multiple_of(2));
-        if self.cols <= 4 || implied_by_earlier_rules {
-            return boards;
+    fn require_last_piece<'d>(&'d self, boards: Boards<'d>) -> Boards<'d> {
+        let suspects = boards & self.two_or_more_top_runs();
+        let [boards, unexplained] = self.clear_suspects_with_a_last_piece(boards, suspects);
+        boards & !unexplained
+    }
+
+    /// Returns the boards whose top row has at least two separate occupied runs.
+    fn two_or_more_top_runs(&self) -> Boards<'_> {
+        let mut left_neighbor = self.no_board();
+        let mut one_run = self.no_board();
+        let mut two_runs = self.no_board();
+        for x in 0..self.cols {
+            let cell = self.cell(x, self.rows - 1);
+            let run_starts = cell & !left_neighbor;
+            two_runs |= one_run & run_starts;
+            one_run |= run_starts;
+            left_neighbor = cell;
         }
+        two_runs
+    }
 
-        // Start by suspecting every board with two or more separate top runs.
-        let separated = self.two_or_more_top_runs();
-        let unexplained = self.diagram.and(boards, separated);
-        let [mut boards, mut unexplained] = self.diagram.retain([boards, unexplained]);
+    /// Removes from `suspects` every board that some last piece explains.
+    ///
+    /// Returns `boards` and the suspects that remain. Both come back relocated, because
+    /// the candidates are applied a batch at a time and the diagram is compacted after
+    /// each batch. This only keeps generation fast and small: the result is the
+    /// suspects minus every candidate's boards. The scan stops once no suspect is left.
+    fn clear_suspects_with_a_last_piece<'d>(
+        &'d self,
+        boards: Boards<'d>,
+        suspects: Boards<'d>,
+    ) -> [Boards<'d>; 2] {
+        let [mut boards, mut unexplained] = self.retain([boards, suspects]);
 
-        // Clear the suspicion of every board some last piece explains.
-        let mut explained = FALSE;
+        let mut explained = self.no_board();
         let mut pending = 0;
         for piece in self.last_piece_candidates() {
-            if unexplained == FALSE {
+            if unexplained.is_empty() {
                 break;
             }
 
-            let removable = self.piece_was_placed_last(&piece);
-            explained = self.diagram.or(explained, removable);
+            explained |= self.piece_was_placed_last(&piece);
             pending += 1;
 
             if pending == PREDECESSOR_BATCH {
-                unexplained = self.diagram.and(unexplained, not(explained));
-                [boards, unexplained] = self.diagram.retain([boards, unexplained]);
-                explained = FALSE;
+                [boards, unexplained] = self.retain([boards, unexplained & !explained]);
+                explained = self.no_board();
                 pending = 0;
             }
         }
 
-        unexplained = self.diagram.and(unexplained, not(explained));
-        [boards, unexplained] = self.diagram.retain([boards, unexplained]);
-        self.diagram.and(boards, not(unexplained))
-    }
-
-    /// Returns the function "the top row has at least two separate occupied runs".
-    fn two_or_more_top_runs(&mut self) -> Edge {
-        let mut left_neighbor = FALSE;
-        let mut one_run = FALSE;
-        let mut two_runs = FALSE;
-        for x in 0..self.cols {
-            let cell = self.cell(x, self.rows - 1);
-            let run_starts = self.diagram.and(cell, not(left_neighbor));
-            let second_run = self.diagram.and(one_run, run_starts);
-            two_runs = self.diagram.or(two_runs, second_run);
-            one_run = self.diagram.or(one_run, run_starts);
-            left_neighbor = cell;
-        }
-        two_runs
+        self.retain([boards, unexplained & !explained])
     }
 
     /// Lists every position of every tetromino orientation that fits the board.
@@ -493,12 +616,12 @@ impl Rules {
         vertical_i
     }
 
-    /// Returns the function "the board ends with `piece` placed here, without a clear,
-    /// on a board that had no empty row below its top".
-    fn piece_was_placed_last(&mut self, piece: &ColumnMasks) -> Edge {
+    /// Returns the boards that end with `piece` placed here, without a clear, on a
+    /// board that had no empty row below its top.
+    fn piece_was_placed_last(&self, piece: &ColumnMasks) -> Boards<'_> {
         // The piece's cells are occupied and nothing lies above them in their columns.
-        let mut placed = TRUE;
-        let mut resting_cell = FALSE;
+        let mut placed = self.every_board();
+        let mut resting_cell = self.no_board();
         let mut on_floor = false;
         let mut piece_rows = 0;
         for (x, &column) in piece.iter().enumerate() {
@@ -510,24 +633,18 @@ impl Rules {
             let lowest = column.trailing_zeros() as usize;
             on_floor |= lowest == 0;
             if lowest > 0 {
-                let cell_below = self.cell(x, lowest - 1);
-                resting_cell = self.diagram.or(resting_cell, cell_below);
+                resting_cell |= self.cell(x, lowest - 1);
             }
 
             for y in lowest..self.rows {
                 let cell = self.cell(x, y);
-                let wanted = if column & (1 << y) != 0 {
-                    cell
-                } else {
-                    not(cell)
-                };
-                placed = self.diagram.and(placed, wanted);
+                placed &= if column & (1 << y) != 0 { cell } else { !cell };
             }
         }
 
         // A dropped piece comes to rest on the floor or on a cell below one of its columns.
         if !on_floor {
-            placed = self.diagram.and(placed, resting_cell);
+            placed &= resting_cell;
         }
 
         // Each row the piece touches keeps another cell, so the predecessor has no
@@ -537,14 +654,12 @@ impl Rules {
                 continue;
             }
 
-            let mut other_cell = FALSE;
-            for (x, &column) in piece.iter().enumerate().take(self.cols) {
-                if column & (1 << y) == 0 {
-                    let cell = self.cell(x, y);
-                    other_cell = self.diagram.or(other_cell, cell);
-                }
-            }
-            placed = self.diagram.and(placed, other_cell);
+            let other_columns = piece
+                .iter()
+                .enumerate()
+                .take(self.cols)
+                .filter(|&(_, &column)| column & (1 << y) == 0);
+            placed &= self.any(other_columns.map(|(x, _)| self.cell(x, y)));
         }
         placed
     }
@@ -663,7 +778,6 @@ pub(crate) mod tests {
     use crate::configuration::{GameDimensions, SupportedConfiguration};
     use crate::decision_table::{rank, unrank};
     use crate::error::Error;
-    use crate::generator::decision_diagram::DecisionDiagram;
     use crate::table_format::WideNode;
     use std::sync::LazyLock;
     use tetris_game::{
@@ -675,13 +789,8 @@ pub(crate) mod tests {
     #[test]
     fn isolated_cap_family_matches_all_five_column_four_row_boards() {
         let configuration = CodecConfiguration::new(5, 4, 1);
-        let mut rules = Rules {
-            diagram: DecisionDiagram::new(20),
-            cols: configuration.cols,
-            rows: configuration.rows,
-            max_holes: configuration.max_holes,
-        };
-        let family = rules.isolated_cap_family();
+        let rules = Rules::new(configuration);
+        let family = rules.isolated_cap_family().edge;
 
         let mut matches = 0;
         for bits in 0u32..1 << 20 {
@@ -716,6 +825,7 @@ pub(crate) mod tests {
 
             let accepted = rules
                 .diagram
+                .borrow()
                 .evaluate(family, |variable| bits & (1 << (19 - variable)) != 0);
             assert_eq!(accepted, expected, "columns={columns:?}");
             matches += u32::from(expected);
