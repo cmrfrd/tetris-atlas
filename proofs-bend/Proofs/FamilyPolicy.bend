@@ -12,6 +12,8 @@ import ../Tetris/LayeredFamily.bend as L
 import ../Tetris/MirrorLayers.bend as ML
 import ../Tetris/Mirror.bend as M
 import ./MirrorLayers.bend as Mirror
+import ./FamilyReturn.bend as Return
+import ./FamilyRepresentative.bend as Reps
 import ./Arithmetic.bend as A
 import ./Equality.bend as Eq
 import ./FamilyEntry.bend as Entry
@@ -98,38 +100,102 @@ def family_policy_step(mem, state, piece, ready):
     Table.at_piece(~F.every_move, ~mem, width(state), state, piece,
       Table.split(~F.every_move, ~mem, width(state), state, ready)))
 
-# A final move establishes both membership and an exhausted bag. Switch
-# back to seven draws at exactly this point. A shorter suffix continues
-# using the number of bits proved by the draw and play rules.
-def restart(~mem: G.Board -> Bool, +board: G.Board, +m: U32, again: Inv.Step(~F.every_move, ~mem),
-  landing: {F.landing(~mem, G.State{board, m}) == True{} : Bool}) ->
-  Ready(~mem, G.State{board, m}):
-  +settled = Eq.and_right(P.node_valid(G.State{board, m}), F.settled(~mem, G.State{board, m}), landing)
-  +zero = Eq.and_left(U32.is_zero(m), mem(board), settled)
-  %Equal.sym(U32, m, 0, Eq.column_sound(m, 0, zero)) : Ready(~mem, G.State{board, _})
-  again(board, Eq.and_right(U32.is_zero(m), mem(board), settled))
+# Rewrite the depth while the state is abstract. Reducing a closed
+# equality between two wins here would execute a seven-ply search.
+def ready_at(~mem: G.Board -> Bool, +state: G.State, +n: Nat,
+  depth: {n == width(state) : Nat}, win: {F.wins(~F.every_move, ~mem, 1n+n, state) == True{} : Bool}) -> Ready(~mem, state):
+  %depth : {F.wins(~F.every_move, ~mem, 1n+_, state) == True{} : Bool}
+  win
 
-def continue_play(~mem: G.Board -> Bool, +n: Nat, +next: G.State, again: Inv.Step(~F.every_move, ~mem),
-  count: {C.column_count(S.state_bag(next)) == n : Nat}, win: Table.Wins(~F.every_move, ~mem, n, next)) ->
-  Ready(~mem, next):
+# A loss along a finite word must cross a bag boundary where the next
+# seven-draw win is false. All shorter suffixes stay ready by construction.
+def Lost(~mem: G.Board -> Bool, +word: +List<G.Piece>, +x: G.State) -> Data:
+  {V.run(~Unit, ~choose(~mem), Unit{}, word)(x) == False{} : Bool}
+
+def TraceTail(~mem: G.Board -> Bool, +word: +List<G.Piece>) -> Type:
+  @+x: G.State -> Ready(~mem, x) -> Lost(~mem, word, x) -> Return.FailedReturn(~mem)
+
+def boundary(~mem: G.Board -> Bool, +word: +List<G.Piece>, +board: G.Board,
+  member: {mem(board) == True{} : Bool}, bit: Bool,
+  result: {F.wins(~F.every_move, ~mem, 7n, G.State{board, 0}) == bit : Bool},
+  lost: Lost(~mem, word, G.State{board, 0}), later: TraceTail(~mem, word)) -> Return.FailedReturn(~mem):
+  match bit:
+    case False{}: (board, member, result)
+    case True{}: later(G.State{board, 0}, result, lost)
+
+def landing(~mem: G.Board -> Bool, +word: +List<G.Piece>, +board: G.Board, +mask: U32,
+  win: {F.landing(~mem, G.State{board, mask}) == True{} : Bool},
+  lost: Lost(~mem, word, G.State{board, mask}), later: TraceTail(~mem, word)) -> Return.FailedReturn(~mem):
+  +settled = Eq.and_right(P.node_valid(G.State{board, mask}), F.settled(~mem, G.State{board, mask}), win)
+  +zero = Eq.and_left(U32.is_zero(mask), mem(board), settled)
+  +member = Eq.and_right(U32.is_zero(mask), mem(board), settled)
+  boundary(~mem, word, board, member, F.wins(~F.every_move, ~mem, 7n, G.State{board, 0}), {==},
+    %Eq.column_sound(mask, 0, zero) : Lost(~mem, word, G.State{board, _})
+    lost, later)
+
+def played(~mem: G.Board -> Bool, +word: +List<G.Piece>, +n: Nat, +next: G.State,
+  count: {C.column_count(S.state_bag(next)) == n : Nat}, win: Table.Wins(~F.every_move, ~mem, n, next),
+  lost: Lost(~mem, word, next), later: TraceTail(~mem, word)) -> Return.FailedReturn(~mem):
   match n:
     case 0n:
-      G.State{+board, +m} = next
-      restart(~mem, board, m, again, win)
+      G.State{+board, +mask} = next
+      landing(~mem, word, board, mask, win, lost, later)
     case 1n++rest:
-      %Equal.sym(Nat, C.column_count(S.state_bag(next)), 1n+rest, count) :
-        Table.Wins(~F.every_move, ~mem, 1n+Bag.next_phase(_), next)
-      win
+      later(next,
+        %Equal.sym(Nat, C.column_count(S.state_bag(next)), 1n+rest, count) :
+          Table.Wins(~F.every_move, ~mem, 1n+Bag.next_phase(_), next)
+        win, lost)
 
-def resume(~mem: G.Board -> Bool, +n: Nat, +pieces: +List<G.Piece>, +out: Maybe<&2, G.Outcome>,
-  step: Table.step_ok(~F.every_move, ~mem, n, out), phase: Phase.AfterPlay(n, out), again: Inv.Step(~F.every_move, ~mem),
-  run: @+y: G.State -> Ready(~mem, y) -> {V.run(~Unit, ~choose(~mem), Unit{}, pieces)(y) == True{} : Bool}) ->
-  {P.resume(V.run(~Unit, ~choose(~mem), Unit{}, pieces), out) == True{} : Bool}:
+def follow(~mem: G.Board -> Bool, +word: +List<G.Piece>, +n: Nat, +out: Maybe<&2, G.Outcome>,
+  step: Table.step_ok(~F.every_move, ~mem, n, out), phase: Phase.AfterPlay(n, out),
+  lost: {P.resume(V.run(~Unit, ~choose(~mem), Unit{}, word), out) == False{} : Bool},
+  later: TraceTail(~mem, word)) -> Return.FailedReturn(~mem):
   match out:
-    case None{}: {==}
-    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool}, step)
-    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool}, step)
-    case Some{G.Played{+next, lines}}: run(next, continue_play(~mem, n, next, again, phase, step))
+    case None{}: Empty.absurd(Return.FailedReturn(~mem), A.false_true(Equal.sym(Bool, True{}, False{}, lost)))
+    case Some{G.Invalid{}}: Empty.absurd(Return.FailedReturn(~mem), step)
+    case Some{G.TopOut{}}: Empty.absurd(Return.FailedReturn(~mem), step)
+    case Some{G.Played{+next, lines}}: played(~mem, word, n, next, phase, step, lost, later)
+
+def trace(~mem: G.Board -> Bool, word: +List<G.Piece>, +x: G.State, ready: Ready(~mem, x),
+  lost: Lost(~mem, word, x)) -> Return.FailedReturn(~mem):
+  match word:
+    case Nil{}: Empty.absurd(Return.FailedReturn(~mem), A.false_true(Equal.sym(Bool, True{}, False{}, lost)))
+    case Con{+p, +tail}:
+      follow(~mem, tail, width(x), V.step(~Unit, ~choose(~mem), Unit{}, G.draw(x, p)),
+        family_policy_step(~mem, x, p, ready),
+        Phase.step_phase(~Unit, ~choose(~mem), Unit{}, width(x), G.draw(x, p), Phase.after_draw(x, p)),
+        lost, +y => won => failure => trace(~mem, tail, y, won, failure))
+
+# Unpack the failing word before specializing the runner to the empty board.
+def failed_word(~mem: G.Board -> Bool, +state: G.State, ready: Ready(~mem, state),
+  counter: Safety.Counterexample(~Unit, ~choose(~mem), Unit{}, state)) -> Return.FailedReturn(~mem):
+  (+word, lost) = counter
+  trace(~mem, word, state, ready, lost)
+
+# Guarantees: a nonzero first-loss count from a winning opening identifies an admitted board that cannot renew.
+# Why it matters: the word that breaks a fixed policy supplies a counterexample to the whole family.
+law first_loss_failed_return:
+  for ~mem: G.Board -> Bool
+  for entry: {F.wins(~F.every_move, ~mem, 7n, G.init()) == True{} : Bool}
+  for +offset: Nat
+  for nonzero: {Nat.is_eq(0n, Words.mass(~Unit, ~choose(~mem), Unit{}, offset, G.pieces(), G.init())) == False{} : Bool}
+  Return.FailedReturn(~mem)
+def first_loss_failed_return(mem, entry, offset, nonzero):
+  failed_word(~mem, G.init(), ready_at(~mem, G.init(), 6n, {==}, entry),
+    Safety.witness(~Unit, ~choose(~mem), Unit{}, offset, G.pieces(), G.init(), nonzero))
+
+# Guarantees: the same premise that suffices for infinite play gives a fixed selector with zero first losses.
+# Why it matters: every coefficient uses one concrete rule of the visible turn and the family predicate.
+law representatives_zero:
+  for ~rep: G.Board -> Bool
+  for entry: {F.wins(~F.every_move, ~Reps.family(~rep), 7n, G.init()) == True{} : Bool}
+  for refute: Reps.FailedRepresentative(~rep) -> Empty
+  for +offset: Nat
+  {Words.mass(~Unit, ~choose(~Reps.family(~rep)), Unit{}, offset, G.pieces(), G.init()) == 0n : Nat}
+def representatives_zero(rep, entry, refute, offset):
+  Safety.forced_zero(Words.mass(~Unit, ~choose(~Reps.family(~rep)), Unit{}, offset, G.pieces(), G.init()),
+    nonzero => refute(Reps.failed_representative(~rep,
+      first_loss_failed_return(~Reps.family(~rep), entry, offset, nonzero))))
 
 # The same selector can be used on both sides of a reflected family.
 def Closed(~layers: +List<Boards.BoardSet>) -> Data:
@@ -142,26 +208,6 @@ def renew_layers(~layers: +List<Boards.BoardSet>) ->
       Mirror.side_member(layers, b,
         Family.either_cases(L.any_has(layers, b), u => L.any_has(layers, M.board(b)), found)))
 
-# Rewrite the depth while the state is abstract. Reducing a closed
-# equality between two wins here would execute a seven-ply search.
-def ready_at(~mem: G.Board -> Bool, +state: G.State, +n: Nat,
-  depth: {n == width(state) : Nat}, win: {F.wins(~F.every_move, ~mem, 1n+n, state) == True{} : Bool}) -> Ready(~mem, state):
-  %depth : {F.wins(~F.every_move, ~mem, 1n+_, state) == True{} : Bool}
-  win
-
-def run(~layers: +List<Boards.BoardSet>, +closed: Closed(~layers),
-  pieces: +List<G.Piece>, +state: G.State, ready: Ready(~(b => ML.either_side(layers, b)), state)) ->
-  {V.run(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, pieces)(state) == True{} : Bool}:
-  match pieces:
-    case Nil{}: {==}
-    case Con{+p, +tail}:
-      resume(~(b => ML.either_side(layers, b)), width(state), tail,
-        V.step(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, G.draw(state, p)),
-        family_policy_step(~(b => ML.either_side(layers, b)), state, p, ready),
-        Phase.step_phase(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, width(state),
-          G.draw(state, p), Phase.after_draw(state, p)),
-        renew_layers(~layers)(closed), +y => won => run(~layers, closed, tail, y, won))
-
 # Guarantees: one fixed selector for both orientations has zero first-loss count at every offset.
 # Why it matters: the selector needs only the boundary predicate and current turn, even on a shared suffix.
 law mirrored_policy_zero:
@@ -171,7 +217,8 @@ law mirrored_policy_zero:
   for +offset: Nat
   {Words.mass(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, offset, G.pieces(), G.init()) == 0n : Nat}
 def mirrored_policy_zero(layers, closed, start, offset):
-  +ready = ready_at(~(b => ML.either_side(layers, b)), G.init(), 6n, {==},
-    Entry.entry_from_boundary(~F.every_move, ~(b => ML.either_side(layers, b)), renew_layers(~layers)(closed)(G.empty(), start)))
-  Safety.first_loss_kernel_zero(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, offset, G.init(),
-    +pieces => run(~layers, closed, pieces, G.init(), ready))
+  entry = Entry.entry_from_boundary(~F.every_move, ~(b => ML.either_side(layers, b)),
+    renew_layers(~layers)(closed)(G.empty(), start))
+  Safety.forced_zero(Words.mass(~Unit, ~choose(~(b => ML.either_side(layers, b))), Unit{}, offset, G.pieces(), G.init()),
+    nonzero => Return.reject(~(b => ML.either_side(layers, b)), renew_layers(~layers)(closed),
+      first_loss_failed_return(~(b => ML.either_side(layers, b)), entry, offset, nonzero)))

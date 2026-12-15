@@ -70,7 +70,7 @@ ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
 ENTRIES += Tetris/WidthCert.bend Proofs/WidthCert.bend Proofs/ChainLink1Cert.bend
-ENTRIES += Proofs/Invariant.bend Examples/Invariant.bend
+ENTRIES += Proofs/Invariant.bend Proofs/FamilyReturn.bend Proofs/FamilyRepresentative.bend Examples/Invariant.bend
 # Generator regression (scripts/gen-family-proof.py): literals here, proof in CHAIN_ENTRIES.
 ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePart0.bend Proofs/WiringTablePart1.bend Proofs/WiringTablePart2.bend Proofs/WiringTablePart3.bend
 # Link proofs evaluate a whole strategy table, and the chain file imports
@@ -307,6 +307,7 @@ board-set-bench:
 
 .PHONY: verify-family-certificate
 verify-family-certificate:
+	./scripts/check.sh Examples/Invariant.bend --verdict
 	./scripts/check.sh Proofs/FamilyPolicyCertificate.bend --verdict --roof-physical
 	mkdir -p ../artifacts/family-check
 	./scripts/bend Examples/CheckFamilyStream.bend -o ../artifacts/family-check/moves

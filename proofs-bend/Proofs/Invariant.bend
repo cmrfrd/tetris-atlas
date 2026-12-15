@@ -24,13 +24,9 @@ import ./ReturnBranches.bend as Branches
 #   step ──> closed(keep(xs))      by induction on an abstract list xs
 #   step(empty, start) ──> entry   via entry_from_boundary
 #
-# Every lemma about the enumeration is stated for abstract words, abstract
-# lists or abstract boards, and is only applied to the closed enumeration as
-# an argument. Each statement spells the enumeration the same way, so the
-# checker matches the two sides without unfolding a def; a match that needs
-# an unfolding walks the 2^320 entries and overflows. The proven kernel
-# (`--verdict`) normalises every `~` argument, so it cannot take the family
-# list `~boards` of the final law; the lemmas before it pass the kernel.
+# The kernel normalizes template arguments. Passing the universe as
+# ordinary data lets the proof use its completeness without enumerating
+# any of the 2^320 boards.
 
 # The finite universe proof is shared with the FirstLossSeries policy compiler.
 law board_listed:
@@ -88,6 +84,12 @@ def states_hit(boards: +List<G.Board>, +board: G.Board, found: E.Member(G.Board,
         case Inl{same}: Inl{Equal.cong(G.Board, G.State, value => G.State{value, 0}, board, head, same)}
         case Inr{later}: Inr{states_hit(tail, board, later)}
 
+def filtered_member(~inv: G.Board -> Bool, +all: +List<G.Board>, +board: G.Board, good: {inv(board) == True{} : Bool},
+  found: E.Member(G.Board, board, all)) ->
+  {P.member(G.State{board, 0}, B.boundary_states(Inv.keep(~inv, all))) == True{} : Bool}:
+  Logic.member_complete(B.boundary_states(Inv.keep(~inv, all)), G.State{board, 0},
+    states_hit(Inv.keep(~inv, all), board, keep_covers(~inv, all, board, good, found)))
+
 # Guarantees: the filtered enumeration covers its test: a board that passes has its exhausted-bag state in the boundary list.
 # Why it matters: this is the covering premise of `boundary_family_plays_forever`, with no list to check.
 law invariant_covers:
@@ -96,9 +98,7 @@ law invariant_covers:
   for good: {inv(board) == True{} : Bool}
   {P.member(G.State{board, 0}, B.boundary_states(Inv.keep(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n)))))) == True{} : Bool}
 def invariant_covers(inv, board, good):
-  Logic.member_complete(B.boundary_states(Inv.keep(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n))))), G.State{board, 0},
-    states_hit(Inv.keep(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n)))), board,
-      keep_covers(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n))), board, good, board_listed(board))))
+  filtered_member(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n))), board, good, board_listed(board))
 
 # 4. Closure and infinite play.
 
@@ -127,6 +127,31 @@ def closed_keep(cands, inv, step, boards):
       closed_keep_if(~cands, ~inv, inv(board), board, Inv.keep(~inv, rest), {==},
         good => step(board, good), closed_keep(~cands, ~inv, ~step, rest))
 
+# Retain the universe and the filtering equation as data. Keeping the
+# universe abstract is essential even when the predicate is constant.
+def Filtered(~inv: G.Board -> Bool, xs: +List<G.Board>) -> Data:
+  Sigma<&2,&2,+List<G.Board>, all => Sigma<&2,&2,{all == Inv.all_boards(Inv.wrap(Inv.words(32n))) : +List<G.Board>}, _ =>
+    {Inv.keep(~inv, all) == xs : +List<G.Board>}>>
+
+def listed_in(+all: +List<G.Board>, +board: G.Board,
+  complete: {all == Inv.all_boards(Inv.wrap(Inv.words(32n))) : +List<G.Board>}) ->
+  E.Member(G.Board, board, all):
+  %Equal.sym(+List<G.Board>, all, Inv.all_boards(Inv.wrap(Inv.words(32n))), complete) : E.Member(G.Board, board, _)
+  board_listed(board)
+
+def filtered_cover(~inv: G.Board -> Bool, +xs: +List<G.Board>, certificate: Filtered(~inv, xs)) ->
+  Family.CoversAt(~inv, xs):
+  (+all, complete, same) = certificate
+  %same : Family.CoversAt(~inv, _)
+  +board => good => filtered_member(~inv, all, board, good, listed_in(all, board, complete))
+
+def from_universe(~cands: G.Turn -> +List<P.AtlasMove>, ~inv: G.Board -> Bool, ~step: Inv.Step(~cands, ~inv),
+  +all: +List<G.Board>, complete: {all == Inv.all_boards(Inv.wrap(Inv.words(32n))) : +List<G.Board>},
+  start: {inv(G.empty()) == True{} : Bool}) -> Branches.InfinitePlay():
+  Family.from_cover(~cands, ~inv, ~Filtered(~inv), ~filtered_cover(~inv),
+    Inv.keep(~inv, all), (all, complete, {==}), closed_keep(~cands, ~inv, ~step, all),
+    Entry.entry_from_boundary(~cands, ~inv, step(G.empty(), start)))
+
 # Guarantees: a Boolean board test that holds at the empty board, and from which every passing board wins one whole bag against every order into passing boards, yields one bank and entry that survive every finite legal draw sequence from the new game.
 # Why it matters: the open theorem can be discharged by a described class of boards and a general proof that it is closed, with no list of boards to enumerate or check.
 law invariant_plays_forever:
@@ -136,7 +161,17 @@ law invariant_plays_forever:
   for start: {inv(G.empty()) == True{} : Bool}
   Branches.InfinitePlay()
 def invariant_plays_forever(cands, inv, step, start):
-  Family.boundary_family_plays_forever(~cands, ~inv, ~Inv.keep(~inv, Inv.all_boards(Inv.wrap(Inv.words(32n)))),
-    ~(+board => good => invariant_covers(~inv, board, good)),
-    closed_keep(~cands, ~inv, ~step, Inv.all_boards(Inv.wrap(Inv.words(32n)))),
-    Entry.entry_from_boundary(~cands, ~inv, step(G.empty(), start)))
+  from_universe(~cands, ~inv, ~step, Inv.all_boards(Inv.wrap(Inv.words(32n))), {==}, start)
+
+# Give the template checker one closed instance of the step hypothesis.
+# The empty predicate admits no board. The impossible start is still
+# a premise, so this proves no concrete game by itself.
+def reject_all(board: G.Board) -> Bool:
+  False{}
+
+def vacant_step(+board: G.Board, found: {reject_all(board) == True{} : Bool}) ->
+  {F.wins(~(turn => []), ~reject_all, 7n, G.State{board, 0}) == True{} : Bool}:
+  Empty.absurd({F.wins(~(turn => []), ~reject_all, 7n, G.State{board, 0}) == True{} : Bool}, A.false_true(found))
+
+def empty_invariant_instance(start: {reject_all(G.empty()) == True{} : Bool}) -> Branches.InfinitePlay():
+  invariant_plays_forever(~(turn => []), ~reject_all, ~vacant_step, start)

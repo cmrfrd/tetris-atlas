@@ -79,6 +79,11 @@ record, less the 664 self-reflections, give the full board count.
   starting boards. The first native Bend pass consumed the entire family
   and returned `BEND_FULL_OK`. All 47 receipts agreed on counts and the
   digest of post-clear boards, bag masks and line counts.
+- A second full native Bend pass folded the same 47 files through
+  `Cert.add` and `Cert.finish` in one process. It returned `BEND_FULL_OK`.
+  Its entire output matched the first pass byte for byte. This checked
+  global landing coverage together with the moves that established each
+  starting board.
 - The full Rust pass returned `RUST_FULL_OK` after 12,239,956,286
   calls to the canonical placement operation, once on each original
   and reflected edge. It checked exact mirrored boards, bag masks,
@@ -97,16 +102,24 @@ record, less the 664 self-reflections, give the full board count.
   incomplete coverage and broken framing. A separate cross-check of the C
   generator against Rust found zero differences on 231,308 placements
   across 10,000 board and piece pairs.
-- `make verify-family-certificate` returned `ALL PROOFS CHECK` for
-  both generic implications under the independent kernel. The native
+- The independent kernel checked the generic stream implications, the
+  board invariant and the reflection reduction. The native
   move check covered all 1,792 piece and byte pairs and recognized
   exactly 162 legal placements.
 - For the [empty-board record](REFERENCE.md#isolating-the-first-bag),
   the kernel returned `ALL PROOFS CHECK` on `frozen_family_opening`.
   From `Game.init()`, the proof covers all 5,040 first-bag orders using
-  2,031 positions and 4,015 moves. It ends in a set of 502 explicit
-  boards. The generator checked all 502 against the frozen family.
+  2,031 positions and 4,015 moves. Each of the 502 different landings
+  satisfies the full generated predicate by a kernel-checked equation.
   Native Bend and Rust also agreed on the isolated record.
+- The predicate uses 177,012 distinct decision nodes. Its 2,314,655
+  accepting paths encode one board per mirror pair, with 664 fixed
+  points. A separate file audit parsed the emitted constructors and
+  field order, expanded the paths and their reflections, and removed
+  each resulting board from the frozen list exactly once. There were
+  no missing or extra rows. The audit also detected a dropped accepting
+  branch, an added branch, a swapped column order and an aliased digit.
+  The audit is external to the kernel.
 
 The [soundness theorem](Proofs/FamilyCertificate.bend) concludes
 `Branches.InfinitePlay()` from a successful pure replay and coverage test
@@ -116,11 +129,26 @@ same premise to prove that the numerator of every coefficient in
 [FirstLossSeries](Proofs/FirstLossSeries.bend) is zero for that one rule.
 This proves all offsets directly, with no assumption about recurrence order.
 
+There is a second kernel route. [FamilyReturn](Proofs/FamilyReturn.bend)
+shows that after an opening, either the game admits infinite play or
+some admitted board fails to win a bag back into the family.
+[FamilyRepresentative](Proofs/FamilyRepresentative.bend) moves any
+failure to the representative side by reflection. The kernel checked
+`frozen_boundary_suffices` for the literal predicate and opening. Its
+sole remaining premise rules out a failed representative. The predicate
+on the **landing** still accepts both sides of a mirror pair.
+
+The kernel also checked `frozen_policy_zero` for that literal family.
+It uses the same remaining premise. If the count at any offset were
+positive, [the trace proof](Proofs/FamilyPolicy.bend) would produce
+a failed return from an actual finite losing word of the fixed rule.
+This is a one-way implication. A failed return at an unreachable board
+need not produce a loss from empty.
+
 The concrete closure check runs in native code. Its file reader, compiler
-and execution remain part of the computational trust base. The kernel
-has checked the first bag independently. It still lacks a proof that
-the complete table and records satisfy the premise. This route bypasses
-the original two-board opening in
+and execution remain part of the computational trust base. A kernel proof
+could discharge either the pure stream premise or the failed-return
+premise. Both bypass the original two-board opening in
 [the obligation tree](OBLIGATIONS.md#obligation-tree).
 
 The distinction matters for that opening. Appending the two boards of
@@ -132,11 +160,14 @@ family within one bag. It leaves other families and longer entries open.
 ### Evidence and reproduction
 
 The local evidence is under `artifacts/certificate/` in the
-`tetris-atlas-family-certificate` worktree. The input is `frozen.txt`.
+`tetris-proofs-bend` worktree. The input is `frozen.txt`.
 `run/streams/` holds the strategy, `run/roots/` the start lists and
 `run/logs/` the per-file receipts, resource measurements and audits.
 `run/streams.sha256` lists the 47 pairs of root and stream hashes in
-chunk order. These large artifacts are excluded from Git. The
+chunk order. `entry-zero/` holds the current literal predicate,
+opening, two conditional theorems and export audit. `entry-closed/`
+preserves the earlier proof into the list of endpoints. These large artifacts
+are excluded from Git. The
 [replay instructions](REFERENCE.md#verifying-the-seven-piece-family)
 also work with the original `sky6e-k127-family.txt`.
 
@@ -148,6 +179,9 @@ also work with the original `sky6e-k127-family.txt`.
 | `entry-closed/empty.bin` | `8a84d1ff3c96e551ba8c3dfefc1f33cb1b648f9e91de19cd3d0f1fca4842ca0e` |
 | `entry-closed/ends.txt` | `b734033fb57521cde7b33f5f912a09cf573607c3cbf3f88a80d388f41001bc49` |
 | `entry-closed/Opening.bend` | `a50ab46db80bb31bf2a3ce6e9954eb280d8db33bab9f61250e5bc525e6ef829a` |
+| `entry-zero/Boundary.bend` | `cbe95d82a578753179bbc416816347682b12c7382a69a8fbdcbf787bee476b67` |
+| `entry-zero/Opening.bend` | `c144c2b882524e0cf23587f1ab76764d740710d992f4302275c8eb5422d712dd` |
+| `entry-zero/Closure.bend` | `4c117cc3cb2440db7333bab208a4d6948950b251ded7d50f013b2efdbb034bba` |
 
 | Check | CPU seconds | Wall seconds | Peak RSS in bytes |
 | --- | ---: | ---: | ---: |
@@ -155,10 +189,15 @@ also work with the original `sky6e-k127-family.txt`.
 | Rust chunk replay, sums and largest peak | 473.68 | 514.50 | 38,993,920 |
 | Full canonical Rust replay with reflections | 553.12 | 965.28 | 73,531,392 |
 | First Bend replay, including waits for the producer | 1,732.10 | 6,358.52 | 136,921,088 |
+| Combined Bend replay and global coverage | 2,595.78 | 14,976.32 | 565,133,312 |
 | Independent ten-column check | 2.59 | 4.70 | 473,956,352 |
 | Separate Bend landing-domain scan | 101.25 | 105.66 | 591,183,872 |
-| Kernel implications and native move catalog | 568.55 | 787.00 | 1,110,228,992 |
-| Kernel proof of the first bag from empty | 173.01 | 209.17 | 1,129,463,808 |
+| Kernel implications and native move catalog | 580.26 | 720.56 | 1,261,584,384 |
+| Kernel proof of the first bag into the endpoint list | 173.01 | 209.17 | 1,129,463,808 |
+| Export of the full predicate, opening and implications | 9.02 | 12.82 | 403,554,304 |
+| Independent expansion of the exported paths | 7.00 | 10.26 | 603,832,320 |
+| Kernel proof of entry and the conditional representative reduction | 523.54 | 646.73 | 4,159,029,248 |
+| Same check including the conditional fixed-policy zero counts | 530.93 | 665.35 | 4,365,942,784 |
 
 Runs overlapped. Wall times include contention and must not be added
 together for an end-to-end time.
@@ -1122,13 +1161,14 @@ by `inv`, and is never evaluated: `board_listed` shows every board is in
 the enumeration by induction on the bits of a word, and every statement
 spells the enumeration the same way so the checker never unfolds it.
 
-`--verdict` cannot pass on the final law: the proven kernel normalises
-`~` arguments in full, and here one is a list of 2^320 boards. The
-ordinary check, which the gate uses, passes.
-
-This is an alternative to the chain form the frontier uses. It asks for a
-described class and a general proof that it is closed. No such class is
-known for the real game.
+The kernel now checks the final law. The earlier version passed the
+universe of 2^320 boards as a template argument, forcing normalization.
+The [filter proof](Proofs/Invariant.bend) now passes the list as ordinary
+data with its completeness equation. [The example](Examples/Invariant.bend)
+uses its step hypothesis once to rule out a failed return. Both have
+passed `--verdict`. The [seven-piece certificate](#seven-piece-family-certificate)
+supplies a concrete predicate, with the later-bag proof still open in
+the kernel.
 
 ### Calibration: the search tools miss small families that are known to exist
 
@@ -2665,15 +2705,12 @@ that is about 3 million edges if memory allowed it (an estimate, not
 measured). The six-kind certificate is 14 times that. A seven-kind
 family, with one more kind and more boards, would be further out.
 
-**Consequence.** The open leaves F1 and F2 ask for an explicit list of
-layers with strategy tables. No hole-free family found or expected is
-small enough for that, so a witness found by search will not become a
-Bend proof through F1 and F2 as stated. What would work in principle
-is the proven reduction R6 (`invariant_plays_forever`): an invariant
-given by a rule, with its one-bag step proved by reasoning over the
-rule instead of by listing boards. No such rule is known. The search
-for a seven-kind family goes on because its existence and its shape
-are what such a rule would have to describe.
+**Consequence for the original search.** The open leaves F1 and F2
+ask for later layers and strategy tables. Expanding a seven-kind family
+edge by edge appeared impractical at the measured costs. The subsequent
+[full replay](#seven-piece-family-certificate) checks the data in native
+code. The kernel can represent the entire membership rule as a decision
+diagram. Proving its one-bag step remains the difficult part.
 
 ### The exact search is 3.7 times faster and far smaller (worker-2)
 
@@ -2946,14 +2983,15 @@ Checked by the director on the merged source:
 - The search tool's reference results are unchanged, and the Rust
   example passes `cargo fmt --check` and `cargo clippy -D warnings`.
 
-What it is: a closed set of boards that contains the empty board,
-with a selected legal move for every piece at every reachable
-position, verified against the canonical engine's rules by a program
-independent of the one that found it. In the terms of the root
-AGENTS.md that is milestones M2 and M3 at the level of native
-programs. What it is not: a Bend proof. F1 and F2 stay open, and the
-family is too large to be checked in Bend by either method measured
-above.
+This independently checks closure and entry from empty, the native
+counterparts of M2 and M3 in the root AGENTS.md. The 93 C chunks
+contain choices for both sides of each mirror pair. The separate
+[47-chunk replay](#seven-piece-family-certificate) uses one strategy
+per pair, so its move totals differ. That replay checks every selected
+move against canonical Rust and uses native Bend for the complete family.
+The kernel has checked the generic implications and a concrete opening.
+Checking all the data inside the kernel remains open, as do F1 and F2
+for the original opening.
 
 ### Two long plan-search slices ended without an answer
 

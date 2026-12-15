@@ -105,7 +105,7 @@ def pick(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, +depth: Na
         later => pick(~cands, ~mem, depth, turn, rest, later))
 
 # A successor that wins the rest of the bag has a checked return tree.
-def Onward(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, +depth: Nat) -> Type:
+def Onward(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, +boards: +List<G.Board>, +depth: Nat) -> Type:
   @+next: G.State -> {F.wins(~cands, ~mem, depth, next) == True{} : Bool} ->
     Exists(R.ReturnTree, tree => {R.check(tree, F.family(boards), next) == True{} : Bool})
 
@@ -117,60 +117,67 @@ def unavailable(+state: G.State, +goal: R.ReturnTarget, +piece: G.Piece,
     {Branches.checked(goal, _, R.ReturnEdge{move, next, child}) == True{} : Bool}
   {==}
 
-def reply_hit(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
+def reply_hit(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, +boards: +List<G.Board>,
   +depth: Nat, +state: G.State, +piece: G.Piece, +turn: G.Turn,
   drawn: {G.draw(state, piece) == Some{turn} : Maybe<&2, G.Turn>},
-  hit: Hit(~cands, ~mem, depth, turn), recurse: Onward(~cands, ~mem, ~boards, depth)) ->
+  hit: Hit(~cands, ~mem, depth, turn), recurse: Onward(~cands, ~mem, boards, depth)) ->
   Branches.Reply(state, F.family(boards), piece):
   (+move, +next, +lines, played, won) = hit
   Branches.continue_after_play(state, F.family(boards), piece, turn, move, next, lines, drawn, played,
     recurse(next, won))
 
-def reply(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
+def reply(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, +boards: +List<G.Board>,
   +depth: Nat, +state: G.State, +piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
   aligned: {G.draw(state, piece) == drawn : Maybe<&2, G.Turn>},
   holds: {F.evaluate(~cands, ~mem, depth, F.draw_goal(~cands, drawn)) == True{} : Bool},
-  recurse: Onward(~cands, ~mem, ~boards, depth)) ->
+  recurse: Onward(~cands, ~mem, boards, depth)) ->
   Branches.Reply(state, F.family(boards), piece):
   match drawn:
     case None{}:
       (R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.init(), R.Finish{}},
         unavailable(state, F.family(boards), piece, P.AtlasMove{G.R0{}, 0n}, G.init(), R.Finish{}, aligned))
     case Some{+turn}:
-      reply_hit(~cands, ~mem, ~boards, depth, state, piece, turn, aligned,
+      reply_hit(~cands, ~mem, boards, depth, state, piece, turn, aligned,
         pick(~cands, ~mem, depth, turn, cands(turn), holds), recurse)
 
 # Every board the family test accepts has its exhausted-bag state listed.
-def Covers(~mem: G.Board -> Bool, ~boards: +List<G.Board>) -> Type:
+def CoversAt(~mem: G.Board -> Bool, +boards: +List<G.Board>) -> Type:
   @+board: G.Board -> {mem(board) == True{} : Bool} ->
     {P.member(G.State{board, 0}, B.boundary_states(boards)) == True{} : Bool}
 
-def settle(~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards),
+# A list may be too large to normalize at a template argument. The
+# extractor passes the list as ordinary data with reusable evidence.
+# Only the landing case needs to turn that evidence into membership.
+def settle(~mem: G.Board -> Bool, ~Evidence: +List<G.Board> -> Data,
+  ~cover: @+boards: +List<G.Board> -> Evidence(boards) -> CoversAt(~mem, boards),
+  +boards: +List<G.Board>, +proof: Evidence(boards),
   +board: G.Board, +remaining: U32,
   +holds: {F.settled(~mem, G.State{board, remaining}) == True{} : Bool}) ->
   {P.member(G.State{board, remaining}, B.boundary_states(boards)) == True{} : Bool}:
   +zero = Equality.column_sound(remaining, 0, Equality.and_left(U32.is_zero(remaining), mem(board), holds))
   %Equal.sym(U32, remaining, 0, zero) : {P.member(G.State{board, _}, B.boundary_states(boards)) == True{} : Bool}
-  covers(board, Equality.and_right(U32.is_zero(remaining), mem(board), holds))
+  cover(boards, proof)(board, Equality.and_right(U32.is_zero(remaining), mem(board), holds))
 
 # A depth-zero win is an accepted leaf of the family target.
-def landing_reaches(~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards),
+def landing_reaches(~mem: G.Board -> Bool, ~Evidence: +List<G.Board> -> Data,
+  ~cover: @+boards: +List<G.Board> -> Evidence(boards) -> CoversAt(~mem, boards),
+  +boards: +List<G.Board>, +proof: Evidence(boards),
   +state: G.State, +holds: {F.landing(~mem, state) == True{} : Bool}) ->
   {R.check(R.Finish{}, F.family(boards), state) == True{} : Bool}:
   match state:
     case G.State{+board, +remaining}:
       Logic.and_intro(P.node_valid(G.State{board, remaining}), P.member(G.State{board, remaining}, B.boundary_states(boards)),
         Equality.and_left(P.node_valid(G.State{board, remaining}), F.settled(~mem, G.State{board, remaining}), holds),
-        settle(~mem, ~boards, ~covers, board, remaining,
+        settle(~mem, ~Evidence, ~cover, boards, proof, board, remaining,
           Equality.and_right(P.node_valid(G.State{board, remaining}), F.settled(~mem, G.State{board, remaining}), holds)))
 
 # A positive-depth win gives one checked reply for each of the seven pieces.
-def responses(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
+def responses(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, +boards: +List<G.Board>,
   +depth: Nat, +state: G.State, +holds: {F.wins(~cands, ~mem, 1n+depth, state) == True{} : Bool},
-  ro: Onward(~cands, ~mem, ~boards, depth), ri: Onward(~cands, ~mem, ~boards, depth),
-  rs: Onward(~cands, ~mem, ~boards, depth), rz: Onward(~cands, ~mem, ~boards, depth),
-  rt: Onward(~cands, ~mem, ~boards, depth), rl: Onward(~cands, ~mem, ~boards, depth),
-  rj: Onward(~cands, ~mem, ~boards, depth)) ->
+  ro: Onward(~cands, ~mem, boards, depth), ri: Onward(~cands, ~mem, boards, depth),
+  rs: Onward(~cands, ~mem, boards, depth), rz: Onward(~cands, ~mem, boards, depth),
+  rt: Onward(~cands, ~mem, boards, depth), rl: Onward(~cands, ~mem, boards, depth),
+  rj: Onward(~cands, ~mem, boards, depth)) ->
   Branches.Responses(state, F.family(boards)):
   +go = F.draw_goal(~cands, G.draw(state, G.O{}))
   +gi = F.draw_goal(~cands, G.draw(state, G.I{}))
@@ -188,19 +195,27 @@ def responses(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boar
   +r5 = all_right(~cands, ~mem, depth, gt, F.All{gl, gj}, r4)
   +r6 = all_right(~cands, ~mem, depth, gl, gj, r5)
   (valid,
-   reply(~cands, ~mem, ~boards, depth, state, G.O{}, G.draw(state, G.O{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.O{}, G.draw(state, G.O{}), {==},
      all_left(~cands, ~mem, depth, go, F.All{gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}}, body), ro),
-   reply(~cands, ~mem, ~boards, depth, state, G.I{}, G.draw(state, G.I{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.I{}, G.draw(state, G.I{}), {==},
      all_left(~cands, ~mem, depth, gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}, r1), ri),
-   reply(~cands, ~mem, ~boards, depth, state, G.S{}, G.draw(state, G.S{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.S{}, G.draw(state, G.S{}), {==},
      all_left(~cands, ~mem, depth, gs, F.All{gz, F.All{gt, F.All{gl, gj}}}, r2), rs),
-   reply(~cands, ~mem, ~boards, depth, state, G.Z{}, G.draw(state, G.Z{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.Z{}, G.draw(state, G.Z{}), {==},
      all_left(~cands, ~mem, depth, gz, F.All{gt, F.All{gl, gj}}, r3), rz),
-   reply(~cands, ~mem, ~boards, depth, state, G.T{}, G.draw(state, G.T{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.T{}, G.draw(state, G.T{}), {==},
      all_left(~cands, ~mem, depth, gt, F.All{gl, gj}, r4), rt),
-   reply(~cands, ~mem, ~boards, depth, state, G.L{}, G.draw(state, G.L{}), {==},
+   reply(~cands, ~mem, boards, depth, state, G.L{}, G.draw(state, G.L{}), {==},
      all_left(~cands, ~mem, depth, gl, gj, r5), rl),
-   reply(~cands, ~mem, ~boards, depth, state, G.J{}, G.draw(state, G.J{}), {==}, r6, rj))
+   reply(~cands, ~mem, boards, depth, state, G.J{}, G.draw(state, G.J{}), {==}, r6, rj))
+
+# A bank row must play at least once. Keep this extra fact on every
+# positive-depth result, then forget it for a child or the initial tree.
+# This lets both kinds of caller share one seven-reply recursion.
+def Witness(+boards: +List<G.Board>, depth: Nat, +state: G.State) -> Type:
+  match depth:
+    case 0n: Exists(R.ReturnTree, tree => {R.check(tree, F.family(boards), state) == True{} : Bool})
+    case 1n+n: Exists(R.ReturnTree, tree => {Bank.check_row(tree, F.family(boards), state) == True{} : Bool})
 
 def to_check(+goal: R.ReturnTarget, +state: G.State,
   first: Exists(R.ReturnTree, tree => {Bank.check_row(tree, goal, state) == True{} : Bool})) ->
@@ -208,53 +223,71 @@ def to_check(+goal: R.ReturnTarget, +state: G.State,
   (+tree, row) = first
   (tree, Equality.and_right(Dag.nonempty(tree), R.check(tree, goal, state), row))
 
-# Every win, at any depth, is a checked return tree into the family.
-# The tree plays the first winning candidate for each draw.
-def extract(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
-  ~covers: Covers(~mem, ~boards), depth: Nat, +state: G.State,
-  +holds: {F.wins(~cands, ~mem, depth, state) == True{} : Bool}) ->
+def child(+boards: +List<G.Board>, +depth: Nat, +state: G.State, witness: Witness(boards, depth, state)) ->
   Exists(R.ReturnTree, tree => {R.check(tree, F.family(boards), state) == True{} : Bool}):
   match depth:
-    case 0n: (R.Finish{}, landing_reaches(~mem, ~boards, ~covers, state, holds))
-    case 1n+ +n:
-      to_check(F.family(boards), state, Branches.renewal(state, F.family(boards),
-        responses(~cands, ~mem, ~boards, n, state, holds,
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won),
-          +next => won => extract(~cands, ~mem, ~boards, ~covers, n, next, won))))
+    case 0n: witness
+    case 1n+n: to_check(F.family(boards), state, witness)
 
-# A positive-depth win is a renewal row: its tree plays before it can finish.
-def extract_row(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
-  ~covers: Covers(~mem, ~boards), +depth: Nat, +state: G.State,
-  +holds: {F.wins(~cands, ~mem, 1n+depth, state) == True{} : Bool}) ->
-  Exists(R.ReturnTree, tree => {Bank.check_row(tree, F.family(boards), state) == True{} : Bool}):
-  Branches.renewal(state, F.family(boards),
-    responses(~cands, ~mem, ~boards, depth, state, holds,
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won),
-      +next => won => extract(~cands, ~mem, ~boards, ~covers, depth, next, won)))
+# Every win, at any depth, is a checked return tree into the family.
+# The tree plays the first winning candidate for each draw.
+def extract(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~Evidence: +List<G.Board> -> Data,
+  ~cover: @+boards: +List<G.Board> -> Evidence(boards) -> CoversAt(~mem, boards),
+  +boards: +List<G.Board>, +proof: Evidence(boards),
+  +depth: Nat, +state: G.State,
+  +holds: {F.wins(~cands, ~mem, depth, state) == True{} : Bool}) ->
+  Witness(boards, depth, state):
+  match depth:
+    case 0n: (R.Finish{}, landing_reaches(~mem, ~Evidence, ~cover, boards, proof, state, holds))
+    case 1n+ +n:
+      Branches.renewal(state, F.family(boards),
+        responses(~cands, ~mem, boards, n, state, holds,
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won)),
+          +next => won => child(boards, n, next, extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, n, next, won))))
 
 # One checked bank row per listed board, in list order.
-def rows(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>,
-  ~covers: Covers(~mem, ~boards), todo: +List<G.Board>,
+def rows(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~Evidence: +List<G.Board> -> Data,
+  ~cover: @+boards: +List<G.Board> -> Evidence(boards) -> CoversAt(~mem, boards),
+  +boards: +List<G.Board>, +proof: Evidence(boards),
+  todo: +List<G.Board>,
   +holds: {F.closed(~cands, ~mem, todo) == True{} : Bool}) ->
   Branches.CheckedRows(B.boundary_states(todo), F.family(boards)):
   match todo:
     case Nil{}: ([], {==}, {==})
     case Con{+board, +rest}:
       Branches.add_responses(G.State{board, 0}, B.boundary_states(rest), F.family(boards),
-        extract_row(~cands, ~mem, ~boards, ~covers, 6n, G.State{board, 0},
+        extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, 7n, G.State{board, 0},
           Equality.and_left(F.wins(~cands, ~mem, 7n, G.State{board, 0}), F.closed(~cands, ~mem, rest), holds)),
-        rows(~cands, ~mem, ~boards, ~covers, rest,
+        rows(~cands, ~mem, ~Evidence, ~cover, boards, proof, rest,
           Equality.and_right(F.wins(~cands, ~mem, 7n, G.State{board, 0}), F.closed(~cands, ~mem, rest), holds)))
+
+# A proof of coverage may be shared between each row and the entry.
+# Keeping the dependent function type explicit here avoids evaluating
+# the board list during conversion of a symbolic family.
+def from_cover(~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool,
+  ~Evidence: +List<G.Board> -> Data,
+  ~cover: @+boards: +List<G.Board> -> Evidence(boards) -> CoversAt(~mem, boards),
+  +boards: +List<G.Board>, +proof: Evidence(boards),
+  closed: {F.closed(~cands, ~mem, boards) == True{} : Bool},
+  entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}) -> Branches.InfinitePlay():
+  Branches.repeat_bank(B.boundary_states(boards), rows(~cands, ~mem, ~Evidence, ~cover, boards, proof, boards, closed),
+    to_check(F.family(boards), G.init(),
+      extract(~cands, ~mem, ~Evidence, ~cover, boards, proof, 7n, G.init(), entry)))
+
+# Existing callers supply a literal list. Equality with that list is
+# enough evidence, so their public statements need no extra premise.
+def Covers(~mem: G.Board -> Bool, ~boards: +List<G.Board>) -> Type:
+  CoversAt(~mem, boards)
+
+def cover_eq(~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), +xs: +List<G.Board>,
+  eq: {boards == xs : +List<G.Board>}) -> CoversAt(~mem, xs):
+  %eq : CoversAt(~mem, _)
+  covers
 
 # Guarantees: if every listed boundary board wins one whole bag into the family, the family test only accepts listed boards, and the new game wins its first bag into the family, then one bank and entry survive every finite legal draw sequence.
 # Why it matters: infinite play reduces to one decidable check over bag-boundary boards; the within-bag strategy is computed by the candidate order, not stored.
@@ -267,8 +300,8 @@ law boundary_family_plays_forever:
   for entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}
   Branches.InfinitePlay()
 def boundary_family_plays_forever(cands, mem, boards, covers, closed, entry):
-  Branches.repeat_bank(B.boundary_states(boards), rows(~cands, ~mem, ~boards, ~covers, boards, closed),
-    extract(~cands, ~mem, ~boards, ~covers, 7n, G.init(), entry))
+  from_cover(~cands, ~mem, ~(xs => {boards == xs : +List<G.Board>}), ~cover_eq(~mem, ~boards, ~covers),
+    boards, {==}, closed, entry)
 
 # Guarantees: with every rotation at every column as candidates and exact list membership as the family test, a closed boundary list entered by the first bag yields infinite play.
 # Why it matters: wiring a concrete family needs only the board list and two Boolean checks, with no covering premise.

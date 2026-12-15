@@ -749,24 +749,43 @@ rejection diagnostics. Resource exhaustion is inconclusive.
 After generating the first chunk, use a fresh output directory. The
 [opening generator](scripts/gen-family-opening.py) extracts the record for
 the empty board, follows all 5,040 permutations and checks the resulting
-boards against the frozen family. The same record can be replayed separately.
+boards against the frozen family. It also exports the family as a Bend
+decision diagram, sharing identical suffixes. The same record can be
+replayed separately.
 
 ```sh
 entry=../artifacts/family-opening
 python3 -I -B scripts/gen-family-opening.py "$dir" "$entry"
 "$dir/replay" "$dir/family.txt" "$entry/empty.txt" "$entry/empty.bin"
 "$dir/bend-stream" "$dir/family.txt" "$entry/empty.txt" "$entry/empty.bin" +RTS --threads 1 --gpu off
-./scripts/bend "$entry/Opening.bend" --verdict
+BUN_JSC_numberOfGCMarkers=1 ./scripts/bend "$entry/Closure.bend" --verdict
 ```
 
-The last command is a large standalone check. The generated Bend source
-spells out the board and remaining bag at each step. Each move has a
-[play equation](Proofs/FamilyDraw.bend) and a proof of its successor,
-shared whenever two paths meet. The checker combines the replies to all
-seven possible reveals at each state. A leaf has an exhausted bag and
-passes the exact board test. The final claim is one bag from `Game.init()`
-into the listed endpoints. Membership of these endpoints in the external
-file and closure over later bags require separate verification.
+The final command checks the following three generated modules together.
+
+- `Boundary.bend` rejects columns with a hole or with height above six.
+  The seven-way branches test column heights in a fixed order. A path
+  must end at an accepting leaf after exactly ten tests. The full family
+  admits either orientation. This restriction applies only at refills.
+- `Opening.bend` spells out each intermediate board and remaining bag.
+  Each move has a [play equation](Proofs/FamilyDraw.bend) and a proof of
+  its successor. Shared states reuse proofs. All legal reveals have a
+  reply. Each final board passes the full family test. Run this file
+  alone with `--verdict` to check only entry from `Game.init()`.
+- `Closure.bend` combines that entry with the
+  [reflection reduction](Proofs/FamilyRepresentative.bend). The resulting
+  theorem has one premise. There must be no admitted representative
+  whose seven-draw online game fails to reach the full family. The
+  kernel checks the implication. The native replays address its premise
+  computationally. `frozen_boundary_suffices` derives infinite play and
+  `frozen_policy_zero` derives zero first-loss count at every offset
+  for a single rule, each from that same premise.
+
+The diagram selects the first of each mirror pair in its own column
+order. Stream headers use left-to-right order. Compare the two sets
+after including reflections. The orientation chosen for a pair may differ.
+The kernel sees the literal diagram and the opening, independently of
+the file reader and the external text.
 
 #### What is certified
 
@@ -791,8 +810,9 @@ on draw. The actual empty game starts with a full bag. The existing entry
 proof relates these two ways of starting a bag.
 
 There are two distinct validation steps. `make verify-family-certificate`
-asks the independent kernel to verify both generic implications and runs a
-native catalog check. The native program folds `Cert.add` over the decoded
+checks the invariant, representative and stream implications in the
+independent kernel and runs a native catalog check. The native replay
+program folds `Cert.add` over the decoded
 records, then calls `Cert.finish`. It also checks file framing, missing
 roots and duplicates. Evaluating the files uses native code and file I/O.
 No kernel proof term for the concrete multi-gigabyte computation is
@@ -813,6 +833,17 @@ substantial search per turn. The stored witness can answer directly by
 following a record from the last bag boundary. Two records can choose
 different winning moves at a shared turn. The fixed selector resolves
 that choice consistently and can pick a move absent from both records.
+
+[The failure proof](Proofs/FamilyPolicy.bend) goes in the other direction.
+If a first-loss count is positive, [FirstLossSafety](Proofs/FirstLossSafety.bend)
+produces a finite losing piece word. Trace it from the certified opening.
+Each successful placement preserves the ability to finish the current bag.
+At the last draw the landing must pass the predicate. Either this board
+fails to win the next bag or the trace continues on a shorter word.
+Running out of pieces without a failed return contradicts the loss.
+Reflection moves the resulting obstruction to a representative. This
+proves `representatives_zero` without enumerating future words or
+assuming any particular recurrence for the loss series.
 
 ### From a found family to a root proof
 
@@ -1250,8 +1281,18 @@ concludes `Branches.InfinitePlay()` from a Boolean test `inv` on boards,
 `start: inv(G.empty()) == True` and `~step: Inv.Step(~cands, ~inv)`, a
 proof that every board passing `inv` wins one bag into boards passing
 `inv`. Use it when the family is a described class with a general
-closure proof. Never unfold `Inv.all_boards(Inv.wrap(Inv.words(32n)))`
-or spell it differently in two places.
+closure proof. Pass the universe as ordinary data with an equality to
+`Inv.all_boards(Inv.wrap(Inv.words(32n)))`. The filter and completeness
+arguments work on the abstract list. Expanding it during type conversion
+would require enumerating all boards.
+
+[FamilyReturn](Proofs/FamilyReturn.bend) gives an alternative when an
+opening has already been proved. `infinite_play_or_failed_return` yields
+infinite play or a passing board that fails the one-bag test under
+`F.every_move`. A failed return rules out that target for that board
+and horizon. It does not rule out other targets or longer strategies.
+[The invariant example](Examples/Invariant.bend) uses the step hypothesis
+once, precisely at a purported failed return.
 
 ### Research plan for symbolic viability
 
@@ -1799,8 +1840,8 @@ proof, or an unchecked translation cannot discharge a Bend obligation.
 Use `make proof-index` before adding laws. Register new entries and run
 focused checks, negative controls and `make test`. Run `make frontier-only`
 near the frontier and `make frontier` before claiming a leaf. Report
-`--verdict` separately. The existing [R6 kernel limitation](STATUS.md#any-invariant-preserved-by-one-bag-gives-infinite-play)
-involves normalization of a symbolic universe. Test the fixed-selector
+`--verdict` separately. [R6](STATUS.md#any-invariant-preserved-by-one-bag-gives-infinite-play)
+keeps the symbolic universe abstract during checking. Test the fixed-selector
 bank route early with [`first_loss_kernel_zero`](Proofs/FirstLossSafety.bend)
 before relying on it as an independent kernel path. No proof should
 materialize that universe. Preserve the frozen game and root.

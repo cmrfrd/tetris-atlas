@@ -12,6 +12,12 @@ import ./FamilyCache.bend as Cache
 # and reuse the successor proof wherever the same complete state recurs.
 # Cache.assemble combines the seven replies into the parent win.
 
+# Unfold the name before substituting a literal board. Otherwise conversion
+# can try to decide the whole seven-draw game just to compare the two types.
+def unpack(~mem: G.Board -> Bool, +root: G.State, entry: Cache.Won(~mem, 7n, root)) ->
+  {F.wins(~F.every_move, ~mem, 7n, root) == True{} : Bool}:
+  entry
+
 # Guarantees: a successful play into a winning state answers the current reveal.
 # Why it matters: the kernel need only reduce one move at a time on a shared path.
 law played_draw:

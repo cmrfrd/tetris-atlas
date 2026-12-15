@@ -18,6 +18,12 @@ The same equality suffices for [a fixed policy](Proofs/FamilyPolicyCertificate.b
 whose first-loss count is zero at every length. This second conclusion
 does not require a separate search for a Taylor recurrence.
 
+An alternative [generated proof](REFERENCE.md#isolating-the-first-bag)
+fixes the family predicate and checks every first bag. Its sole remaining
+premise excludes a failed return on the representative side. This can
+be attacked directly without evaluating a multi-gigabyte list in the kernel.
+The same premise yields zero first-loss counts under the visible-turn rule.
+
 The original F1 and F2 concern a **specific** first-bag strategy ending
 on two boards with holes. Neither is a boundary of the new family. A
 targeted C search found no one-bag handoff from either of those boards
@@ -25,7 +31,7 @@ directly into the frozen family. That leaves longer handoffs undecided.
 The new certificate takes its own first moves from the empty board.
 It does not discharge either leaf for the original strategy.
 
-A second route to the same root type is
+The original series approach to the same root type uses
 [`first_loss_taylor_infinite_play`](Proofs/FirstLossSeries.bend).
 Its open obligation is one concrete online policy with a closed successful
 domain containing the empty state, a statewise recurrence with nonzero leading
@@ -213,13 +219,29 @@ Z7  The same premise gives a fixed rule with zero first losses  ✓ kernel
    └─ All accepted landings have a root or its reflection     ✓ native
 ```
 
-The [isolated opening](REFERENCE.md#isolating-the-first-bag) checks
-entry independently. R7 already includes entry if its premise holds.
+The [generated family proof](REFERENCE.md#isolating-the-first-bag)
+provides a second route to the same root. It checks entry independently
+and reduces the remaining problem to a failed return at a representative.
+The two routes are alternatives. Either one would suffice.
 
 ```text
-E7  Empty board to one of 502 boards in one bag                ✓ kernel
-└─ All 502 appear in the frozen family                         ✓ file check
+R6  Board invariant preserved for one bag implies survival     ✓ kernel
+R8  Opening and no failed representative imply survival        ✓ kernel
+Z8  Same premise implies zero first losses at every offset     ✓ kernel
+├─ E7  Every first bag reaches the full family from empty      ✓ kernel
+│  ├─ Online replies at 2,031 positions                        ✓ kernel
+│  └─ All 502 landings satisfy the generated predicate         ✓ kernel
+├─ A failed return would also fail on a representative        ✓ kernel
+└─ No representative fails to return to the full family        ○ kernel
+   ├─ Exact export of all 4,628,646 boards                     ✓ file check
+   └─ All 2,314,655 mirror pairs have winning records          ✓ native
 ```
+
+The final premise concerns every representative admitted by the literal
+predicate. Passing the file check alone gives no moves. Winning records
+alone give no proof that their starting boards cover every possible hit.
+Reflection allows the exported predicate and the stream to choose
+different orientations of a pair.
 
 The original opening still has its own two leaves.
 
@@ -261,6 +283,9 @@ gives the rules for changing this table.
 | R6 | R | reduction | proven | `law invariant_plays_forever: for ~cands, ~inv: G.Board -> Bool, ~step: Inv.Step(~cands, ~inv), start: {inv(G.empty()) == True{} : Bool}` concludes `Branches.InfinitePlay()`, where `Inv.Step` is `@+board -> {inv(board) == True{}} -> {F.wins(~cands, ~inv, 7n, G.State{board, 0}) == True{}}` | `Proofs/Invariant.bend`. Off the path: an alternative to R4 for a described class of boards with a general closure proof. |
 | R7 | R | reduction | proven | `mirrored_streams_play_forever` derives `Branches.InfinitePlay()` from `Cert.test(n, cols, U.build(U32, tree), records) == True{}`, `n == 7n` and `cols == 10n`. | [FamilyCertificate](Proofs/FamilyCertificate.bend), `make verify-family-certificate`. Off the original chain. The kernel checked the implication. Discharging its concrete replay premise is open. |
 | Z7 | R7 | consequence | proven | `mirrored_streams_zero` derives zero `Words.mass` at every offset from the same replay premise. | [FamilyPolicyCertificate](Proofs/FamilyPolicyCertificate.bend), `make verify-family-certificate`. The rule consults only the boundary predicate and the visible turn. |
+| R8 | R | reduction | proven | `representatives_play_forever` derives `Branches.InfinitePlay()` from entry and exclusion of `FailedRepresentative`. The generated `frozen_boundary_suffices` supplies entry for the literal predicate. | [FamilyReturn](Proofs/FamilyReturn.bend) and [FamilyRepresentative](Proofs/FamilyRepresentative.bend). The remaining premise is open in the kernel. |
+| Z8 | R8 | consequence | proven | `first_loss_failed_return` traces a positive first-loss count to an admitted board with a failed one-bag return. The generated `frozen_policy_zero` needs only the premise of `frozen_boundary_suffices` at any offset. | [Fixed policy](Proofs/FamilyPolicy.bend). First-loss counts are for the same fixed selector at all horizons. |
+| E7 | R8 | entry | proven | `frozen_family_opening` wins seven draws from `Game.init()` into the full predicate, using the current piece and remaining mask. | [Generation and kernel check](REFERENCE.md#isolating-the-first-bag). The proof includes the terminal membership equations. |
 | R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
 | C1 | R2 | reduction | proven | `Family.Covers(~mem, ~boards)` for the layers and their mirror images, by `sides_cover` and `BoardLaws.has_sound` | `Proofs/MirrorLayers.bend`, `Proofs/BoardSet.bend`. |
 | F1 | R4 | leaf | open | `def later() -> +List<Boards.BoardSet>` | Data: the layers after layer 1, listing one board of each mirror pair. With layer 0 (the empty board) and layer 1 they must span five cell-count residues mod 10. |

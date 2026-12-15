@@ -8,8 +8,9 @@ The [replay guide](REFERENCE.md#verifying-the-seven-piece-family) describes
 the independent checks in native Bend and the canonical Rust game. The
 Bend soundness theorems derive infinite play and a
 [fixed policy with zero first-loss counts](Proofs/FamilyPolicyCertificate.bend)
-from successful replay and complete coverage. A kernel proof of the
-concrete computation remains open.
+from successful replay and complete coverage. The kernel also checks
+the [first bag from empty](REFERENCE.md#isolating-the-first-bag) against
+the full family. A kernel proof of every later return remains open.
 
 The separate six-row, two-hole training game has a checked guarantee of
 30 draws from empty for every legal bag order.
