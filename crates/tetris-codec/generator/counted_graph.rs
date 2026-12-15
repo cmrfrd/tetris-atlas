@@ -27,7 +27,11 @@
 
 use super::codec_configuration::CodecConfiguration;
 use super::decision_diagram::{DecisionDiagram, Edge, TRUE};
-use crate::table_format::{ACCEPT, REJECT, TERMINAL_NODE_COUNT, TableNode};
+use super::table_writer::TableNode;
+use crate::table_format::{ACCEPT, REJECT};
+
+/// The two terminals occupy the first node indices.
+const TERMINAL_NODE_COUNT: usize = 2;
 
 /// A configuration's decision graph, ready to be written as a table.
 ///

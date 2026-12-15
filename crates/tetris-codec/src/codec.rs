@@ -4,7 +4,7 @@ use crate::decision_table::DecisionTable;
 use crate::limits::{MAX_ROWS, occupancy_modulus};
 use crate::{BoardId, Error, GameDimensions, SupportedConfiguration};
 use const_format::formatcp;
-use std::{fmt, marker::PhantomData};
+use std::marker::PhantomData;
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 use tetris_macros::inline_conditioned;
 
@@ -109,9 +109,6 @@ where
     pub const BOARD_COUNT: u64 =
         <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::BOARD_COUNT;
 
-    /// Fewest bits that hold every ID.
-    pub const ID_BITS: u32 = u64::BITS - (Self::BOARD_COUNT - 1).leading_zeros();
-
     /// Size in bytes of [`BoardId`]'s backing integer.
     pub const ID_BYTES: usize = size_of::<BoardId<C, ROWS, MAX_HOLES>>();
 
@@ -120,11 +117,6 @@ where
     pub const fn new() -> Self {
         let () = Self::GAME_FITS;
         Self { game: PhantomData }
-    }
-
-    /// Returns the bytes of the embedded node and prefix arrays, excluding metadata.
-    pub fn table_payload_bytes(&self) -> usize {
-        Self::TABLE.payload_bytes()
     }
 
     /// Returns the ID of an engine board.
@@ -325,22 +317,6 @@ where
     }
 }
 
-impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> fmt::Debug
-    for BoardCodec<C, ROWS, MAX_HOLES>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
-{
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("BoardCodec")
-            .field("columns", &C::COLS)
-            .field("rows", &ROWS)
-            .field("max_holes", &MAX_HOLES)
-            .field("board_count", &Self::BOARD_COUNT)
-            .finish()
-    }
-}
-
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_truncation,
@@ -418,14 +394,12 @@ pub(crate) mod tests {
     }
 
     /// Checks known one-hole counts, typed IDs and graph traversal boundaries.
-    fn one_hole_api<const R: usize>(count: u64, bits: u32)
+    fn one_hole_api<const R: usize>(count: u64)
     where
         GameDimensions<StandardTetris, R, 1>: SupportedConfiguration,
     {
         let codec = BoardCodec::<StandardTetris, R, 1>::new();
         assert_eq!(codec.len(), count);
-        assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BITS, bits);
-        assert!(codec.table_payload_bytes() > 0);
         assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BYTES, 4);
 
         let mut seed = 0xb38a_8f21_0731_c42d;
@@ -461,9 +435,9 @@ pub(crate) mod tests {
 
     #[test]
     fn one_hole_graphs_preserve_counts_and_use_dense_u32_ids() {
-        one_hole_api::<4>(58_149_719, 26);
-        one_hole_api::<5>(459_948_915, 29);
-        one_hole_api::<6>(2_551_894_523, 32);
+        one_hole_api::<4>(58_149_719);
+        one_hole_api::<5>(459_948_915);
+        one_hole_api::<6>(2_551_894_523);
         let codec = BoardCodec::<StandardTetris, 4, 1>::new();
         let impossible = TetrisBoard::from_limbs([11, 0, 15, 0, 3, 3, 0, 0, 1, 0]);
         assert_eq!(codec.id_u64(&impossible), Err(Error::ImpossibleBoard));
@@ -527,17 +501,14 @@ pub(crate) mod tests {
     fn compiler_derives_counts_widths_and_compact_tables() {
         type Minimum = BoardCodec<StandardTetris, 2, 0>;
         assert_eq!(Minimum::BOARD_COUNT, 25_635);
-        assert_eq!(Minimum::ID_BITS, 15);
         assert_eq!(Minimum::ID_BYTES, 2);
         assert_eq!(Standard::BOARD_COUNT, 392_054_014);
-        assert_eq!(Standard::ID_BITS, 29);
         assert_eq!(Standard::ID_BYTES, 4);
         assert_eq!(BoardCodec::<Game<6, 20>, 3, 2>::BOARD_COUNT, 26_365);
         assert_eq!(
             BoardCodec::<StandardTetris, 20, 0>::BOARD_COUNT,
             3_219_940_489_101
         );
-        assert!(CODEC.table_payload_bytes() <= 384_424);
         assert_eq!(std::mem::size_of::<Standard>(), 0);
         assert_eq!(CODEC.id_rows_u64(&[0; 4]), Ok(0));
     }

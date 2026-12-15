@@ -50,12 +50,10 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
             (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
         });
     eprintln!(
-        "CODEC_FIXTURE {name} samples={} hash={fixture_hash:016x} states={} bits={} id_bytes={} node_bytes={}",
+        "CODEC_FIXTURE {name} samples={} hash={fixture_hash:016x} states={} id_bytes={}",
         rows.len(),
         BoardCodec::<C, R, H>::BOARD_COUNT,
-        BoardCodec::<C, R, H>::ID_BITS,
-        BoardCodec::<C, R, H>::ID_BYTES,
-        codec.table_payload_bytes()
+        BoardCodec::<C, R, H>::ID_BYTES
     );
 
     let mut group = c.benchmark_group(format!("{collection}/{name}"));

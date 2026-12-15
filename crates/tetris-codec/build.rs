@@ -1,7 +1,7 @@
 //! Generates the decision table of every supported codec configuration.
 //!
 //! For each entry of `generator/codec_configuration.rs` this script builds the
-//! configuration's decision graph and writes it as a binary table under `OUT_DIR`. It
+//! configuration's decision graph and writes it as a table file under `OUT_DIR`. It
 //! then writes `codec-tables.rs`, a catalogue the library includes to embed the tables.
 //!
 //! The modules below are shared with the library by path: `limits` and `table_format`
@@ -14,35 +14,22 @@ mod limits;
 #[path = "src/table_format.rs"]
 #[allow(
     dead_code,
-    reason = "The build script uses only the writer half of this shared module"
+    reason = "The build script writes tables and never reads them back"
 )]
 mod table_format;
 
 use anyhow::{Context, Result};
+use generator::table_writer::{self, NodeKind};
 use generator::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
 use std::{
     env,
     fmt::Write,
     fs,
     path::{Path, PathBuf},
-    time::Instant,
 };
 
 /// Directory under `OUT_DIR` that holds one table file per configuration.
 const TABLE_DIRECTORY: &str = "tables";
-
-/// Builds one configuration's decision graph and serializes it as a binary table.
-fn generate_table(configuration: CodecConfiguration) -> Result<Vec<u8>> {
-    let graph = generator::build_graph(configuration)?;
-    Ok(table_format::encode(
-        configuration.cols,
-        configuration.rows,
-        configuration.max_holes,
-        graph.root,
-        graph.board_count,
-        &graph.nodes,
-    ))
-}
 
 /// Writes a file unless it already holds `contents`.
 ///
@@ -69,39 +56,41 @@ fn main() -> Result<()> {
     let tables = out.join(TABLE_DIRECTORY);
     fs::create_dir_all(&tables).context("create codec table directory")?;
 
-    // The catalogue invokes `register_tables!` with one entry per configuration.
+    // The catalogue invokes `register_tables!` with one entry per configuration. A table
+    // file holds only records, so the entry carries everything else about the table.
     let mut catalogue = String::from("register_tables! {\n");
-    let mut report = String::from("columns\trows\tholes\tseconds\tbytes\n");
     for &configuration in SUPPORTED_CONFIGURATIONS {
         let CodecConfiguration {
             cols,
             rows,
             max_holes,
         } = configuration;
+        let cells = cols * rows;
 
-        let start = Instant::now();
-        let table = generate_table(configuration).with_context(|| {
-            format!(
-                "generate codec table for {cols} columns, height cap {rows}, hole cap {max_holes}"
-            )
-        })?;
-        let seconds = start.elapsed().as_secs_f64();
+        let graph = generator::build_graph(configuration);
+        let table = table_writer::encode(&graph.nodes, graph.root, graph.board_count, cells);
         write_if_changed(&tables.join(format!("{configuration}.bin")), &table)?;
 
+        let (kind, record) = match NodeKind::for_graph(graph.nodes.len(), graph.board_count) {
+            NodeKind::Narrow => ("Narrow", "NarrowNode"),
+            NodeKind::Wide => ("Wide", "WideNode"),
+        };
         writeln!(
             catalogue,
-            "    c{cols}_r{rows}_h{max_holes}({cols}, {rows}, {max_holes}) \
-             => \"/{TABLE_DIRECTORY}/{configuration}.bin\","
-        )?;
-        writeln!(
-            report,
-            "{cols}\t{rows}\t{max_holes}\t{seconds:.6}\t{}",
-            table.len()
+            r#"    c{cols}_r{rows}_h{max_holes}({cols}, {rows}, {max_holes}) => {{
+        file: "/{TABLE_DIRECTORY}/{configuration}.bin",
+        root: {root},
+        board_count: {board_count},
+        nodes: {kind}[{record}; {node_count}],
+        prefix_jumps: {prefix_jumps},
+    }},"#,
+            root = graph.root,
+            board_count = graph.board_count,
+            node_count = graph.nodes.len(),
+            prefix_jumps = usize::from(table_writer::has_prefix_jumps(cells)),
         )?;
     }
     catalogue.push_str("}\n");
 
-    write_if_changed(&out.join("codec-tables.rs"), catalogue.as_bytes())?;
-    fs::write(out.join("codec-build.tsv"), report).context("write codec build measurements")?;
-    Ok(())
+    write_if_changed(&out.join("codec-tables.rs"), catalogue.as_bytes())
 }

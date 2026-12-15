@@ -2,66 +2,68 @@
 //!
 //! `codec-tables.rs` in Cargo's `OUT_DIR` invokes `register_tables!` with one entry per
 //! configuration listed in `generator/codec_configuration.rs`. Each entry becomes a module
-//! holding the parsed table, and `lookup` maps the three dimensions to it. The lookup is
+//! holding the embedded table, and `lookup` maps the three dimensions to it. The lookup is
 //! evaluated at compile time, so a codec for an unlisted configuration does not compile.
 //!
 //! ```text
-//!     OUT_DIR/codec-tables.rs                     OUT_DIR/tables/10-4-2.bin
-//!     register_tables! {                                      |
-//!         c10_r4_h2(10, 4, 2) => "/tables/10-4-2.bin",        | include_bytes!
-//!         ...                                                 v
-//!     }                                           mod c10_r4_h2
-//!               |                                   BYTES   the file
-//!               v                                   NARROW  or WIDE: its nodes
-//!     lookup(10, 4, 2) -> Some(c10_r4_h2::TABLE)    PREFIX  its prefix jumps
-//!     lookup(10, 3, 0) -> None                      TABLE   &DecisionTable over them
+//!     OUT_DIR/codec-tables.rs                          OUT_DIR/tables/10-4-2.bin
+//!     register_tables! {                               records only, no header
+//!         c10_r4_h2(10, 4, 2) => {                                |
+//!             file: "/tables/10-4-2.bin",                         | include_bytes!
+//!             root: ...,                                          v
+//!             board_count: ...,                        mod c10_r4_h2
+//!             nodes: Narrow[NarrowNode; ...],            NODES   its nodes
+//!             prefix_jumps: 1,                           PREFIX  its prefix jumps
+//!         },                                             TABLE   &DecisionTable over
+//!         ...                                                    them, with the root
+//!     }                                                          and board count
+//!               |
+//!               v
+//!     lookup(10, 4, 2) -> Some(c10_r4_h2::TABLE)
+//!     lookup(10, 3, 0) -> None
 //! ```
 
 use crate::decision_table::DecisionTable;
 
-macro_rules! include_table {
-    ($file:literal) => {
-        use crate::{
-            decision_table::{DecisionTable, StoredNodes},
-            table_format::{BinaryTable, NarrowNode, NodeKind, PrefixJump, TableHeader, WideNode},
-        };
-
-        pub(crate) const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), $file));
-
-        #[allow(
-            clippy::panic,
-            reason = "invalid generated blobs must fail constant evaluation"
-        )]
-        const DATA: BinaryTable<'static> = match BinaryTable::parse(BYTES) {
-            Ok(table) => table,
-            Err(_) => panic!("invalid embedded codec table"),
-        };
-        const HEADER: TableHeader = DATA.header();
-
-        // A table stores one record width, so the array of the other width is empty.
-        static NARROW: [NarrowNode; DATA.node_count_for(NodeKind::Narrow)] = DATA.narrow_nodes();
-        static WIDE: [WideNode; DATA.node_count_for(NodeKind::Wide)] = DATA.wide_nodes();
-        static PREFIX: [PrefixJump; DATA.prefix_count()] = DATA.prefix_jumps();
-
-        pub(super) const TABLE: &DecisionTable = &DecisionTable {
-            max_holes: HEADER.max_holes as usize,
-            root: HEADER.root,
-            board_count: HEADER.board_count,
-            nodes: if WIDE.is_empty() {
-                StoredNodes::Narrow(&NARROW)
-            } else {
-                StoredNodes::Wide(&WIDE)
-            },
-            prefix: &PREFIX,
-        };
-    };
-}
-
 macro_rules! register_tables {
-    ($($module:ident($cols:literal, $rows:literal, $holes:literal) => $file:literal,)*) => {
+    ($(
+        $module:ident($cols:literal, $rows:literal, $holes:literal) => {
+            file: $file:literal,
+            root: $root:literal,
+            board_count: $board_count:literal,
+            nodes: $kind:ident[$record:ident; $node_count:literal],
+            prefix_jumps: $prefix_jumps:literal,
+        },
+    )*) => {
         $(
-            pub(crate) mod $module {
-                include_table!($file);
+            mod $module {
+                use crate::{
+                    decision_table::{DecisionTable, StoredNodes},
+                    table_format::{$record, PrefixJumps, records},
+                };
+
+                const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), $file));
+                const NODE_BYTES: usize = $node_count * size_of::<$record>();
+                const _: () = assert!(
+                    BYTES.len() == NODE_BYTES + $prefix_jumps * size_of::<PrefixJumps>(),
+                    "embedded codec table does not have the size its catalogue entry states"
+                );
+
+                static NODES: [$record; $node_count] =
+                    records::<$node_count, { size_of::<$record>() }, _>(BYTES, 0);
+                static PREFIX: [PrefixJumps; $prefix_jumps] =
+                    records::<$prefix_jumps, { size_of::<PrefixJumps>() }, _>(BYTES, NODE_BYTES);
+
+                pub(super) const TABLE: &DecisionTable = &DecisionTable {
+                    max_holes: $holes,
+                    root: $root,
+                    board_count: $board_count,
+                    nodes: StoredNodes::$kind(&NODES),
+                    prefix: match PREFIX.as_slice() {
+                        [jumps, ..] => Some(jumps),
+                        [] => None,
+                    },
+                };
             }
         )*
 
@@ -113,8 +115,9 @@ mod tests {
     use super::{supported, table};
     use crate::{
         decision_table::{DecisionTable, StoredNode, StoredNodes},
+        generator::table_writer::{has_prefix_jumps, prefix_jumps},
         generator::{CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph},
-        table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, REJECT, prefix_jumps},
+        table_format::{ACCEPT, NarrowNode, REJECT},
     };
 
     /// Compares every embedded field with a freshly built graph.
@@ -145,18 +148,14 @@ mod tests {
             StoredNodes::Wide(records) => check_records!(records),
         }
 
-        if cols * rows >= PREFIX_CELLS {
-            assert_eq!(table.prefix, prefix_jumps(nodes, graph.root));
-        } else {
-            assert!(table.prefix.is_empty());
-        }
+        let expected = has_prefix_jumps(cols * rows).then(|| prefix_jumps(nodes, graph.root));
+        assert_eq!(table.prefix, expected.as_ref());
     }
 
     #[test]
     fn embedded_tables_match_freshly_built_graphs() {
         for &configuration in SUPPORTED_CONFIGURATIONS {
-            let graph = build_graph(configuration).expect("supported configurations build");
-            compare(configuration, &graph);
+            compare(configuration, &build_graph(configuration));
         }
     }
 
@@ -255,7 +254,7 @@ mod tests {
             root: 2,
             board_count: 1,
             nodes: StoredNodes::Narrow(&NODES),
-            prefix: &[],
+            prefix: None,
         };
 
         check_table_counts(&table, 1);

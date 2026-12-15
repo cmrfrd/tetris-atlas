@@ -99,6 +99,10 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/generator/table_writer.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/board_id.rs"
                 )),
                 include_bytes!(concat!(

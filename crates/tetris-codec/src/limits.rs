@@ -1,20 +1,9 @@
-//! Board geometry limits and the counting facts every part of the codec relies on.
+//! Facts about boards that both the library and the table generator rely on.
 
-/// Smallest board width.
-pub(crate) const MIN_COLS: usize = 1;
-/// Largest width whose canonical engine placement catalog fits in a byte.
-pub(crate) const MAX_COLS: usize = 14;
-/// Smallest height cap supported by the codec.
-pub(crate) const MIN_ROWS: usize = 2;
 /// Largest height cap, and largest game height a codec accepts.
 ///
 /// The engine's 32-bit columns need room above the board for a whole piece.
 pub(crate) const MAX_ROWS: usize = 28;
-
-/// Maximum holes that can lie below the highest occupied cell of each column.
-pub(crate) const fn maximum_holes(cols: usize, rows: usize) -> usize {
-    cols * (rows - 1)
-}
 
 /// Returns `gcd(4, cols)`, the cell-count modulus preserved by play.
 ///

@@ -29,7 +29,7 @@ mod decision_table;
 mod embedded_tables;
 mod error;
 mod limits;
-pub mod table_format;
+mod table_format;
 
 // The build script generates each supported configuration's table with this module.
 // Unit tests compile it too, to audit the embedded tables against freshly built graphs.
@@ -42,8 +42,3 @@ pub use codec::BoardCodec;
 pub use configuration::{Dimensions, GameDimensions, SupportedConfiguration};
 pub use decision_table::DecisionTable;
 pub use error::Error;
-
-mod private {
-    /// Keeps `SupportedConfiguration` from being implemented outside this crate.
-    pub trait Sealed {}
-}

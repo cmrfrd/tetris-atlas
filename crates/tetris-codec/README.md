@@ -61,8 +61,7 @@ They do not track bag order.
 | `encode_rows` / `decode_rows` | The same for bottom-first `[u16; ROWS]` row masks. |
 | `BoardId::try_from(u64)` / `u64::from(id)` | Convert between an ID and a plain integer. |
 | `BOARD_COUNT` | Number of boards the configuration admits. |
-| `ID_BITS` / `ID_BYTES` | Fewest bits that hold every ID, and the size of the ID's integer. |
-| `table_payload_bytes()` | Bytes in the embedded node and prefix arrays. |
+| `ID_BYTES` | Size of the ID's integer. |
 
 Encoding returns an `Error` that names the rule a rejected board breaks. Decoding cannot fail,
 because a `BoardId` is always in range.
@@ -75,7 +74,7 @@ combination stops compilation with a message that names that file. To support a 
 of columns, height cap and hole cap, add an entry to the list.
 
 An entry must have 1 to 14 columns and a height cap of 2 to 28 rows, and its hole cap must not
-exceed what the board can hold. [`src/limits.rs`](src/limits.rs) defines these limits, and every
+exceed what the board can hold. The list's own file defines these limits as constants, and every
 error message is built from its constants. A large hole cap makes the table larger and slower to
 generate.
 
@@ -93,8 +92,8 @@ Every mistake in the list stops the build, at the earliest point it can be known
     not in the list                                                         codec_configuration.rs
 ```
 
-The build script also returns an error, naming the piece and rotation, if a piece shape from the
-canonical engine breaks an assumption the rules rely on.
+The build script also stops, naming the piece and rotation, if a piece shape from the canonical
+engine breaks an assumption the rules rely on.
 
 A codec's height cap must also fit the game's board height, and that height must be at most 28
 rows. A game that breaks this fails to compile.
@@ -252,12 +251,14 @@ argument for each rule. The canonical engine supplies the piece shapes.
       generator/decision_diagram.rs         general engine for Boolean functions of the cells
       generator/admission_rules.rs          the rules above, built with that engine
       generator/counted_graph.rs            table nodes with board counts
-      src/table_format.rs                   binary layout, writer and reader
+      generator/table_writer.rs             writes the nodes as a table file
                    |
                    v
-    one table file per configuration in Cargo's OUT_DIR
+    one table file per configuration in Cargo's OUT_DIR, plus a catalogue
+    that records each table's root, board count and record counts
                    |
                    v
+    src/table_format.rs                     the stored records and the file layout
     src/embedded_tables.rs                  embeds each table; maps a configuration to its table
     src/configuration.rs                    type-level configuration and the ID integer choice
     src/decision_table.rs                   the two walks: rank (encode) and unrank (decode)
@@ -270,8 +271,7 @@ graph. `src/limits.rs` and `src/table_format.rs` are shared by the build script 
 
 The build script runs again only when the generator, the table format or the canonical engine
 changes. It then rebuilds every table, which takes roughly ten seconds, and rewrites only the
-files whose contents changed. It records each table's generation time and size in
-`codec-build.tsv` next to the tables.
+files whose contents changed.
 
 At run time a call touches only the codec's own table:
 
@@ -299,9 +299,8 @@ At run time a call touches only the codec's own table:
 Each configuration has its own embedded arrays, so the linker can discard the tables a program
 does not use. A table stores its nodes in one of two widths, chosen by the size of the graph. A
 table for a board with at least eight cells also stores prefix jumps, which replace the first
-eight steps of encoding with one lookup. The diagram at the top of
-[`src/table_format.rs`](src/table_format.rs) defines the file layout. Inspection tools can pass
-a table file's bytes to `table_format::BinaryTable::parse`.
+eight steps of encoding with one lookup. A table file holds only these records; the diagram at
+the top of [`src/table_format.rs`](src/table_format.rs) draws its layout.
 
 ## Tests and benchmarks
 
@@ -310,7 +309,6 @@ Run these commands from the workspace root:
 ```sh
 cargo test --locked -p tetris-codec
 cargo clippy --locked -p tetris-codec --all-targets -- -D warnings
-cargo run --release -p tetris-codec --example board_roundtrip
 cargo bench -p tetris-benches --bench benches -- board_codec/
 cargo bench -p tetris-benches --bench benches -- board_codec_six_columns/
 ```

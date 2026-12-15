@@ -32,9 +32,7 @@
 //!
 //! The test at the end of this module builds exactly this table.
 
-use crate::table_format::{
-    ACCEPT, NarrowNode, PREFIX_CELLS, PREFIX_ENTRIES, PrefixJump, REJECT, WideNode,
-};
+use crate::table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, PrefixJumps, REJECT, WideNode};
 use tetris_macros::inline_conditioned;
 
 /// Field access shared by the two stored node widths.
@@ -89,9 +87,9 @@ pub struct DecisionTable {
     pub(crate) board_count: u64,
     pub(crate) nodes: StoredNodes,
 
-    /// One jump per pattern of the first [`PREFIX_CELLS`] cells, or empty for a board
-    /// with fewer cells. Encoding uses it to skip those decisions.
-    pub(crate) prefix: &'static [PrefixJump],
+    /// Where the first [`PREFIX_CELLS`] decisions lead, or `None` for a board with fewer
+    /// cells. Encoding uses it to skip those decisions.
+    pub(crate) prefix: Option<&'static PrefixJumps>,
 }
 
 impl DecisionTable {
@@ -117,15 +115,6 @@ impl DecisionTable {
             StoredNodes::Wide(nodes) => unrank(nodes, self.root, id, cells, emit),
         }
     }
-
-    /// Returns the bytes held by the node and prefix arrays.
-    pub(crate) fn payload_bytes(&self) -> usize {
-        let nodes = match self.nodes {
-            StoredNodes::Narrow(nodes) => size_of_val(nodes),
-            StoredNodes::Wide(nodes) => size_of_val(nodes),
-        };
-        nodes + size_of_val(self.prefix)
-    }
 }
 
 /// Walks from the root along the board's cells and sums the skipped zero-branch counts.
@@ -133,7 +122,7 @@ impl DecisionTable {
 pub(crate) fn rank<N: StoredNode>(
     nodes: &[N],
     root: u32,
-    prefix: &[PrefixJump],
+    prefix: Option<&PrefixJumps>,
     cells: usize,
     mut is_occupied: impl FnMut(usize) -> bool,
 ) -> Option<u64> {
@@ -142,17 +131,15 @@ pub(crate) fn rank<N: StoredNode>(
     let mut first_cell = 0;
 
     // A prefix jump replaces the walk over the leading cells with one lookup.
-    if !prefix.is_empty() {
-        debug_assert_eq!(prefix.len(), PREFIX_ENTRIES);
+    if let Some(jumps) = prefix {
         debug_assert!(cells >= PREFIX_CELLS, "prefix exceeds the board's cells");
 
         let mut pattern = 0;
         for cell in 0..PREFIX_CELLS {
             pattern = (pattern << 1) | usize::from(is_occupied(cell));
         }
-        let jump = prefix[pattern];
-        node = jump.node;
-        rank = jump.rank;
+        node = jumps.nodes[pattern];
+        rank = jumps.ranks[pattern];
         first_cell = PREFIX_CELLS;
     }
 
@@ -242,7 +229,7 @@ mod tests {
         for board in 0..8u64 {
             let cells = [board >> 2 & 1, board >> 1 & 1, board & 1];
             let expected = admitted.iter().position(|&b| b == cells);
-            let id = rank(&nodes, ROOT, &[], 3, |cell| cells[cell] == 1);
+            let id = rank(&nodes, ROOT, None, 3, |cell| cells[cell] == 1);
             assert_eq!(id, expected.map(|id| id as u64), "board {cells:?}");
 
             if let Some(id) = id {
@@ -262,13 +249,13 @@ mod tests {
     {
         let codec = BoardCodec::<StandardTetris, R, H>::new();
         let table = <GameDimensions<StandardTetris, R, H> as SupportedConfiguration>::TABLE;
-        assert!(!table.prefix.is_empty());
+        assert!(table.prefix.is_some());
         let without_prefix = DecisionTable {
             max_holes: table.max_holes,
             root: table.root,
             board_count: table.board_count,
             nodes: table.nodes,
-            prefix: &[],
+            prefix: None,
         };
 
         let samples = if codec.len() <= 32_768 {
@@ -306,7 +293,7 @@ mod tests {
         assert!(
             <GameDimensions<Game<1, 20>, 3, 2> as SupportedConfiguration>::TABLE
                 .prefix
-                .is_empty()
+                .is_none()
         );
     }
 }

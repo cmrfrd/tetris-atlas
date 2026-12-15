@@ -15,7 +15,6 @@
 
 use crate::decision_table::DecisionTable;
 use crate::embedded_tables::{board_count, table};
-use crate::private;
 use std::{fmt, hash::Hash};
 use tetris_game::TetrisGameConfig;
 
@@ -32,7 +31,7 @@ pub type GameDimensions<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES:
 /// Requiring it of any other [`Dimensions`] stops compilation with a message that
 /// names that file. Generic code states the bound as
 /// `GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration`.
-pub trait SupportedConfiguration: private::Sealed {
+pub trait SupportedConfiguration {
     /// Number of admitted boards, including the empty board.
     const BOARD_COUNT: u64;
 
@@ -42,8 +41,6 @@ pub trait SupportedConfiguration: private::Sealed {
     /// The decision graph [`BoardCodec`](crate::BoardCodec) walks to encode and decode.
     const TABLE: &'static DecisionTable;
 }
-
-impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
 
 impl<const C: usize, const R: usize, const H: usize> SupportedConfiguration for Dimensions<C, R, H>
 where
