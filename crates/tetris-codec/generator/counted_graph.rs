@@ -22,7 +22,7 @@
 //!                                              0 /  \ 1     two boards
 //!                                            accept  reject
 //!
-//!     admitted boards: 0 0 0 and 0 1 0         IDs 0 and 1
+//!     admitted boards: 000 and 010             IDs 0 and 1
 //! ```
 
 use super::codec_configuration::CodecConfiguration;

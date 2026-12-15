@@ -186,14 +186,14 @@ number to choose a branch.
    accept accept   reject accept  accept reject
 
     board    path               counts added on one-branches     ID
-    0 0 0    root, A, B         none                              0
-    0 0 1    root, A, B         B: 1                              1
-    0 1 1    root, A, C         A: 2, then C: 0                   2
-    1 0 0    root, D, E         root: 3                           3
+    000      root, A, B         none                              0
+    001      root, A, B         B: 1                              1
+    011      root, A, C         A: 2, then C: 0                   2
+    100      root, D, E         root: 3                           3
 
     Decoding ID 2:  root  2 < 3   cell 0 empty
                     A     2 >= 2  cell 1 occupied, 0 remains
-                    C     0 >= 0  cell 2 occupied            ->  board 0 1 1
+                    C     0 >= 0  cell 2 occupied            ->  board 011
 ```
 
 A unit test in [`src/decision_table.rs`](src/decision_table.rs) builds exactly this table.
@@ -210,31 +210,31 @@ arise in play that respects the height cap, so the rules never exclude such a bo
    tetromino without clearing a row.
 
 ```text
-    #  occupied      .  empty      o  the last piece      height cap of 4 in each picture
+    #  occupied    .  empty    o  the last piece    height cap of 4 in each picture
 
-    rule 2: a hole            rule 3: a full row         rule 3: a floating row
-    . . . .                   . . . .                    . . . .
-    # # # .                   . . . .                    # . . #
-    . # # .  <- empty cell    # # # #  <- should have    . . . .  <- empty row below
-    # # # .     under a cell  # . # #     been cleared   # # . #     an occupied row
+    rule 2: a hole         rule 3: a full row       rule 3: a floating row
+    ....                   ....                     ....
+    ###.                   ....                     #..#
+    .##.  <- empty cell    ####  <- should have     ....  <- empty row below
+    ###.     under a cell  #.##     been cleared    ##.#     an occupied row
 
     rule 4: two unsupported top runs
-    # . . . # .     The top row has two runs, in columns 0 and 4. Neither has a
-    . # . . . #     cell directly below it. A piece that ends at the cap can
-    # # # . # #     leave one such run of at most three cells, never two.
-    # # # . # #
+    #...#.    The top row has two runs, in columns 0 and 4. Neither has a
+    .#...#    cell directly below it. A piece that ends at the cap can
+    ###.##    leave one such run of at most three cells, never two.
+    ###.##
 
     rule 5: the isolated-cap family
-    # . # . . .     Columns 0 and 2 reach the cap and are not adjacent.
-    . . # . . .     Column 0 holds the board's only hole, above the floor.
-    # . # . . .     Every other column is solid and no taller than the hole's row.
-    # . # # . .     Lifting any last piece off leaves a board of the same family.
+    #.#...    Columns 0 and 2 reach the cap and are not adjacent.
+    ..#...    Column 0 holds the board's only hole, above the floor.
+    #.#...    Every other column is solid and no taller than the hole's row.
+    #.##..    Lifting any last piece off leaves a board of the same family.
 
     rule 6: separate runs at the cap need a last piece
-    o . . . # .     The top row has two runs, so one piece cannot have made both.
-    o . . . # .     Some tetromino must lift off and leave no empty row. Here the
-    o . . . # #     vertical I marked o can: it stands on the floor and every row
-    o # # . # #     keeps another cell. This board is admitted.
+    o...#.    The top row has two runs, so one piece cannot have made both.
+    o...#.    Some tetromino must lift off and leave no empty row. Here the
+    o...##    vertical I marked o can: it stands on the floor and every row
+    o##.##    keeps another cell. This board is admitted.
 ```
 
 A unit test encodes each pictured board and checks the outcome shown.

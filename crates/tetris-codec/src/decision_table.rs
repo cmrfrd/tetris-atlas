@@ -20,14 +20,14 @@
 //!    accept accept   reject accept  accept reject
 //!
 //!     board    path               counts added on one-branches     ID
-//!     0 0 0    root, A, B         none                              0
-//!     0 0 1    root, A, B         B: 1                              1
-//!     0 1 1    root, A, C         A: 2, then C: 0                   2
-//!     1 0 0    root, D, E         root: 3                           3
+//!     000      root, A, B         none                              0
+//!     001      root, A, B         B: 1                              1
+//!     011      root, A, C         A: 2, then C: 0                   2
+//!     100      root, D, E         root: 3                           3
 //!
 //!     unrank(2):  root  2 < 3   cell 0 empty
 //!                 A     2 >= 2  cell 1 occupied, 0 remains
-//!                 C     0 >= 0  cell 2 occupied            ->  board 0 1 1
+//!                 C     0 >= 0  cell 2 occupied            ->  board 011
 //! ```
 //!
 //! The test at the end of this module builds exactly this table.

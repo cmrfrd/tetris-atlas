@@ -17,31 +17,31 @@
 //! not already implied; each function states its conditions.
 //!
 //! ```text
-//!     #  occupied      .  empty      o  the last piece      height cap of 4 in each picture
+//!     #  occupied    .  empty    o  the last piece    height cap of 4 in each picture
 //!
-//!     rule 2: a hole            rule 3: a full row         rule 3: a floating row
-//!     . . . .                   . . . .                    . . . .
-//!     # # # .                   . . . .                    # . . #
-//!     . # # .  <- empty cell    # # # #  <- should have    . . . .  <- empty row below
-//!     # # # .     under a cell  # . # #     been cleared   # # . #     an occupied row
+//!     rule 2: a hole         rule 3: a full row       rule 3: a floating row
+//!     ....                   ....                     ....
+//!     ###.                   ....                     #..#
+//!     .##.  <- empty cell    ####  <- should have     ....  <- empty row below
+//!     ###.     under a cell  #.##     been cleared    ##.#     an occupied row
 //!
 //!     rule 4: two unsupported top runs
-//!     # . . . # .     The top row has two runs, in columns 0 and 4. Neither has a
-//!     . # . . . #     cell directly below it. A piece that ends at the cap can
-//!     # # # . # #     leave one such run of at most three cells, never two.
-//!     # # # . # #
+//!     #...#.    The top row has two runs, in columns 0 and 4. Neither has a
+//!     .#...#    cell directly below it. A piece that ends at the cap can
+//!     ###.##    leave one such run of at most three cells, never two.
+//!     ###.##
 //!
 //!     rule 5: the isolated-cap family
-//!     # . # . . .     Columns 0 and 2 reach the cap and are not adjacent.
-//!     . . # . . .     Column 0 holds the board's only hole, above the floor.
-//!     # . # . . .     Every other column is solid and no taller than the hole's row.
-//!     # . # # . .     Lifting any last piece off leaves a board of the same family.
+//!     #.#...    Columns 0 and 2 reach the cap and are not adjacent.
+//!     ..#...    Column 0 holds the board's only hole, above the floor.
+//!     #.#...    Every other column is solid and no taller than the hole's row.
+//!     #.##..    Lifting any last piece off leaves a board of the same family.
 //!
 //!     rule 6: separate runs at the cap need a last piece
-//!     o . . . # .     The top row has two runs, so one piece cannot have made both.
-//!     o . . . # .     Some tetromino must lift off and leave no empty row. Here the
-//!     o . . . # #     vertical I marked o can: it stands on the floor and every row
-//!     o # # . # #     keeps another cell. This board is admitted.
+//!     o...#.    The top row has two runs, so one piece cannot have made both.
+//!     o...#.    Some tetromino must lift off and leave no empty row. Here the
+//!     o...##    vertical I marked o can: it stands on the floor and every row
+//!     o##.##    keeps another cell. This board is admitted.
 //! ```
 //!
 //! Each rule is a function that narrows the set of boards, applied in order:
