@@ -3765,6 +3765,7 @@ dependencies = [
  "anyhow",
  "bytemuck",
  "const_format",
+ "quote",
  "tetris-game",
  "tetris-macros",
 ]

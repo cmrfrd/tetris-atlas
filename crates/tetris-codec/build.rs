@@ -19,10 +19,9 @@ mod table_format;
 use anyhow::{Context, Result};
 use generator::counted_graph::{self, NodeKind};
 use generator::{CodecConfiguration, SUPPORTED_CONFIGURATIONS};
+use quote::{format_ident, quote};
 use std::{
-    env,
-    fmt::Write,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -51,7 +50,7 @@ fn main() -> Result<()> {
 
     // The catalogue invokes `register_tables!` with one entry per configuration. A table
     // file holds only records, so the entry carries everything else about the table.
-    let mut catalogue = String::from("register_tables! {\n");
+    let mut entries = Vec::new();
     for &configuration in SUPPORTED_CONFIGURATIONS {
         let CodecConfiguration {
             cols,
@@ -64,28 +63,37 @@ fn main() -> Result<()> {
         let table = counted_graph::encode(&graph.nodes, graph.root, graph.board_count, cells);
         write_if_changed(&tables.join(format!("{configuration}.bin")), &table)?;
 
-        let (kind, record) = match NodeKind::for_graph(graph.nodes.len(), graph.board_count) {
-            NodeKind::Narrow => ("Narrow", "NarrowNode"),
-            NodeKind::Wide => ("Wide", "WideNode"),
+        let module = format_ident!("c{cols}_r{rows}_h{max_holes}");
+        let file = format!("/{TABLE_DIRECTORY}/{configuration}.bin");
+        let root = graph.root;
+        let board_count = graph.board_count;
+        let occupancy_modulus = generator::admission_rules::occupancy_modulus(cols);
+        let (kind, record) = match NodeKind::for_graph(graph.nodes.len(), board_count) {
+            NodeKind::Narrow => (format_ident!("Narrow"), format_ident!("NarrowNode")),
+            NodeKind::Wide => (format_ident!("Wide"), format_ident!("WideNode")),
         };
-        writeln!(
-            catalogue,
-            r#"    c{cols}_r{rows}_h{max_holes}({cols}, {rows}, {max_holes}) => {{
-        file: "/{TABLE_DIRECTORY}/{configuration}.bin",
-        root: {root},
-        board_count: {board_count},
-        occupancy_modulus: {occupancy_modulus},
-        nodes: {kind}[{record}; {node_count}],
-        prefix_jumps: {prefix_jumps},
-    }},"#,
-            root = graph.root,
-            board_count = graph.board_count,
-            occupancy_modulus = generator::admission_rules::occupancy_modulus(cols),
-            node_count = graph.nodes.len(),
-            prefix_jumps = usize::from(counted_graph::has_prefix_jumps(cells)),
-        )?;
-    }
-    catalogue.push_str("}\n");
+        let node_count = graph.nodes.len();
+        let prefix_jumps = usize::from(counted_graph::has_prefix_jumps(cells));
 
-    write_if_changed(&out.join("codec-tables.rs"), catalogue.as_bytes())
+        entries.push(quote! {
+            #module(#cols, #rows, #max_holes) => {
+                file: #file,
+                root: #root,
+                board_count: #board_count,
+                occupancy_modulus: #occupancy_modulus,
+                nodes: #kind[#record; #node_count],
+                prefix_jumps: #prefix_jumps,
+            },
+        });
+    }
+
+    let catalogue = quote! {
+        register_tables! {
+            #(#entries)*
+        }
+    };
+    write_if_changed(
+        &out.join("codec-tables.rs"),
+        catalogue.to_string().as_bytes(),
+    )
 }
