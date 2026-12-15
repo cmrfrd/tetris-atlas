@@ -3319,6 +3319,30 @@ few column words: which move is played depends on the whole surface,
 as the zone result and the rule-table result already said in other
 words.
 
+### Shape filters on the family do not leave a closed part
+
+Question: is there a much smaller closed family inside the 4,628,646
+boards, picked out by the shape of the board? One check has time for
+about 32,000 records, so only a family near 60,000 boards reopens a
+proof by replay.
+
+How the family splits (my count over the list):
+
+| Filter | Boards |
+|---|---:|
+| Neighbouring columns within 1 of each other | 8,990 |
+| Neighbouring columns within 2 | 454,223 |
+| No column above height 4 | 844,615 |
+| Fewer than 20 cells | 626,527 |
+
+**Smooth boards (within 2) do not close.** The plain prune of the
+454,223 boards (all placements, any holes inside the bag, landings
+must be in the list) ends empty: 123,163, 16,033, 46, none after four
+rounds (`artifacts/director/symbolic/smooth/d2`, `symbolic-d prune -H 20
+-k 127` with `PRUNE_CHAOTIC=1 PRUNE_SKY=2` on the filtered list; the
+counts between rounds depend on timing, the empty end does not).
+Boards up to height 4 and 5 were already refuted as whole universes.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
