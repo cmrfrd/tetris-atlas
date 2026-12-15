@@ -2622,9 +2622,10 @@ sub-list to a fixed point answers exactly for that sub-list.
 The director rebuilt the first four lists from the family file with
 its own script (byte-identical to the worker's) and reran the first
 two in the table layout without `PRUNE_CHAOTIC`: the same round
-counts. It also reran the third with `PRUNE_CHAOTIC`: empty after
-five rounds. The other rows are the worker's runs. The two cut runs
-prove nothing; they resume with the same command.
+counts. It also reran the third and fourth with `PRUNE_CHAOTIC`:
+empty after five rounds, and empty after eight rounds across 13
+cuts of 300 seconds. The last two rows are the worker's runs; a cut
+proves nothing, and both resume with the same command.
 
 Greedy shrinking (`PRUNE_SHRINK`) was not run: it needs one stored
 strategy per board, a full round over the family.
