@@ -1,8 +1,11 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
+use crate::board_id::BoardId;
+use crate::configuration::{GameDimensions, SupportedConfiguration};
 use crate::decision_table::DecisionTable;
-use crate::{BoardId, Error, GameDimensions, SupportedConfiguration};
+use crate::error::Error;
 use std::marker::PhantomData;
+use tetris_game::config::constants::BackingColType;
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 use tetris_macros::inline_conditioned;
 
@@ -35,7 +38,7 @@ use tetris_macros::inline_conditioned;
 /// ```
 ///
 /// ```
-/// use tetris_codec::{BoardCodec, BoardId};
+/// use tetris_codec::{board_id::BoardId, codec::BoardCodec};
 /// use tetris_game::{StandardTetris, TetrisBoard};
 ///
 /// const CODEC: BoardCodec<StandardTetris, 4, 2> = BoardCodec::new();
@@ -47,13 +50,13 @@ use tetris_macros::inline_conditioned;
 /// // An ID converts to and from a plain integer; the conversion back is range-checked.
 /// let raw = u64::from(id);
 /// assert_eq!(BoardId::try_from(raw)?, id);
-/// # Ok::<(), tetris_codec::Error>(())
+/// # Ok::<(), tetris_codec::error::Error>(())
 /// ```
 ///
 /// Only the configurations listed in `generator/codec_configuration.rs` compile:
 ///
 /// ```compile_fail,E0277
-/// use tetris_codec::BoardCodec;
+/// use tetris_codec::codec::BoardCodec;
 /// use tetris_game::StandardTetris;
 /// let _: Option<BoardCodec<StandardTetris, 3, 2>> = None;
 /// ```
@@ -61,7 +64,7 @@ use tetris_macros::inline_conditioned;
 /// The height cap must fit the engine's board:
 ///
 /// ```compile_fail,E0080
-/// use tetris_codec::BoardCodec;
+/// use tetris_codec::codec::BoardCodec;
 /// use tetris_game::{TetrisGameConfig, TetrisPieceBagState};
 /// #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 /// struct ThreeRows;
@@ -158,7 +161,7 @@ where
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
-        let mut columns = [0u32; C::COLS];
+        let mut columns: [BackingColType; C::COLS] = [0; C::COLS];
         if Self::CELLS <= u64::BITS as usize {
             let mut packed = 0u64;
             Self::TABLE.unrank(id.into(), Self::CELLS, |_, occupied| {
@@ -168,11 +171,12 @@ where
             let column_mask = (1u64 << ROWS) - 1;
             for (x, column) in columns.iter_mut().enumerate() {
                 let bits = (packed >> ((C::COLS - 1 - x) * ROWS)) & column_mask;
-                *column = u32::try_from(bits).expect("a masked column fits u32");
+                *column = BackingColType::try_from(bits)
+                    .expect("a masked column fits the engine's column type");
             }
         } else {
             Self::TABLE.unrank(id.into(), Self::CELLS, |cell, occupied| {
-                columns[cell / ROWS] |= u32::from(occupied) << (ROWS - 1 - cell % ROWS)
+                columns[cell / ROWS] |= BackingColType::from(occupied) << (ROWS - 1 - cell % ROWS)
             });
         }
 
@@ -258,7 +262,7 @@ where
 }
 
 /// Converts column masks to row masks, bottom row first.
-fn rows_of<const COLS: usize, const ROWS: usize>(columns: &[u32; COLS]) -> [u16; ROWS] {
+fn rows_of<const COLS: usize, const ROWS: usize>(columns: &[BackingColType; COLS]) -> [u16; ROWS] {
     std::array::from_fn(|y| {
         columns.iter().enumerate().fold(0, |row, (x, &column)| {
             row | u16::from((column >> y) & 1 == 1) << x

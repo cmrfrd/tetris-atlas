@@ -25,12 +25,12 @@ Use the repository's pinned nightly Rust toolchain.
 #![feature(generic_const_exprs)]
 #![allow(incomplete_features)]
 
-use tetris_codec::{BoardCodec, BoardId};
+use tetris_codec::{board_id::BoardId, codec::BoardCodec};
 use tetris_game::{StandardTetris, TetrisBoard};
 
 const CODEC: BoardCodec<StandardTetris, 4, 2> = BoardCodec::new();
 
-fn main() -> Result<(), tetris_codec::Error> {
+fn main() -> Result<(), tetris_codec::error::Error> {
     let board = TetrisBoard::from_limbs([3, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
     let id = CODEC.encode(&board)?;
     assert_eq!(CODEC.decode(id), board);

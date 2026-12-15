@@ -240,7 +240,7 @@ mod tests {
         }));
         assert_eq!(
             crate::state::board_id(&bad),
-            Err(tetris_codec::Error::ImpossibleBoard)
+            Err(tetris_codec::error::Error::ImpossibleBoard)
         );
         assert!(p.impossible(&bad));
 

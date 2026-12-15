@@ -2,7 +2,8 @@
 
 use crate::fixtures::codec::SAMPLES;
 use criterion::{Criterion, Throughput, black_box};
-use tetris_codec::{BoardCodec, GameDimensions, SupportedConfiguration};
+use tetris_codec::codec::BoardCodec;
+use tetris_codec::configuration::{GameDimensions, SupportedConfiguration};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
 /// Times both public representations after checking the fixed fixtures and all inverses.

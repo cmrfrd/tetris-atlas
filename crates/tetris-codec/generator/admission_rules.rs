@@ -60,6 +60,7 @@
 
 use super::codec_configuration::{CodecConfiguration, MAX_COLS, maximum_holes};
 use super::decision_diagram::{DecisionDiagram, Edge, FALSE, TRUE, not};
+use tetris_game::config::constants::BackingColType;
 use tetris_game::{Rotation, TetrisPiece};
 
 /// Number of cells in a tetromino.
@@ -103,7 +104,7 @@ pub(crate) fn admitted_boards(configuration: CodecConfiguration) -> (DecisionDia
 }
 
 /// A piece's cells as one bit mask per board column, bit `y` for row `y`.
-type ColumnMasks = [u32; MAX_COLS];
+type ColumnMasks = [BackingColType; MAX_COLS];
 
 struct Rules {
     diagram: DecisionDiagram,
@@ -155,7 +156,7 @@ impl Rules {
     }
 
     /// Returns the function "column `x` holds exactly the cells in `mask`".
-    fn column_equals(&mut self, x: usize, mask: u32) -> Edge {
+    fn column_equals(&mut self, x: usize, mask: BackingColType) -> Edge {
         let mut matches = TRUE;
         for y in 0..self.rows {
             let cell = self.cell(x, y);
@@ -551,7 +552,7 @@ impl Rules {
 
 /// One tetromino orientation as column masks with its lowest cell in row 0.
 struct Orientation {
-    masks: [u32; MAX_PIECE_WIDTH],
+    masks: [BackingColType; MAX_PIECE_WIDTH],
     width: usize,
     height: usize,
 }
@@ -587,7 +588,7 @@ impl Orientation {
     /// Returns a description of the first broken assumption: the shape is empty or too
     /// wide, does not have [`TETROMINO_CELLS`] cells, does not span `height` rows, or
     /// has a row whose cells are not contiguous.
-    fn from_engine_masks(engine_masks: &[u32], height: usize) -> Result<Self, String> {
+    fn from_engine_masks(engine_masks: &[BackingColType], height: usize) -> Result<Self, String> {
         let width = engine_masks.len();
         if !(1..=MAX_PIECE_WIDTH).contains(&width) {
             return Err(format!(
@@ -614,7 +615,7 @@ impl Orientation {
         }
 
         let occupied_rows = masks.iter().fold(0, |rows, mask| rows | mask);
-        let spanned_rows = (u32::BITS - occupied_rows.leading_zeros()) as usize;
+        let spanned_rows = (BackingColType::BITS - occupied_rows.leading_zeros()) as usize;
         if spanned_rows != height {
             return Err(format!(
                 "shape spans {spanned_rows} rows, but the engine reports a height of {height}"
@@ -641,7 +642,7 @@ impl Orientation {
     }
 
     /// Returns the masks of the columns the orientation occupies.
-    fn columns(&self) -> &[u32] {
+    fn columns(&self) -> &[BackingColType] {
         &self.masks[..self.width]
     }
 }
@@ -657,11 +658,13 @@ pub(crate) mod tests {
     use super::{
         CodecConfiguration, MAX_COLS, MAX_PIECE_WIDTH, Orientation, Rules, TETROMINO_CELLS,
     };
+    use crate::codec::BoardCodec;
     use crate::codec::tests::{CODEC, Game, random};
+    use crate::configuration::{GameDimensions, SupportedConfiguration};
     use crate::decision_table::{rank, unrank};
+    use crate::error::Error;
     use crate::generator::decision_diagram::DecisionDiagram;
     use crate::table_format::WideNode;
-    use crate::{BoardCodec, Error, GameDimensions, SupportedConfiguration};
     use std::sync::LazyLock;
     use tetris_game::{
         Column, Rotation, TetrisBoard, TetrisPiece, TetrisPieceOrientation, TetrisPiecePlacement,

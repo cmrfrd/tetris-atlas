@@ -1,6 +1,8 @@
 //! Board IDs that carry their codec configuration in their type.
 
-use crate::{BoardCodec, Error, GameDimensions, SupportedConfiguration};
+use crate::codec::BoardCodec;
+use crate::configuration::{GameDimensions, SupportedConfiguration};
+use crate::error::Error;
 use std::{fmt, hash::Hash, marker::PhantomData};
 use tetris_game::TetrisGameConfig;
 use tetris_macros::inline_conditioned;
@@ -12,21 +14,21 @@ use tetris_macros::inline_conditioned;
 /// alignment. Encoding returns IDs; [`TryFrom<u64>`] checks a plain integer.
 ///
 /// ```
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::StandardTetris;
 /// let id: BoardId<StandardTetris, 2, 0> = 0u64.try_into()?;
 /// let raw: u16 = id.get();
 /// assert_eq!(raw, 0);
 /// assert_eq!(std::mem::size_of_val(&id), 2);
 /// assert_eq!(u64::from(id), 0);
-/// # Ok::<(), tetris_codec::Error>(())
+/// # Ok::<(), tetris_codec::error::Error>(())
 /// ```
 ///
 /// The configuration is part of the type, so an ID cannot be used with another codec.
 /// A different hole cap is a different type, even when the backing integer matches:
 ///
 /// ```compile_fail
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::StandardTetris;
 /// fn change_holes(id: BoardId<StandardTetris, 2, 1>) -> BoardId<StandardTetris, 2, 2> {
 ///     id
@@ -36,7 +38,7 @@ use tetris_macros::inline_conditioned;
 /// So is a different height cap:
 ///
 /// ```compile_fail
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::StandardTetris;
 /// fn change_height(id: BoardId<StandardTetris, 4, 1>) -> BoardId<StandardTetris, 5, 1> {
 ///     id
@@ -46,7 +48,7 @@ use tetris_macros::inline_conditioned;
 /// And a different game, even with the same dimensions:
 ///
 /// ```compile_fail
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::{StandardTetris, TetrisGameConfig, TetrisPieceBagState};
 /// #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 /// struct OtherTetris;
@@ -63,7 +65,7 @@ use tetris_macros::inline_conditioned;
 /// An ID cannot be built from its fields:
 ///
 /// ```compile_fail
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::StandardTetris;
 /// let _ = BoardId::<StandardTetris, 2, 0> {
 ///     value: 0u16,
@@ -74,7 +76,7 @@ use tetris_macros::inline_conditioned;
 /// ID types exist only for supported configurations:
 ///
 /// ```compile_fail,E0277
-/// use tetris_codec::BoardId;
+/// use tetris_codec::board_id::BoardId;
 /// use tetris_game::StandardTetris;
 /// let _: Option<BoardId<StandardTetris, 3, 2>> = None;
 /// ```
@@ -82,7 +84,7 @@ use tetris_macros::inline_conditioned;
 /// Decoding takes an ID, not a plain integer:
 ///
 /// ```compile_fail
-/// use tetris_codec::BoardCodec;
+/// use tetris_codec::codec::BoardCodec;
 /// use tetris_game::StandardTetris;
 /// let codec = BoardCodec::<StandardTetris, 2, 0>::new();
 /// let plain: u64 = 0;
@@ -175,8 +177,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::BoardId;
-    use crate::configuration::id_bytes;
-    use crate::{BoardCodec, Error, GameDimensions, SupportedConfiguration, codec::tests::Game};
+    use crate::codec::{BoardCodec, tests::Game};
+    use crate::configuration::id_integer::id_bytes;
+    use crate::configuration::{GameDimensions, SupportedConfiguration};
+    use crate::error::Error;
     use tetris_game::{StandardTetris, TetrisGameConfig};
 
     #[test]

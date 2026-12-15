@@ -79,7 +79,7 @@ pub(crate) enum StoredNodes {
 
 /// One supported configuration's decision graph, embedded at compile time.
 ///
-/// Fields are private to the crate. Use [`BoardCodec`](crate::BoardCodec) for encoding,
+/// Fields are private to the crate. Use [`BoardCodec`](crate::codec::BoardCodec) for encoding,
 /// decoding, counts and storage statistics.
 pub struct DecisionTable {
     /// The configuration's hole cap, and the number every admitted board's cell count
@@ -197,9 +197,10 @@ pub(crate) fn unrank<N: StoredNode>(
 #[cfg(test)]
 mod tests {
     use super::{DecisionTable, rank, unrank};
+    use crate::codec::BoardCodec;
     use crate::codec::tests::{Game, random};
+    use crate::configuration::{GameDimensions, SupportedConfiguration};
     use crate::table_format::{ACCEPT, REJECT, WideNode};
-    use crate::{BoardCodec, GameDimensions, SupportedConfiguration};
     use tetris_game::StandardTetris;
 
     /// Builds the table drawn in the module documentation and checks every row of it.
