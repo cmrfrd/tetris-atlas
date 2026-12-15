@@ -14,6 +14,10 @@ the full family. The [shard proof](REFERENCE.md#check-a-pair-of-starts-and-the-f
 joins the opening and one later record. The kernel still needs the
 winning records and complete coverage for the entire family.
 
+Read [how we found the seven-bag solution](solution/README.md) for the
+earlier proofs, the search that closed the family, a worked opening and
+the argument from one bag to infinite play.
+
 The [portable witness](REFERENCE.md#preserve-the-frozen-witness) packages
 the strategy, pinned verifier sources, proof files and replay receipts.
 Use the [archive instructions](scripts/family-bundle/README.md) to check
