@@ -2762,6 +2762,60 @@ What it means: the family found needs holes inside a bag, and more
 than one at a time. A game on ten heights alone has no closed
 family up to height 7.
 
+### The seven-kind family verified in full by a second program (worker-3)
+
+Branch `experiment/w3-verify`, integrated 2026-12-15. The 4,628,646
+boards came from one program, `symbolic.c`. Before, a second program
+had replayed 1,500 of them. Now a second program has replayed
+**every one**.
+
+`search-c/verify_family.c` shares no code with the search. It builds
+the seven pieces from their cells by quarter turns and has its own
+drop, row-clear and loss code. For each board of the family it walks
+every position (board, kinds left) that play can reach in one bag,
+takes one move per kind left from a stream, and requires that the
+move is a legal hard drop, does not lose, and that the seventh piece
+ends on a board of the family. The stream is the strategy the search
+found (`PRUNE_STREAM`); it supplies the choice of moves and nothing
+else. A missing or extra move, a missing or repeated board, or a cut
+stream fails.
+
+The worker's full run, in 93 chunks of 50,000 boards: **`VERIFY_OK`**,
+4,628,646 boards, 5,719,406,683 positions, 12,225,095,711 moves, no
+board ever above 12 rows, about four hours of wall time on a loaded
+machine.
+
+Checked by the director on the merged source:
+
+- **Engine.** On 1,000,000 fresh random (board, kind) pairs (seed
+  20261215; 756,217 boards with holes, 572,871 with 16 rows or more)
+  the set of resulting boards and which drops lose equal those of
+  the canonical Rust engine `crates/tetris-game`, through the new
+  `examples/drop_sets.rs`: `XCHECK_OK`, 23,137,688 results, no
+  mismatch.
+- **Negative controls.** On a 300-board stream that verifies, each
+  of the six mutations is rejected with its reason: an illegal move,
+  an end board outside the family, a dropped move, a dropped board,
+  a repeated board, a cut stream.
+- **Chunks.** Three chunks rerun from scratch (the first, the
+  middle one and the last: 128,646 boards, 355,442,588 moves), all
+  `CHUNK_OK`. A full rerun by the director is in progress
+  (`artifacts/director/verify`).
+- **Summary.** `verify_family summary` over the worker's 93 logs
+  prints `VERIFY_OK roots=4628646`; it trusts the `CHUNK_OK` lines
+  in those logs.
+- The search tool's reference results are unchanged, and the Rust
+  example passes `cargo fmt --check` and `cargo clippy -D warnings`.
+
+What it is: a closed set of boards that contains the empty board,
+with a selected legal move for every piece at every reachable
+position, verified against the canonical engine's rules by a program
+independent of the one that found it. In the terms of the root
+AGENTS.md that is milestones M2 and M3 at the level of native
+programs. What it is not: a Bend proof. F1 and F2 stay open, and the
+family is too large to be checked in Bend by either method measured
+above.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

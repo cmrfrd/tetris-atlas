@@ -1004,6 +1004,22 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   compact layout for any hole-free list with heights up to 8, such as
   a sub-list of a height-6 family, which otherwise loads as a table
   and refuses this mode.
+  **Verify.** `search-c/verify_family.c` is an independent checker
+  of a closed family (own pieces, drop, clear and loss code):
+  `cc -O3 -std=c11 -o BIN/verify_family proofs-bend/search-c/verify_family.c`.
+  `scripts/verify-family-chunks.sh FAMILY FIRST COUNT [CHUNK] [MAXSECS]`
+  (`BIN`, `OUT`, `THREADS` in the environment; `BIN` holds `symbolic`
+  and `verify_family`) pipes the strategies of a `PRUNE_ROOTS` sample
+  written with `PRUNE_STREAM=FILE` into `verify_family run` and
+  appends `CHUNK_OK` or `CHUNK_FAIL` to `OUT/chunk_<i>.log`; a rerun
+  skips finished chunks. `verify_family summary FAMILY OUT/chunk_*.log`
+  prints `VERIFY_OK` when the chunks cover every line once; it trusts
+  the `CHUNK_OK` lines. Engine check against `crates/tetris-game`:
+  `verify_family xgen SEED N > Q`, then
+  `cargo run --release -p tetris-game --example drop_sets < Q | verify_family xcmp Q`
+  must print `XCHECK_OK`. `verify_family mutate MODE FAMILY` makes
+  the negative controls (illegal, endout, dropmove, droproot,
+  duproot, truncate).
   `PRUNE_INHOLES=K` (prune, samples and share) restricts the game:
   a placement is legal only if the board after the drop and its
   clears has at most K holes; K=0 is play on hole-free boards only.
