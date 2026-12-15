@@ -418,7 +418,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn one_hole_graphs_preserve_counts_and_use_dense_u32_ids() {
+    fn one_hole_graphs_preserve_counts_and_dense_ids() {
         one_hole_api::<4>(58_149_719);
         one_hole_api::<5>(459_948_915);
         one_hole_api::<6>(2_551_894_523);
@@ -481,7 +481,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn compiler_derives_counts_widths_and_compact_tables() {
+    fn compiler_derives_counts_and_zero_sized_codecs() {
         type Minimum = BoardCodec<StandardTetris, 2, 0>;
         assert_eq!(Minimum::BOARD_COUNT, 25_635);
         assert_eq!(Standard::BOARD_COUNT, 392_054_014);
@@ -616,6 +616,75 @@ pub(crate) mod tests {
         }
 
         assert_eq!(CODEC.board_from_u64(u64::MAX), Err(Error::InvalidId));
+    }
+
+    /// Builds the standard engine board with the given row masks, bottom row first.
+    fn board_of<const R: usize>(
+        rows: [u16; R],
+    ) -> TetrisBoard<{ StandardTetris::COLS }, { StandardTetris::ROWS }> {
+        let mut columns = [0; StandardTetris::COLS];
+        for (x, column) in columns.iter_mut().enumerate() {
+            for (y, row) in rows.iter().enumerate() {
+                *column |= BackingColType::from((row >> x) & 1) << y;
+            }
+        }
+        TetrisBoard::from_limbs(columns)
+    }
+
+    /// Both encoders name the same rule for a rejected board.
+    #[test]
+    fn engine_boards_and_row_masks_report_the_same_rejection() {
+        for (rows, error) in [
+            ([0b00_1111, 0, 0b00_0011, 0], Error::EmptyInternalRow),
+            ([1023, 0b00_0011, 0, 0], Error::FullRow),
+            ([0b00_0001, 0, 0, 0], Error::OccupancyResidue),
+            ([0b01_1111, 0b00_1000, 0b00_1111, 0], Error::TooManyHoles),
+            (
+                [0b11_0111, 0b11_0111, 0b10_0010, 0b01_0001],
+                Error::UnsupportedTopRun,
+            ),
+            ([5, 1, 1, 5], Error::ImpossibleBoard),
+        ] {
+            assert_eq!(CODEC.encode_rows(&rows), Err(error), "rows={rows:?}");
+            assert_eq!(CODEC.encode(&board_of(rows)), Err(error), "rows={rows:?}");
+        }
+    }
+
+    /// A top run's support is the row directly below it, at any height cap.
+    #[test]
+    fn unsupported_top_runs_are_judged_by_the_row_directly_below() {
+        // Columns 0 and 4 reach the cap of five over a hole in row 3. Row 2 has cells
+        // in both columns, but they are not directly below the top row.
+        let rows = [0b1_0011, 0b1_0011, 0b1_0011, 0b0_0010, 0b1_0001];
+        let codec = BoardCodec::<StandardTetris, 5, 2>::new();
+        assert_eq!(codec.encode_rows(&rows), Err(Error::UnsupportedTopRun));
+        assert_eq!(codec.encode(&board_of(rows)), Err(Error::UnsupportedTopRun));
+    }
+
+    #[test]
+    fn top_run_support_allows_one_unsupported_run_of_at_most_three_cells() {
+        const COLS: usize = 10;
+        for (top, below, supported) in [
+            (0, 0, true),
+            // One unsupported run: three cells are allowed, four are not.
+            (0b0000_0111, 0, true),
+            (0b0000_1111, 0, false),
+            (0b11_1000_0000, 0, true),
+            (0b11_1100_0000, 0, false),
+            // One cell below any part of a run supports the whole run.
+            (0b0000_1111, 0b0000_1000, true),
+            (0b0000_1111, 0b0001_0000, false),
+            // Two unsupported runs are not allowed; supporting either one is enough.
+            (0b0010_0001, 0, false),
+            (0b0010_0001, 0b0010_0000, true),
+            (0b0010_0001, 0b0000_0001, true),
+        ] {
+            assert_eq!(
+                top_runs_are_supported(top, below, COLS),
+                supported,
+                "top={top:#012b} below={below:#012b}"
+            );
+        }
     }
 
     /// Folds a fixed sample of ID-to-board mappings into one number.
