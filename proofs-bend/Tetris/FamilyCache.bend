@@ -75,3 +75,9 @@ def exhausted(cursor: Cursor) -> Bool:
 
 def check(~mem: G.Board -> Bool, depth: Nat, state: G.State, moves: +List<P.AtlasMove>) -> Bool:
   exhausted(walk(~mem, depth, state, moves, Cold{}))
+
+# The native traversal re-reads the bucket after its children succeed,
+# so even a child in the same bucket stays in the chain.
+def remember(pair: Array<Cache> & Cache, index: U32, depth: Nat, state: G.State) -> Array<Cache>:
+  (cache, old) = pair
+  Array.set(Cache, cache, index, Saved{depth, state, old})
