@@ -1004,6 +1004,11 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   compact layout for any hole-free list with heights up to 8, such as
   a sub-list of a height-6 family, which otherwise loads as a table
   and refuses this mode.
+  `scripts/eval-bench/run.sh [1 2 3 4]` reruns the checker-throughput
+  measurements (step cost, hole-free placement, one-bag search, board
+  sets) and prints CPU seconds and peak memory per file; it writes
+  under `artifacts/director/eval-bench/` and needs the witness family
+  file for item 4 (`FAMILY=PATH` overrides).
   `scripts/family-diagram.py FAMILY.txt [ORDER [random]]` prints the
   size of the merged decision diagram of a hole-free list (ten
   heights per board, column order ORDER), or of a random set of the

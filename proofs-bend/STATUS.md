@@ -2622,8 +2622,9 @@ sub-list to a fixed point answers exactly for that sub-list.
 The director rebuilt the first four lists from the family file with
 its own script (byte-identical to the worker's) and reran the first
 two in the table layout without `PRUNE_CHAOTIC`: the same round
-counts. The other rows are the worker's runs. The two cut runs prove
-nothing; they resume with the same command.
+counts. It also reran the third with `PRUNE_CHAOTIC`: empty after
+five rounds. The other rows are the worker's runs. The two cut runs
+prove nothing; they resume with the same command.
 
 Greedy shrinking (`PRUNE_SHRINK`) was not run: it needs one stored
 strategy per board, a full round over the family.
@@ -2659,6 +2660,54 @@ What it means: with the result above on rule tables, neither the
 family nor the play on it has a short description of the kinds
 tried, and no part of it found so far stands alone. A list of this
 size cannot be checked in Bend (see the certificate section above).
+
+### What the checker can evaluate when the check is computed (worker-2)
+
+Branch `experiment/w2-eval`, integrated 2026-12-14 (measurements
+only; the generators are now `scripts/eval-bench/`). The question:
+if a closure check is computed inside the checker, with no strategy
+literal, how large a family can one 4-hour, 8 GiB check cover? The
+leanest form was measured: hole-free boards as ten small numbers,
+moves that fit the surface exactly, a plain one-bag search.
+
+The checker has no machine words: a `U32` is evaluated bit by bit,
+and a small `Nat` steps in constant time. So the heights are ten
+`Nat`s, not packed words.
+
+| Measurement | Worker | Director's rerun |
+| --- | --- | --- |
+| One loop iteration on `Nat` (10^6 iterations) | 22 µs, memory flat | 20.3 µs, 218 MB |
+| One loop iteration on `U32` | 320 µs, memory grows | not rerun |
+| One hole-free placement on ten heights (10^5 calls) | 37 µs | 37 µs, 200 MB |
+| One search node (21 roots, 653,470 nodes, about ten placements a node) | 254 µs | 245 µs, 492 MB |
+| The whole 4,628,646-board family as a set literal (prefix trie on seven columns, string leaves) | 16.7 MB of source, 1.5 GB, 164 µs a query | 16.7 MB, 1.6 GB, 100,000 queries in 20 CPU seconds |
+| `Tetris/BoardSet.bend`, 1,000 boards | 9.7 ms an insert, 5.6 ms a query | not rerun |
+
+Two things follow. **The family itself is not the obstacle:** all
+4,628,646 boards load as one literal in a few seconds, and a
+membership test costs a sixth of a millisecond. **The search is:**
+one check has time for about 57 million nodes. A plain search costs
+35,000 to 108,000 nodes for a board that wins (the measured roots;
+their target was any hole-free board up to height 6, weaker than the
+family). Even a search that tried the right move first every time
+visits 13,700 nodes a board without a memo. That is about 3,300
+boards a check at best and about 700 as measured, against at least
+695,343 boards needed. One check would cover them only at fewer
+than about 80 nodes a board (the worker's extrapolation, an
+estimate from the measured rates).
+
+The exact-fit game also loses at once from the empty board: an S or
+a Z drawn first has no placement on a flat floor without a hole. So
+play from the empty board needs boards with holes inside a bag.
+
+A bridge from this form to `G.play` was assessed, not proven: it
+would rest on the frame laws and `fast_play_same`; the hardest
+lemma is that solid columns land a piece exactly when the heights
+under it fit.
+
+What it means: a computed check does not rescue a family of this
+size either. The gap is a factor of several hundred with the
+simplest search, not a matter of tuning.
 
 ### Two long plan-search slices ended without an answer
 
