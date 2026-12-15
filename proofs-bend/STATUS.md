@@ -2990,8 +2990,13 @@ Checked by the director on the merged source:
   a repeated board, a cut stream.
 - **Chunks.** Three chunks rerun from scratch (the first, the
   middle one and the last: 128,646 boards, 355,442,588 moves), all
-  `CHUNK_OK`. A full rerun by the director is in progress
-  (`artifacts/director/verify`).
+  `CHUNK_OK`. The director's full rerun of all 93 chunks
+  (`artifacts/director/verify`, two threads, resumed once at its
+  time limit) ends `VERIFY_OK roots=4628646`: 5,720,356,801
+  positions and 12,226,966,699 edges, greatest height 12. The totals
+  differ from the worker's by under 0.02% because the generator's
+  choice among winning moves depends on thread timing; each run
+  verifies the stream it produced.
 - **Summary.** `verify_family summary` over the worker's 93 logs
   prints `VERIFY_OK roots=4628646`; it trusts the `CHUNK_OK` lines
   in those logs.
