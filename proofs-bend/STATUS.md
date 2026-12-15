@@ -3389,6 +3389,8 @@ How the family splits (my count over the list):
 |---|---:|
 | Neighbouring columns within 1 of each other | 8,990 |
 | Neighbouring columns within 2 | 454,223 |
+| Neighbouring columns within 3 | 1,882,333 |
+| Neighbouring columns within 4 | 3,371,859 |
 | No column above height 4 | 844,615 |
 | Fewer than 20 cells | 626,527 |
 
@@ -3399,6 +3401,13 @@ rounds (`artifacts/director/symbolic/smooth/d2`, `symbolic-d prune -H 20
 -k 127` with `PRUNE_CHAOTIC=1 PRUNE_SKY=2` on the filtered list; the
 counts between rounds depend on timing, the empty end does not).
 Boards up to height 4 and 5 were already refuted as whole universes.
+
+**Nor do the boards within 3.** The 1,882,333 boards whose neighbouring
+columns are within 3 of each other end empty after nine rounds:
+1,170,522, 846,404, 630,267, 447,196, 258,811, 86,415, 4,676, 2, none
+(`artifacts/director/symbolic/smooth/d3`; one round was cut and
+resumed). So every closed part of the family has a board with a step
+of at least 4 between neighbouring columns.
 
 **Light boards (fewer than 20 cells) do not close either.** The same
 prune of the 626,527 boards ends empty after three rounds: 65,327,
