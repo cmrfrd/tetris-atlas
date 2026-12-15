@@ -1344,7 +1344,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    #[ignore = "complete forward engine closure across multiple small board universes"]
     fn all_piece_order_forward_closures_have_no_false_exclusions() {
         forward_closure::<Game<1, 20>, 3, 2>();
         forward_closure::<Game<2, 20>, 3, 1>();
@@ -1473,7 +1472,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    #[ignore = "fixed-seed canonical engine audit of the one-hole graph configurations"]
     fn one_hole_legal_histories_have_no_false_exclusions() {
         legal_histories::<StandardTetris, 4, 1>();
         legal_histories::<StandardTetris, 5, 1>();
@@ -1481,7 +1479,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    #[ignore = "fixed-seed legal engine histories with unconstrained hole excursions"]
     fn legal_seven_bag_histories_have_no_false_exclusions() {
         legal_histories::<StandardTetris, 4, 2>();
         legal_histories::<Game<6, 20>, 4, 2>();

@@ -317,7 +317,8 @@ cargo bench -p tetris-benches --bench benches -- board_codec_six_columns/
 The tests compare every board of several small configurations with an independent oracle that
 replays moves in the canonical engine. They also check round trips, counts, error precision, the
 embedded tables against freshly built graphs, and the Boolean engine against truth tables.
-Ignored audits additionally check that legal histories are never excluded. Passing these checks
+Audits replay legal play in the engine and check that no board it reaches is excluded, and a
+pinned digest per ten-column configuration detects any renumbering of IDs. Passing these checks
 does not prove that every represented board is reachable.
 Run the repository's full workspace checks before merging.
 

@@ -377,7 +377,9 @@ mod tests {
     };
     use crate::generator::codec_configuration::CodecConfiguration;
     use crate::generator::decision_diagram::{DecisionDiagram, TRUE, not};
-    use crate::table_format::{ACCEPT, NarrowNode, PREFIX_CELLS, PrefixJumps, REJECT, records};
+    use crate::table_format::{
+        ACCEPT, NarrowNode, PREFIX_CELLS, PREFIX_ENTRIES, PrefixJumps, REJECT, WideNode, records,
+    };
 
     /// The byte order of the machine running the tests, which is also their target.
     const NATIVE: ByteOrder = if cfg!(target_endian = "big") {
@@ -466,10 +468,8 @@ mod tests {
         }
     }
 
-    /// A board with enough cells gets its prefix jumps after the nodes.
-    #[test]
-    fn prefix_jumps_follow_the_nodes() {
-        // A chain that accepts only the empty board of PREFIX_CELLS cells.
+    /// Builds a graph that accepts only the empty board of `PREFIX_CELLS` cells.
+    fn empty_board_chain() -> (Vec<TableNode>, u32) {
         let mut nodes = vec![TERMINAL; 2];
         let mut below = ACCEPT;
         for _ in 0..PREFIX_CELLS {
@@ -480,7 +480,13 @@ mod tests {
             });
             below = u32::try_from(nodes.len() - 1).expect("node index fits u32");
         }
-        let root = below;
+        (nodes, below)
+    }
+
+    /// A board with enough cells gets its prefix jumps after the nodes.
+    #[test]
+    fn prefix_jumps_follow_the_nodes() {
+        let (nodes, root) = empty_board_chain();
 
         let bytes = encode(&nodes, root, 1, PREFIX_CELLS, NATIVE);
         let node_bytes = nodes.len() * size_of::<NarrowNode>();
@@ -511,5 +517,44 @@ mod tests {
 
         let big = encode(&nodes, 2, 1, 1, ByteOrder::Big);
         assert_eq!(big[last_record..], [5, 6, 7, 8, 1, 2, 3, 4]);
+    }
+
+    /// Checks the same property for the other records a table can hold: wide nodes and
+    /// prefix jumps.
+    #[test]
+    fn byte_order_reverses_each_integer_of_wide_nodes_and_prefix_jumps() {
+        let (nodes, root) = empty_board_chain();
+
+        // A board count beyond u32 selects wide records.
+        let board_count = u64::from(u32::MAX) + 1;
+        let little = encode(&nodes, root, board_count, PREFIX_CELLS, ByteOrder::Little);
+        let big = encode(&nodes, root, board_count, PREFIX_CELLS, ByteOrder::Big);
+        assert_eq!(
+            little.len(),
+            nodes.len() * size_of::<WideNode>() + size_of::<PrefixJumps>()
+        );
+        assert_eq!(big.len(), little.len());
+        assert_ne!(big, little);
+
+        // The width of every integer, in file order: each node's count and two children,
+        // then every prefix rank, then every prefix node.
+        let widths = nodes
+            .iter()
+            .flat_map(|_| [size_of::<u64>(), size_of::<u32>(), size_of::<u32>()])
+            .chain(std::iter::repeat_n(size_of::<u64>(), PREFIX_ENTRIES))
+            .chain(std::iter::repeat_n(size_of::<u32>(), PREFIX_ENTRIES));
+
+        let mut offset = 0;
+        for width in widths {
+            let mut reversed = little[offset..offset + width].to_vec();
+            reversed.reverse();
+            assert_eq!(
+                big[offset..offset + width],
+                reversed,
+                "integer at byte {offset}"
+            );
+            offset += width;
+        }
+        assert_eq!(offset, little.len());
     }
 }

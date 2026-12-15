@@ -627,4 +627,134 @@ pub(crate) mod tests {
 
         assert_eq!(CODEC.board_from_u64(u64::MAX), Err(Error::InvalidId));
     }
+
+    /// Folds a fixed sample of ID-to-board mappings into one number.
+    ///
+    /// The sample is the first ID, the last ID and 1,024 IDs drawn from a fixed seed.
+    fn id_mapping_digest<const R: usize, const H: usize>() -> u64
+    where
+        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
+    {
+        const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+        const FNV_PRIME: u64 = 0x0100_0000_01b3;
+
+        let codec = BoardCodec::<StandardTetris, R, H>::new();
+        let mut seed = 0x1d5f_ee5a_2c9b_7d43;
+        let ids = [0, codec.len() - 1]
+            .into_iter()
+            .chain((0..1024).map(|_| random(&mut seed) % codec.len()));
+
+        let mut digest = FNV_OFFSET;
+        for id in ids {
+            let rows = codec.rows_from_u64(id).expect("sampled ID is in range");
+            let bytes = id
+                .to_le_bytes()
+                .into_iter()
+                .chain(rows.iter().flat_map(|row| row.to_le_bytes()));
+            for byte in bytes {
+                digest = (digest ^ u64::from(byte)).wrapping_mul(FNV_PRIME);
+            }
+        }
+        digest
+    }
+
+    /// Pins which board every ID names in the ten-column configurations.
+    ///
+    /// Stored IDs keep their meaning only while these digests hold. Round trips and
+    /// counts would not notice a consistent renumbering; this test does. Change a value
+    /// here only together with a rule change that is meant to renumber boards.
+    #[test]
+    fn ids_of_the_ten_column_configurations_are_pinned() {
+        macro_rules! digests {
+            ($(($rows:literal, $holes:literal)),* $(,)?) => {
+                [$((($rows, $holes), id_mapping_digest::<$rows, $holes>())),*]
+            };
+        }
+        let actual: [((usize, usize), u64); 20] = digests![
+            (2, 0),
+            (2, 1),
+            (2, 2),
+            (2, 4),
+            (4, 0),
+            (4, 1),
+            (4, 2),
+            (4, 3),
+            (4, 4),
+            (5, 0),
+            (5, 1),
+            (5, 2),
+            (5, 3),
+            (5, 4),
+            (6, 0),
+            (6, 1),
+            (6, 2),
+            (6, 3),
+            (6, 4),
+            (20, 0)
+        ];
+
+        // ((height cap, hole cap), digest)
+        let expected = [
+            ((2, 0), 0xfc07_4e31_5e5e_97ed),
+            ((2, 1), 0x7f53_abb9_d17f_a93a),
+            ((2, 2), 0xbd23_4b87_6649_055d),
+            ((2, 4), 0x446b_4759_864b_9057),
+            ((4, 0), 0xda98_227a_a00b_2f37),
+            ((4, 1), 0xd5c3_885a_699a_23df),
+            ((4, 2), 0x9906_754a_f871_12b0),
+            ((4, 3), 0xecaa_aca8_35cb_db3d),
+            ((4, 4), 0xe671_fd19_938e_7efd),
+            ((5, 0), 0x3297_1c47_d910_36ee),
+            ((5, 1), 0xa5cc_9d01_b311_00ae),
+            ((5, 2), 0x8aef_4132_3336_3644),
+            ((5, 3), 0x9503_87f1_9f3d_6aec),
+            ((5, 4), 0xa9fc_a234_a682_bd9e),
+            ((6, 0), 0x591c_459a_1f74_2879),
+            ((6, 1), 0x7d42_666b_4714_3a90),
+            ((6, 2), 0x5324_5cba_3403_0153),
+            ((6, 3), 0x301d_e50f_a813_881c),
+            ((6, 4), 0xd003_7c78_bcf1_7336),
+            ((20, 0), 0x8f2a_455d_665b_e924),
+        ];
+        assert_eq!(actual, expected);
+    }
+
+    /// Checks that larger IDs name later boards in the documented order.
+    fn check_id_order<const R: usize, const H: usize>()
+    where
+        GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
+    {
+        let codec = BoardCodec::<StandardTetris, R, H>::new();
+        let mut seed = 0x6a09_e667_f3bc_c908;
+        let mut ids: Vec<u64> = (0..1024).map(|_| random(&mut seed) % codec.len()).collect();
+        ids.extend([0, codec.len() - 1]);
+        ids.sort_unstable();
+        ids.dedup();
+
+        // Column 0 is compared first. Within a column a higher row is a higher bit, so
+        // comparing the masks as numbers compares the cells from the top down.
+        let columns = |id| {
+            *codec
+                .board_from_u64(id)
+                .expect("sampled ID is in range")
+                .as_limbs()
+        };
+        for pair in ids.windows(2) {
+            assert!(
+                columns(pair[0]) < columns(pair[1]),
+                "IDs {} and {} name boards in the wrong order",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// IDs sort boards by column, and within a column from the top cell down.
+    #[test]
+    fn ids_sort_boards_by_column_then_from_the_top_cell_down() {
+        check_id_order::<2, 0>();
+        check_id_order::<4, 2>();
+        check_id_order::<6, 4>();
+        check_id_order::<20, 0>();
+    }
 }
