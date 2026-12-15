@@ -21,7 +21,11 @@
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
 # a stationary policy from the finite game relation. Algebra/FirstLossScore.lean
 # connects a separated scalar certificate to the standard-game solver.
-# A small order for a concrete survival policy remains open.
+# FamilyPolicyCertificate.mirrored_streams_zero takes a different route.
+# Given a successful seven-draw certificate, it proves loss_count is zero
+# at every offset for one fixed selector. This needs no recurrence bound.
+# The concrete stream computation is checked natively. Its kernel proof
+# remains open, as does finding a short recurrence before proving safety.
 # FirstLossReachable proves the exact zero-window criterion on successful
 # descendants. FirstLossHandoff composes winning horizons and
 # FirstLossHorizonPolicy realizes them with a single visible-turn rule.
@@ -125,10 +129,8 @@
 
 import Base
 import ./Arithmetic.bend as A
-import ./BagCount.bend as Count
+import ./BagPhase.bend as Phase
 import ./FirstLossRational.bend as Rational
-import ./FullClear.bend as Clear
-import ./MaskHistory.bend as Mask
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/Game.bend as G
 import ../Tetris/BagPrefixes.bend as Radix
@@ -502,40 +504,6 @@ law first_loss_prefix_extension:
 def first_loss_prefix_extension(turns,pad,remaining):
   Rational.extension(turns,pad,remaining)
 
-def nonempty_phase(+m: U32, +n: Nat, size: {Cells.column_count(m) == n : Nat}, nonempty: {U32.is_zero(m) == False{} : Bool}) ->
-  {A.predecessor(n) == next_phase(n) : Nat}:
-  match n:
-    case 0n:
-      Empty.absurd({0n == 6n : Nat},A.false_true(Equal.trans(Bool,False{},U32.is_zero(m),True{},
-        Equal.sym(Bool,U32.is_zero(m),False{},nonempty),Equal.cong(U32,Bool,U32.is_zero,m,0,Clear.count_zero(m,size)))))
-    case 1n+k: {==}
-
-def mask_phase(+m: U32, empty: Bool, aligned: {U32.is_zero(m) == empty : Bool}) ->
-  {A.predecessor(Cells.column_count(G.refill(m,empty))) == next_phase(Cells.column_count(m)) : Nat}:
-  match empty:
-    case True{}:
-      %Equal.sym(U32,m,0,Clear.zero_true(m,aligned)) : {6n == next_phase(Cells.column_count(_)) : Nat}
-      {==}
-    case False{}: nonempty_phase(m,Cells.column_count(m),{==},aligned)
-
-def AfterDraw(+k: Nat, drawn: Maybe<&2,G.Turn>) -> Data:
-  match drawn:
-    case None{}: Unit
-    case Some{t}: {Cells.column_count(State.turn_bag(t)) == k : Nat}
-
-def drawn_phase(+k: Nat, +effective: U32, +drawn: Maybe<&2,G.Turn>,
-  exact: State.DrawCount(effective,drawn), phase: {A.predecessor(Cells.column_count(effective)) == k : Nat}) -> AfterDraw(k,drawn):
-  match drawn:
-    case None{}: Unit{}
-    case Some{G.Turn{b,+m,p}}:
-      Equal.trans(Nat,Cells.column_count(m),A.predecessor(Cells.column_count(effective)),k,
-        Equal.cong(Nat,Nat,A.predecessor,1n+Cells.column_count(m),Cells.column_count(effective),exact),phase)
-
-def after_draw(+x: G.State, +p: G.Piece) -> AfterDraw(next_phase(Cells.column_count(State.state_bag(x))),G.draw(x,p)):
-  +m = State.state_bag(x)
-  drawn_phase(next_phase(Cells.column_count(m)),G.refill(m,U32.is_zero(m)),G.draw(x,p),
-    Count.draw(x,p),mask_phase(m,U32.is_zero(m),{==}))
-
 def FailureWeight(+step: Maybe<&2,G.Outcome>, +w: Nat) -> Data:
   {loss_branch(w,y => 0n,step) == Nat.mul(loss_branch(1n,y => 0n,step),w) : Nat}
 
@@ -546,7 +514,7 @@ def scale_failure(+step: Maybe<&2,G.Outcome>, +w: Nat) -> FailureWeight(step,w):
     case Some{G.TopOut{}}: Equal.sym(Nat,Nat.add(w,0n),w,A.add_zero(w))
     case Some{G.Played{y,lines}}: {==}
 
-def scale_first(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +pad: Nat, +k: Nat, +drawn: Maybe<&2,G.Turn>, phase: AfterDraw(k,drawn)) ->
+def scale_first(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +pad: Nat, +k: Nat, +drawn: Maybe<&2,G.Turn>, phase: Phase.AfterDraw(k,drawn)) ->
   {failed_with_suffix(~D,~choose,ctx,pad,drawn) == Nat.mul(loss_branch(1n,y => 0n,V.step(~D,~choose,ctx,drawn)),prefix_count(pad,k)) : Nat}:
   match drawn:
     case None{}: {==}
@@ -564,33 +532,15 @@ def sum_scaled(~f: G.Piece -> Nat, ~g: G.Piece -> Nat, ~w: Nat, ~each: @+p: G.Pi
         {sum_terms(~f,Con{p,rest}) == _ : Nat}
       add_equal(f(p),Nat.mul(g(p),w),sum_terms(~f,rest),Nat.mul(sum_terms(~g,rest),w),each(p),sum_scaled(~f,~g,~w,~each,rest))
 
-def kept_phase(+k: Nat, +bag: U32, +out: G.Outcome, kept: State.PlayMask(bag,out),
-  phase: {Cells.column_count(bag) == k : Nat}) -> LiveIn(~(y => {Cells.column_count(State.state_bag(y)) == k : Nat}),Some{out}):
-  match out:
-    case G.Invalid{}: Unit{}
-    case G.TopOut{}: Unit{}
-    case G.Played{G.State{board,+m},lines}:
-      Equal.trans(Nat,Cells.column_count(m),Cells.column_count(bag),k,Equal.cong(U32,Nat,Cells.column_count,m,bag,kept),phase)
-
-def moved_phase(+k: Nat, +t: G.Turn, move: P.AtlasMove, phase: {Cells.column_count(State.turn_bag(t)) == k : Nat}) ->
-  LiveIn(~(y => {Cells.column_count(State.state_bag(y)) == k : Nat}),Some{P.play_move(t,move)}):
-  match move:
-    case P.AtlasMove{+r,+col}: kept_phase(k,State.turn_bag(t),G.play(t,r,col),Mask.play(t,r,col),phase)
-
-def step_phase(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +k: Nat, +drawn: Maybe<&2,G.Turn>, phase: AfterDraw(k,drawn)) ->
-  LiveIn(~(y => {Cells.column_count(State.state_bag(y)) == k : Nat}),V.step(~D,~choose,ctx,drawn)):
-  match drawn:
-    case None{}: Unit{}
-    case Some{+t}: moved_phase(k,t,choose(ctx,t),phase)
-
-def live_scale(~f: G.State -> Nat, ~g: G.State -> Nat, ~w: Nat, ~inside: G.State -> Data,
-  ~each: @+y: G.State -> inside(y) -> {f(y) == Nat.mul(g(y),w) : Nat}, +step: Maybe<&2,G.Outcome>, member: LiveIn(~inside,step)) ->
+def live_scale(~f: G.State -> Nat, ~g: G.State -> Nat, ~w: Nat, ~k: Nat,
+  ~each: @+y: G.State -> {Cells.column_count(State.state_bag(y)) == k : Nat} -> {f(y) == Nat.mul(g(y),w) : Nat},
+  +step: Maybe<&2,G.Outcome>, phase: Phase.AfterPlay(k,step)) ->
   {loss_branch(0n,f,step) == Nat.mul(loss_branch(0n,g,step),w) : Nat}:
   match step:
     case None{}: {==}
     case Some{G.Invalid{}}: {==}
     case Some{G.TopOut{}}: {==}
-    case Some{G.Played{+y,lines}}: each(y,member)
+    case Some{G.Played{+y,lines}}: each(y,phase)
 
 def suffix_count(+pad: Nat, +i: Nat, remaining: Nat) -> Nat:
   prefix_count(pad,phase_after(1n+i,remaining))
@@ -609,16 +559,16 @@ def extended_scale(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~pad: Nat, +i:
       +k = next_phase(Cells.column_count(State.state_bag(x)))
       sum_scaled(~(p => failed_with_suffix(~D,~choose,ctx,pad,G.draw(x,p))),
         ~(p => loss_branch(1n,y => 0n,V.step(~D,~choose,ctx,G.draw(x,p)))),~prefix_count(pad,k),
-        ~(p => scale_first(~D,~choose,ctx,pad,k,G.draw(x,p),after_draw(x,p))),G.pieces())
+        ~(p => scale_first(~D,~choose,ctx,pad,k,G.draw(x,p),Phase.after_draw(x,p))),G.pieces())
     case 1n++n:
       +k = next_phase(Cells.column_count(State.state_bag(x)))
       +w = suffix_count(pad,n,k)
       sum_scaled(~(p => loss_branch(0n,y => extended_loss(~D,~choose,~pad,n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),
         ~(p => loss_branch(0n,y => loss_count(~D,~choose,n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),~w,
         ~(p => live_scale(~(y => extended_loss(~D,~choose,~pad,n,ctx,y)),~(y => loss_count(~D,~choose,n,ctx,y)),~w,
-          ~(y => {Cells.column_count(State.state_bag(y)) == k : Nat}),~(y => phase => align_scale(~D,~choose,~pad,n,ctx,y,k,phase,
+          ~k,~(y => phase => align_scale(~D,~choose,~pad,n,ctx,y,k,phase,
               extended_scale(~D,~choose,~pad,n,ctx,y))),V.step(~D,~choose,ctx,G.draw(x,p)),
-          step_phase(~D,~choose,ctx,k,G.draw(x,p),after_draw(x,p)))),G.pieces())
+          Phase.step_phase(~D,~choose,ctx,k,G.draw(x,p),Phase.after_draw(x,p)))),G.pieces())
 
 def times_one(n: Nat) -> {n == Nat.mul(n,1n) : Nat}:
   match n:

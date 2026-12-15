@@ -4,8 +4,8 @@ This worktree is the Bend2 proof project. Its target is infinite safe play from
 an empty 20×10 board, with hard drop only, no hold or lookahead, and every legal
 ordering of every seven-piece bag. The environment reveals the current piece;
 the player then chooses a move. The player may know which pieces remain in the
-current bag. Infinite play is open; the
-[obligation tree](OBLIGATIONS.md) records what is proven and what is not.
+current bag. Distinguish the [exhaustive native certificate](STATUS.md#seven-piece-family-certificate)
+from the [open kernel obligations](OBLIGATIONS.md).
 
 ## Read first
 
@@ -75,6 +75,12 @@ The [research-director skill](../.agents/skills/research-director/SKILL.md)
 gives the rules for moving a hole and for worker agents.
 
 ## Validation and documentation
+
+For the [seven-piece family](REFERENCE.md#verifying-the-seven-piece-family),
+run `make verify-family-certificate` for the kernel implications and native
+move catalog. For a concrete certificate, run the full replay and controls
+in the reference. Report the kernel verdict, native coverage and canonical
+Rust replay separately. Per-chunk success does not establish global closure.
 
 For symbolic viability, run the [focused kernel and native checks](REFERENCE.md#running-the-viability-controls).
 Keep the seven-row observations separate from proof dependencies so

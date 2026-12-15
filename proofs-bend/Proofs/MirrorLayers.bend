@@ -361,6 +361,18 @@ def sides_cover_joined(+layers: +List<Boards.BoardSet>, +board: G.Board,
   {P.member(G.State{board, 0}, B.boundary_states(L.join(L.all_boards(layers), ML.mirror_boards(L.all_boards(layers))))) == True{} : Bool}:
   sides_cover(layers, board, found)
 
+# Share the actual closure proof between the bank and the stationary
+# selector. Keep the joined list explicit. Unfolding a closed win while
+# converting between two spellings of the list can run a full bag search.
+def mirrored_closure(~layers: +List<Boards.BoardSet>,
+  handed: {ML.handoffs(~F.every_move, ~layers, layers) == True{} : Bool}) ->
+  {F.closed(~F.every_move, ~(b => ML.either_side(layers, b)),
+    L.join(L.all_boards(layers), ML.mirror_boards(L.all_boards(layers)))) == True{} : Bool}:
+  +listed = handoffs_closed(~F.every_move, ~layers, layers, handed)
+  Layered.closed_append(~F.every_move, ~(b => ML.either_side(layers, b)),
+    L.all_boards(layers), ML.mirror_boards(L.all_boards(layers)), listed,
+    closed_mirror(~(b => ML.either_side(layers, b)), ~(+b => side_invariant(layers, b)), L.all_boards(layers), listed))
+
 # Guarantees: if the first layer holds the empty board and every layer hands off, under every rotation at every column, to a board that some layer holds or whose mirror image some layer holds, one bank and entry survive every finite legal draw sequence from the new game.
 # Why it matters: a layered family lists one board of each mirror pair, which halves every layer and every strategy table of the open theorem.
 law mirrored_layers_play_forever:
@@ -370,18 +382,7 @@ law mirrored_layers_play_forever:
     Con{Boards.insert(first, G.empty()), later}) == True{} : Bool}
   Branches.InfinitePlay()
 def mirrored_layers_play_forever(first, later, handed):
-  # The board list is written as the join it is, never as `ML.all_boards`:
-  # with concrete layers a conversion between the two forms of an
-  # `F.closed` term would run a whole bag search.
-  +listed = handoffs_closed(~F.every_move, ~Con{Boards.insert(first, G.empty()), later},
-    Con{Boards.insert(first, G.empty()), later}, handed)
-  +closed = Layered.closed_append(~F.every_move, ~(board => ML.either_side(Con{Boards.insert(first, G.empty()), later}, board)),
-    L.all_boards(Con{Boards.insert(first, G.empty()), later}),
-    ML.mirror_boards(L.all_boards(Con{Boards.insert(first, G.empty()), later})),
-    listed,
-    closed_mirror(~(board => ML.either_side(Con{Boards.insert(first, G.empty()), later}, board)),
-      ~(+board => side_invariant(Con{Boards.insert(first, G.empty()), later}, board)),
-      L.all_boards(Con{Boards.insert(first, G.empty()), later}), listed))
+  +closed = mirrored_closure(~Con{Boards.insert(first, G.empty()), later}, handed)
   Family.boundary_family_plays_forever(~F.every_move,
     ~(board => ML.either_side(Con{Boards.insert(first, G.empty()), later}, board)),
     ~L.join(L.all_boards(Con{Boards.insert(first, G.empty()), later}), ML.mirror_boards(L.all_boards(Con{Boards.insert(first, G.empty()), later}))),
@@ -409,4 +410,11 @@ def one_layer_instance(from: Boards.BoardSet,
   handed: {L.handoff(~F.every_move, ~(board => Boards.has(Boards.insert(Boards.Vacant{}, G.empty()), board)), from) == True{} : Bool}) ->
   {L.handoff(~F.every_move, ~(board => ML.either_side([Boards.insert(Boards.Vacant{}, G.empty())], board)), from) == True{} : Bool}:
   handoff_widen(~F.every_move, ~[Boards.insert(Boards.Vacant{}, G.empty())], ~Boards.insert(Boards.Vacant{}, G.empty()),
+    ~start_inside(), from, handed)
+
+# The two widening laws require their own instance in the kernel translator.
+def one_side_instance(from: Boards.BoardSet,
+  handed: {L.handoff(~F.every_move, ~(b => ML.either_side([Boards.insert(Boards.Vacant{}, G.empty())], b)), from) == True{} : Bool}) ->
+  {L.handoff(~F.every_move, ~(b => ML.either_side([Boards.insert(Boards.Vacant{}, G.empty())], b)), from) == True{} : Bool}:
+  handoff_widen_side(~F.every_move, ~[Boards.insert(Boards.Vacant{}, G.empty())], ~Boards.insert(Boards.Vacant{}, G.empty()),
     ~start_inside(), from, handed)

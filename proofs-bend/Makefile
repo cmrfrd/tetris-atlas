@@ -61,6 +61,11 @@ ENTRIES += Proofs/StrategyTable.bend Examples/StrategyTable.bend Proofs/TableFam
 ENTRIES += Examples/StrategyTableData.bend Examples/StrategyTableZero.bend Examples/StrategyTableOne.bend Examples/StrategyTableJoin.bend
 ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
 ENTRIES += Proofs/MirrorLayers.bend Examples/MirrorLayers.bend
+ENTRIES += Proofs/FamilyShards.bend Proofs/FamilyInsert.bend Proofs/FamilyCache.bend Proofs/FamilyCacheArray.bend
+ENTRIES += Proofs/FamilyDraw.bend
+ENTRIES += Proofs/BagPhase.bend Proofs/FamilyPolicy.bend Proofs/FamilyPolicyCertificate.bend
+ENTRIES += Proofs/FamilyStream.bend Proofs/FamilyDomain.bend Proofs/FamilyCoverage.bend Proofs/FamilyCertificate.bend
+ENTRIES += Examples/RunFamilyStream.bend Examples/CheckFamilyStream.bend Examples/RunFamilyCoverage.bend
 ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
@@ -299,6 +304,14 @@ board-set-bench:
 		(ulimit -t 120 && /usr/bin/time -l ../artifacts/board-set/run $$n +RTS --threads 1 --gpu off) > ../artifacts/board-set/$$n.log 2>&1; \
 		grep -E 'n=|check=|maximum resident' ../artifacts/board-set/$$n.log; \
 	done
+
+.PHONY: verify-family-certificate
+verify-family-certificate:
+	./scripts/check.sh Proofs/FamilyPolicyCertificate.bend --verdict --roof-physical
+	mkdir -p ../artifacts/family-check
+	./scripts/bend Examples/CheckFamilyStream.bend -o ../artifacts/family-check/moves
+	(ulimit -t 30 && ../artifacts/family-check/moves +RTS --threads 1 --gpu off) >../artifacts/family-check/moves.log
+	grep -Fx "FAMILY_MOVES_OK bytes=1792 legal=162" ../artifacts/family-check/moves.log
 
 .PHONY: bag-family
 bag-family:

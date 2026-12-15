@@ -2,10 +2,17 @@
 
 This project studies infinite safe play from an empty 20×10 board with hard
 drop only, no hold, no lookahead and every ordering of every seven-piece bag.
-The Bend library proves game properties and conditional policy soundness.
-Under a six-row, two-hole cap, the checked hard-drop policy survives the
-first 30 draws from empty for every legal bag order. Infinite play and a
-closed survival policy remain open.
+The [seven-piece family certificate](STATUS.md#seven-piece-family-certificate)
+covers all bag orders from 4,628,646 boundary boards, including empty.
+The [replay guide](REFERENCE.md#verifying-the-seven-piece-family) describes
+the independent checks in native Bend and the canonical Rust game. The
+Bend soundness theorems derive infinite play and a
+[fixed policy with zero first-loss counts](Proofs/FamilyPolicyCertificate.bend)
+from successful replay and complete coverage. A kernel proof of the
+concrete computation remains open.
+
+The separate six-row, two-hole training game has a checked guarantee of
+30 draws from empty for every legal bag order.
 
 The [first viability review](STATUS.md#first-symbolic-viability-review)
 covers a height-seven placement theorem, its two-draw limit, and a

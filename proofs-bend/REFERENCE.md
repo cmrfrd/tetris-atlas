@@ -680,6 +680,140 @@ literal), prove `T.check` and `T.roots` by `{==}`, then apply
 `table_closed`, `closed_every_move` and `handoff_intro` as `link0` does.
 Keep layers abstract in every step that mentions `F.closed`.
 
+### Verifying the seven-piece family
+
+The witness uses **bag boundaries**. At a boundary the board is known and
+all seven pieces are available. A record branches on the current draw, picks
+one hard drop and then branches on the remaining possible draws. The next
+bag starts at a covered boundary. No decision reads a future draw. The
+strategy may remember its boundary and its path through the current record.
+The game uses all 20 rows with clear-before-loss. Solid columns of height at
+most six are a restriction on these boundary boards only.
+
+#### Reproduce the replay
+
+Use the pinned Bend compiler and Rust toolchain. Run from `proofs-bend/` on
+macOS. Use a new directory under `artifacts/` and the frozen family described
+in [STATUS](STATUS.md#seven-piece-family-certificate). The source is a text
+file of ten decimal column masks per line with bit zero at the floor.
+The command checks its SHA-256 before generating any strategy records.
+
+If the frozen text is unavailable, the original search universe can be
+reconstructed from the source. This is a long search. Use a fresh output
+directory and repeat the prune command after a saved `PRUNE_CUT`. Wait
+for `PRUNE_FIXED_POINT live=4628646 root=in H=20 K=127` and check the
+family hash against [STATUS](STATUS.md#seven-piece-family-certificate).
+The plain rounds below recompute every survivor. The discovery run used
+[faster equivalent rounds](STATUS.md#a-closed-family-for-the-seven-kinds-4628646-hole-free-boards-up-to-height-6).
+
+```sh
+search=../artifacts/family-search
+mkdir -p "$search"
+cc -O3 -march=native -std=c11 -pthread search-c/symbolic.c -o "$search/symbolic"
+"$search/symbolic" prune -H 20 -k 127 -u sky:6,even -y 1 -e 0 -t 3 -M 4 -s 10800 -o "$search"
+shasum -a 256 "$search/family.txt"
+```
+
+For replay, use the existing family file or the regenerated one.
+
+```sh
+dir=../artifacts/family-replay
+family=../artifacts/certificate/frozen.txt
+if [ ! -f "$family" ]; then family=../artifacts/director/witness/sky6e-k127-family.txt; fi
+if [ ! -f "$family" ]; then family=../artifacts/family-search/family.txt; fi
+scripts/family-certificate.sh prepare "$dir" "$family"
+scripts/family-certificate.sh controls "$dir"
+scripts/family-certificate.sh emit "$dir" 0 46
+scripts/family-certificate.sh check "$dir"
+make verify-family-certificate
+```
+
+`prepare` copies the input, splits lexicographic reflection representatives
+into 47 chunks and builds the tools. Use `build "$dir"` after source changes.
+`emit` accepts an inclusive chunk range and replays each chunk with Rust
+before publishing it. Runs can resume from completed files. Leave room for
+the streams, a partial chunk and the free-space reserve. Thread scheduling
+can change record order, so compare receipts for the same bytes. The
+producer makes no claim about a missing or failed chunk.
+
+`check` verifies the chunk hashes and runs both full verifiers. Require
+successful exits, `RUST_FULL_OK`, `BEND_FULL_OK` and 47 matching receipts.
+The per-file digests help spot implementation differences. They cannot
+establish membership, coverage or a formal correspondence between engines.
+`controls` checks a positive example, damaged streams, incomplete or repeated
+input and removal of a nonempty representative. It requires explicit
+rejection diagnostics. Resource exhaustion is inconclusive.
+
+#### Isolating the first bag
+
+After generating the first chunk, use a fresh output directory. The
+[opening generator](scripts/gen-family-opening.py) extracts the record for
+the empty board, follows all 5,040 permutations and checks the resulting
+boards against the frozen family. The same record can be replayed separately.
+
+```sh
+entry=../artifacts/family-opening
+python3 -I -B scripts/gen-family-opening.py "$dir" "$entry"
+"$dir/replay" "$dir/family.txt" "$entry/empty.txt" "$entry/empty.bin"
+"$dir/bend-stream" "$dir/family.txt" "$entry/empty.txt" "$entry/empty.bin" +RTS --threads 1 --gpu off
+./scripts/bend "$entry/Opening.bend" --verdict
+```
+
+The last command is a large standalone check. The generated Bend source
+spells out the board and remaining bag at each step. Each move has a
+[play equation](Proofs/FamilyDraw.bend) and a proof of its successor,
+shared whenever two paths meet. The checker combines the replies to all
+seven possible reveals at each state. A leaf has an exhausted bag and
+passes the exact board test. The final claim is one bag from `Game.init()`
+into the listed endpoints. Membership of these endpoints in the external
+file and closure over later bags require separate verification.
+
+#### What is certified
+
+| Stage | Definition and contract |
+| --- | --- |
+| Decode and play | [FamilyStream](Tetris/FamilyStream.bend) interprets a move byte as footprint rank in the high nibble and column in the low nibble. Rank orders the distinct bottom-first 4×4 masks numerically. The verifier calls the ordinary Bend draw and play functions. |
+| Check a record | [FamilyStream proofs](Proofs/FamilyStream.bend) show that a complete live walk proves a one-bag win. Only exact completed subgames with the same board, remaining bag and depth can be reused. A hash collision cannot supply a win. |
+| Accumulate starts | [FamilyCertificate](Tetris/FamilyCertificate.bend) inserts the starting board only after replay consumes all moves. [FamilyInsert](Proofs/FamilyInsert.bend) proves this preserves every prior shard obligation. A file boundary resets diagnostic counters only. |
+| Cover landings | [FamilyDomain](Proofs/FamilyDomain.bend) proves that every admitted key has ten columns in `{0,1,3,7,15,31,63}`. [FamilyCoverage](Proofs/FamilyCoverage.bend) proves that the scan covers every possible lookup hit, even if two keys were to collide. It consults the full board trie and its reflection. |
+| Compose forever | [mirrored_streams_play_forever](Proofs/FamilyCertificate.bend) turns one successful pure check at depth seven and width ten into `Branches.InfinitePlay()`. It derives entry by finding empty in the accepted trie. The conclusion quantifies over all legal finite prefixes from `Game.init()`. |
+| Extract a fixed policy | [mirrored_streams_zero](Proofs/FamilyPolicyCertificate.bend) uses the same hypothesis to show that a [visible-turn selector](Proofs/FamilyPolicy.bend) has zero first-loss count at every offset. Only the boundary set and the current turn are needed. |
+| Independently replay | [ReplayFamily.rs](Examples/ReplayFamily.rs) uses `tetris-game` to perform each selected hard drop and its reflection. It checks post-clear boards, bag consumption, line counts, loss and membership of both endpoints. Every reflection orbit must be consumed once, including the empty board. |
+
+The [file reader](Examples/RunFamilyStream.bend) reads little-endian records.
+Each contains byte `R`, ten 32-bit column masks, a 64-bit payload length
+and up to 13,699 move bytes. The final `Z` and 64-bit record count must
+end the file. For each new subgame read one move for each legal draw
+in I, J, L, O, S, T, Z order, recursively consuming that move's descendants
+before the next draw. A previously completed subgame uses no more bytes.
+A root starts with fresh memoization and an exhausted mask, which refills
+on draw. The actual empty game starts with a full bag. The existing entry
+proof relates these two ways of starting a bag.
+
+There are two distinct validation steps. `make verify-family-certificate`
+asks the independent kernel to verify both generic implications and runs a
+native catalog check. The native program folds `Cert.add` over the decoded
+records, then calls `Cert.finish`. It also checks file framing, missing
+roots and duplicates. Evaluating the files uses native code and file I/O.
+No kernel proof term for the concrete multi-gigabyte computation is
+constructed by these commands.
+
+#### How a fixed rule can use the same certificate
+
+After revealing the piece, count the bits left in the bag mask. For each
+candidate in the usual rotation and column order, check that the placement
+succeeds and that its successor can finish exactly that many draws in the
+boundary set. Take the first candidate that passes. At zero remaining draws
+the test reduces to a valid boundary with an exhausted bag. The next reveal
+refills the bag. [BagPhase](Proofs/BagPhase.bend) proves the count across
+both draw and play and is shared with [FirstLossSeries](Proofs/FirstLossSeries.bend).
+
+This is an existence construction for a fixed policy. It can perform
+substantial search per turn. The stored witness can answer directly by
+following a record from the last bag boundary. Two records can choose
+different winning moves at a shared turn. The fixed selector resolves
+that choice consistently and can pick a move absent from both records.
+
 ### From a found family to a root proof
 
 ```sh

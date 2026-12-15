@@ -3,6 +3,7 @@
 # into each class, including draws that reach the very same board.
 import Base
 import ./FirstLossSeries.bend as S
+import ./BagPhase.bend as Phase
 import ./Arithmetic.bend as A
 import ./Cycles.bend as C
 import ./Capacity.bend as Cap
@@ -176,7 +177,7 @@ def Live(~inside: G.State -> Data,~k: Nat,y: G.State) -> Data:
   Sigma<&2,&2,inside(y),_ => {phase(y) == k : Nat}>
 
 def both_live(~inside: G.State -> Data,~k: Nat,+step: Maybe<&2,G.Outcome>,inside_y: S.LiveIn(~inside,step),
-  phase_y: S.LiveIn(~(y => {phase(y) == k : Nat}),step)) -> S.LiveIn(~(y => Live(~inside,~k,y)),step):
+  phase_y: Phase.AfterPlay(k,step)) -> S.LiveIn(~(y => Live(~inside,~k,y)),step):
   match step:
     case None{}: Unit{}
     case Some{G.Invalid{}}: Unit{}
@@ -249,7 +250,7 @@ def step_sum(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,~ctx: D,~inside: G.Sta
     ~(p => branch_balance(~(y => S.loss_count(~D,~choose,n,ctx,y)),~(y => dot(~(j => unit(label(y),j)),~(j => at(~loss,~rows,~width,n,j)),width)),
       ~mass(l,n),~S.prefix_count(1n+n,k),~(y => Live(~inside,~k,y)),~(y => h => align_successor(~D,~choose,~label,~loss,~rows,~width,~l,~inside,~ctx,~k,~n,~bounded,~prior,y,h)),
       V.step(~D,~choose,ctx,G.draw(x,p)),both_live(~inside,~k,V.step(~D,~choose,ctx,G.draw(x,p)),closed(x,m,p),
-        S.step_phase(~D,~choose,ctx,k,G.draw(x,p),S.after_draw(x,p))))),G.pieces())
+        Phase.step_phase(~D,~choose,ctx,k,G.draw(x,p),Phase.after_draw(x,p))))),G.pieces())
 
 def denominator_step(+k: Nat) -> {S.prefix_count(1n,k) == draws(k) : Nat}:
   match k:

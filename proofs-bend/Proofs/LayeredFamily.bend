@@ -92,7 +92,7 @@ def known_mono(~cands: G.Turn -> +List<P.AtlasMove>, ~narrow: G.Board -> Bool, ~
     case 1n+n: won
 
 # A landed leaf keeps its validity and its exhausted bag; only the board test changes.
-def landing_mono(~narrow: G.Board -> Bool, ~wide: G.Board -> Bool, ~implies: Implies(~narrow, ~wide),
+def landing_mono(~narrow: G.Board -> Bool, ~wide: G.Board -> Bool, ~Evidence: Data, ~implies: Evidence -> Implies(~narrow, ~wide), +proof: Evidence,
   +state: G.State, +won: {F.landing(~narrow, state) == True{} : Bool}) ->
   {F.landing(~wide, state) == True{} : Bool}:
   match state:
@@ -102,7 +102,7 @@ def landing_mono(~narrow: G.Board -> Bool, ~wide: G.Board -> Bool, ~implies: Imp
         Equality.and_left(P.node_valid(G.State{board, remaining}), F.settled(~narrow, G.State{board, remaining}), won),
         Logic.and_intro(U32.is_zero(remaining), wide(board),
           Equality.and_left(U32.is_zero(remaining), narrow(board), settled),
-          implies(board, Equality.and_right(U32.is_zero(remaining), narrow(board), settled))))
+          implies(proof)(board, Equality.and_right(U32.is_zero(remaining), narrow(board), settled))))
 
 def any_mono(~cands: G.Turn -> +List<P.AtlasMove>, ~narrow: G.Board -> Bool, ~wide: G.Board -> Bool,
   +depth: Nat, +left: F.Goal, +right: F.Goal,
@@ -116,26 +116,26 @@ def any_mono(~cands: G.Turn -> +List<P.AtlasMove>, ~narrow: G.Board -> Bool, ~wi
 
 # Structural walk over the goal; a positive-depth node descends one level.
 def evaluate_mono(~cands: G.Turn -> +List<P.AtlasMove>, ~narrow: G.Board -> Bool, ~wide: G.Board -> Bool,
-  ~implies: Implies(~narrow, ~wide), +depth: Nat, goal: F.Goal,
+  ~Evidence: Data, ~implies: Evidence -> Implies(~narrow, ~wide), +proof: Evidence, +depth: Nat, goal: F.Goal,
   +won: {F.evaluate(~cands, ~narrow, depth, goal) == True{} : Bool}) ->
   {F.evaluate(~cands, ~wide, depth, goal) == True{} : Bool}:
   match depth goal:
     case +n F.Known{+bit}: known_mono(~cands, ~narrow, ~wide, n, bit, won)
-    case 0n F.Node{+state}: landing_mono(~narrow, ~wide, ~implies, state, won)
+    case 0n F.Node{+state}: landing_mono(~narrow, ~wide, ~Evidence, ~implies, proof, state, won)
     case 1n+ +n F.Node{+state}:
       both_intro(P.node_valid(state), unit => F.evaluate(~cands, ~wide, n, F.expand(~cands, state)),
         Family.both_left(P.node_valid(state), unit => F.evaluate(~cands, ~narrow, n, F.expand(~cands, state)), won),
-        evaluate_mono(~cands, ~narrow, ~wide, ~implies, n, F.expand(~cands, state),
+        evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, n, F.expand(~cands, state),
           Family.both_right(P.node_valid(state), unit => F.evaluate(~cands, ~narrow, n, F.expand(~cands, state)), won)))
     case +n F.All{+left, +right}:
       all_intro(~cands, ~wide, n, left, right,
-        evaluate_mono(~cands, ~narrow, ~wide, ~implies, n, left, Family.all_left(~cands, ~narrow, n, left, right, won)),
-        evaluate_mono(~cands, ~narrow, ~wide, ~implies, n, right, Family.all_right(~cands, ~narrow, n, left, right, won)))
+        evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, n, left, Family.all_left(~cands, ~narrow, n, left, right, won)),
+        evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, n, right, Family.all_right(~cands, ~narrow, n, left, right, won)))
     case +n F.Any{+left, +right}:
       any_mono(~cands, ~narrow, ~wide, n, left, right,
         Family.any_cases(~cands, ~narrow, n, left, right, won),
-        hit => evaluate_mono(~cands, ~narrow, ~wide, ~implies, n, left, hit),
-        hit => evaluate_mono(~cands, ~narrow, ~wide, ~implies, n, right, hit))
+        hit => evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, n, left, hit),
+        hit => evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, n, right, hit))
 
 # Guarantees: a state that wins `depth` levels with landing test `narrow` also wins them with any landing test `wide` that accepts every board `narrow` accepts.
 # Why it matters: a handoff proven into one layer counts as a handoff into any larger family.
@@ -149,7 +149,22 @@ law wins_mono:
   for won: {F.wins(~cands, ~narrow, depth, state) == True{} : Bool}
   {F.wins(~cands, ~wide, depth, state) == True{} : Bool}
 def wins_mono(cands, narrow, wide, implies, depth, state, won):
-  evaluate_mono(~cands, ~narrow, ~wide, ~implies, depth, F.Node{state}, won)
+  evaluate_mono(~cands, ~narrow, ~wide, ~Unit, ~(unit => implies), Unit{}, depth, F.Node{state}, won)
+
+# Carry a reusable witness through the induction. For instance it can
+# be the result of a coverage check on a table supplied by a caller.
+def widen(~cands: G.Turn -> +List<P.AtlasMove>, ~narrow: G.Board -> Bool, ~wide: G.Board -> Bool,
+  ~Evidence: Data, ~implies: Evidence -> Implies(~narrow, ~wide), +proof: Evidence, boards: +List<G.Board>,
+  +closed: {F.closed(~cands, ~narrow, boards) == True{} : Bool}) ->
+  {F.closed(~cands, ~wide, boards) == True{} : Bool}:
+  match boards:
+    case Nil{}: {==}
+    case Con{+board, +rest}:
+      Logic.and_intro(F.wins(~cands, ~wide, 7n, G.State{board, 0}), F.closed(~cands, ~wide, rest),
+        evaluate_mono(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, 7n, F.Node{G.State{board, 0}},
+          Equality.and_left(F.wins(~cands, ~narrow, 7n, G.State{board, 0}), F.closed(~cands, ~narrow, rest), closed)),
+        widen(~cands, ~narrow, ~wide, ~Evidence, ~implies, proof, rest,
+          Equality.and_right(F.wins(~cands, ~narrow, 7n, G.State{board, 0}), F.closed(~cands, ~narrow, rest), closed)))
 
 # Guarantees: if every listed board wins one whole bag into `narrow`, every listed board wins one whole bag into any `wide` that accepts every board `narrow` accepts.
 # Why it matters: a handoff into the next layer lifts to a handoff into the whole family.
@@ -162,14 +177,7 @@ law closed_mono:
   for +closed: {F.closed(~cands, ~narrow, boards) == True{} : Bool}
   {F.closed(~cands, ~wide, boards) == True{} : Bool}
 def closed_mono(cands, narrow, wide, implies, boards, closed):
-  match boards:
-    case Nil{}: {==}
-    case Con{+board, +rest}:
-      Logic.and_intro(F.wins(~cands, ~wide, 7n, G.State{board, 0}), F.closed(~cands, ~wide, rest),
-        wins_mono(~cands, ~narrow, ~wide, ~implies, 7n, G.State{board, 0},
-          Equality.and_left(F.wins(~cands, ~narrow, 7n, G.State{board, 0}), F.closed(~cands, ~narrow, rest), closed)),
-        closed_mono(~cands, ~narrow, ~wide, ~implies, rest,
-          Equality.and_right(F.wins(~cands, ~narrow, 7n, G.State{board, 0}), F.closed(~cands, ~narrow, rest), closed)))
+  widen(~cands, ~narrow, ~wide, ~Unit, ~(unit => implies), Unit{}, boards, closed)
 
 # Guarantees: two board lists closed under the same candidates and the same landing test join into one closed list.
 # Why it matters: per-layer closure checks add up to the closure of the whole family.
@@ -336,7 +344,10 @@ def two_layer_family_plays_forever(cands, first, second, step, fold):
 # A closed instance of the landing-test widening, at one test widened to itself.
 # It changes no law: `--verdict` reads each `~` hypothesis of a law as a
 # constant of its type and needs one closed argument tuple that inhabits it,
-# which a bend2 instance in the book supplies. It instantiates `closed_mono`,
-# `wins_mono`, `evaluate_mono` and `landing_mono`.
+# which these two instances supply for the list and the single-state laws.
 def same_test_instance() -> {F.closed(~F.every_move, ~(board => False{}), []) == True{} : Bool}:
   closed_mono(~F.every_move, ~(board => False{}), ~(board => False{}), ~(+board => found => found), [], {==})
+
+def same_win_instance(+n: Nat, +state: G.State, won: {F.wins(~F.every_move, ~(board => False{}), n, state) == True{} : Bool}) ->
+  {F.wins(~F.every_move, ~(board => False{}), n, state) == True{} : Bool}:
+  wins_mono(~F.every_move, ~(board => False{}), ~(board => False{}), ~(+board => found => found), n, state, won)

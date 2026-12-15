@@ -6,6 +6,25 @@ no height or hole cap. The root claim is
 `infinite_play_from_empty : Branches.InfinitePlay()` in
 [Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend).
 
+The [seven-piece certificate](STATUS.md#seven-piece-family-certificate)
+gives a direct route from empty. For the pure verifier in
+[FamilyCertificate](Tetris/FamilyCertificate.bend), supply a closed
+landing table and a closed record list and establish
+`Cert.test(7n, 10n, U.build(U32, tree), records) == True{}` in the
+kernel. [The soundness proof](Proofs/FamilyCertificate.bend) then gives
+the root type in one application. A native receipt establishes the
+computational result, while the equality in the kernel is still open.
+The same equality suffices for [a fixed policy](Proofs/FamilyPolicyCertificate.bend)
+whose first-loss count is zero at every length. This second conclusion
+does not require a separate search for a Taylor recurrence.
+
+The original F1 and F2 concern a **specific** first-bag strategy ending
+on two boards with holes. Neither is a boundary of the new family. A
+targeted C search found no one-bag handoff from either of those boards
+directly into the frozen family. That leaves longer handoffs undecided.
+The new certificate takes its own first moves from the empty board.
+It does not discharge either leaf for the original strategy.
+
 A second route to the same root type is
 [`first_loss_taylor_infinite_play`](Proofs/FirstLossSeries.bend).
 Its open obligation is one concrete online policy with a closed successful
@@ -177,10 +196,32 @@ board domain, feature function and starting class IDs for which the exact
 seven-draw lower fixed point contains empty. The checked reduction
 `viability_game_survival` would then give `Branches.InfinitePlay()`.
 [The two-board certificate](Examples/ViabilityPolicy.bend) solves only
-the four-column O/I control. No standard-game witness is available yet.
+the four-column O/I control. The standard-game certificate uses direct
+replay instead of this feature-class fixed point.
 [First review](STATUS.md#first-symbolic-viability-review)
 
 ## Obligation tree
+
+The direct certificate has one outstanding premise. This is an alternative
+to the opening wired into the frontier file.
+
+```text
+R7  Replay and coverage imply infinite play from empty          ✓ kernel
+Z7  The same premise gives a fixed rule with zero first losses  ✓ kernel
+└─ Concrete seven-draw test on a closed table and record list   ○ kernel
+   ├─ All represented roots win a bag, including empty         ✓ native
+   └─ All accepted landings have a root or its reflection     ✓ native
+```
+
+The [isolated opening](REFERENCE.md#isolating-the-first-bag) checks
+entry independently. R7 already includes entry if its premise holds.
+
+```text
+E7  Empty board to one of 502 boards in one bag                ✓ kernel
+└─ All 502 appear in the frozen family                         ✓ file check
+```
+
+The original opening still has its own two leaves.
 
 ```
 R  infinite_play_from_empty                                   ○ open, 2 holes
@@ -195,7 +236,8 @@ R  infinite_play_from_empty                                   ○ open, 2 holes
    └─ F2 tail     layer 1 and each later layer hand off       ○ open
                   onto a listed board or the mirror of one
 
-Off the path, still proven: R6 invariant_plays_forever (no list of
+Off the path, still proven: R7 mirrored_streams_play_forever (replay,
+coverage and empty entry), R6 invariant_plays_forever (no list of
 boards), chain_from_link0 and
 layered_family_plays_forever (the forms without the mirror), R3
 closed_family_plays_forever, R1 from_renewals, E1 first_bag_entry.
@@ -217,6 +259,8 @@ gives the rules for changing this table.
 | K1 | R4 | link | proven | `law link1: {L.handoff(~F.every_move, ~(board => ML.either_side([Chain.layer2()], board)), Chain.layer1()) == True{} : Bool}` | `Proofs/ChainLink1.bend`: a 473-state, 1,438-edge strategy table. Layer 2 is ten boards of 26 cells, height 4, two holes each (`Tetris/Chain.bend`). Not yet used by the frontier: `mirrored_chain_from_link1` in `Proofs/Chain.bend` is proven and ready, and the frontier moves onto it once the layer builder shows layer 2 can be continued. |
 | R3 | R | reduction | proven | `law closed_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~rest: Boards.BoardSet, closed: {F.closed(~cands, ~(board => Boards.has(Boards.insert(rest, G.empty()), board)), Boards.boards(Boards.insert(rest, G.empty()))) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/FamilyEntry.bend`. Off the path since the chain form; the frontier returns to it if layer 1 is ever refuted (saved as `artifacts/director/InfinitePlay.r3.bend`). |
 | R6 | R | reduction | proven | `law invariant_plays_forever: for ~cands, ~inv: G.Board -> Bool, ~step: Inv.Step(~cands, ~inv), start: {inv(G.empty()) == True{} : Bool}` concludes `Branches.InfinitePlay()`, where `Inv.Step` is `@+board -> {inv(board) == True{}} -> {F.wins(~cands, ~inv, 7n, G.State{board, 0}) == True{}}` | `Proofs/Invariant.bend`. Off the path: an alternative to R4 for a described class of boards with a general closure proof. |
+| R7 | R | reduction | proven | `mirrored_streams_play_forever` derives `Branches.InfinitePlay()` from `Cert.test(n, cols, U.build(U32, tree), records) == True{}`, `n == 7n` and `cols == 10n`. | [FamilyCertificate](Proofs/FamilyCertificate.bend), `make verify-family-certificate`. Off the original chain. The kernel checked the implication. Discharging its concrete replay premise is open. |
+| Z7 | R7 | consequence | proven | `mirrored_streams_zero` derives zero `Words.mass` at every offset from the same replay premise. | [FamilyPolicyCertificate](Proofs/FamilyPolicyCertificate.bend), `make verify-family-certificate`. The rule consults only the boundary predicate and the visible turn. |
 | R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
 | C1 | R2 | reduction | proven | `Family.Covers(~mem, ~boards)` for the layers and their mirror images, by `sides_cover` and `BoardLaws.has_sound` | `Proofs/MirrorLayers.bend`, `Proofs/BoardSet.bend`. |
 | F1 | R4 | leaf | open | `def later() -> +List<Boards.BoardSet>` | Data: the layers after layer 1, listing one board of each mirror pair. With layer 0 (the empty board) and layer 1 they must span five cell-count residues mod 10. |

@@ -15,15 +15,155 @@ and return-certificate soundness. Two literal fixed-stream families and other
 finite examples are still in `Examples/`. These claims are scoped to their
 statements. The game kernel retains the 20×10, hard-drop-only variant.
 
-**Infinite play remains open.** There is no certified nonempty policy-closed
-family covering every legal next piece, and no guaranteed online entry from the
-empty initial state. Under the six-row, two-hole training caps, the checked
+**A finite strategy now covers the standard game from empty.** See the
+[seven-piece family certificate](#seven-piece-family-certificate) for the
+exhaustive computational checks and the remaining kernel obligation.
+The root theorem in `Proofs/InfinitePlay.bend` still has two holes on
+its original opening. A formal bridge to the canonical Rust game is open.
+
+The training caps define separate games. Under the six-row, two-hole caps, the checked
 hard-drop policy guarantees 30 placements from empty under every legal
 draw order. The checked horizon is 31 placements when T is
 revealed first and 30 when O is revealed first. With four rows and two holes, the exact guarantee
 is 10 placements. An adversary starting with S can force failure by draw
-11. Independent kernel checking and a formal bridge to the canonical
-Rust game are also open.
+11.
+
+## Seven-piece family certificate
+
+On 2026-12-15 UTC the entire [seven-kind family](#a-closed-family-for-the-seven-kinds-4628646-hole-free-boards-up-to-height-6)
+was replayed from a frozen list of 4,628,646 distinct boards. It contains
+the empty board. At each bag boundary the policy starts a record for that
+board or its reflection. At each reveal the record supplies one legal
+placement and a continuation for **every** still-available piece. Even
+when the adversary chooses the order adaptively, the seventh placement
+returns to a board in the family. Repeating this argument covers every
+finite prefix of every legal sequence from a new game.
+
+The witness allows the policy to remember the start of the current bag and
+the moves so far. It uses no hold or preview. The 20×10 game, clear before
+loss and standard seven-piece refills apply throughout. Hole-free columns
+of height at most six describe the boards **between bags**. The check
+places no such restriction on intermediate boards. It establishes a
+sufficient family, with no claim of minimality or optimal play.
+
+There is also a [fixed rule](Proofs/FamilyPolicy.bend) requiring only
+the current board, revealed piece and remaining bag. Take the first legal
+placement from which every remaining order can still be played online
+into a covered boundary. The step proof preserves this property until
+the bag runs out, then renews it for seven draws. This rule may search
+the rest of a bag and may choose different moves from the stored record.
+The measured replays use the records. They do not measure this search.
+
+| Quantity | Result |
+| --- | ---: |
+| Unique boards at bag boundaries | 4,628,646 |
+| Boards equal to their own reflection | 664 |
+| Stored representative records | 2,314,655 |
+| Expanded positions, counted separately per record | 2,863,882,979 |
+| Selected moves in the records | 6,119,978,143 |
+| Last moves of a bag, before expanding shared paths | 958,749,506 |
+| Line clears summed over the stored moves | 2,948,301,876 |
+| Board and draw-order pairs covered (4,628,646 × 5,040) | 23,328,375,840 |
+| Files | 47 |
+| Total bytes of strategy streams | 6,233,396,661 |
+
+The counts cover a branching strategy. Neither the move count nor the
+line total describes a single game. Every distinct prefix has a decision.
+Paths with identical complete states inside a record share the same
+suffix. Reflection exchanges J with L and S with Z. Thus two boards per
+record, less the 664 self-reflections, give the full board count.
+
+### Checks and limitations
+
+- Canonical Rust replayed all 47 chunks against their exact requested
+  starting boards. The first native Bend pass consumed the entire family
+  and returned `BEND_FULL_OK`. All 47 receipts agreed on counts and the
+  digest of post-clear boards, bag masks and line counts.
+- The full Rust pass returned `RUST_FULL_OK` after 12,239,956,286
+  calls to the canonical placement operation, once on each original
+  and reflected edge. It checked exact mirrored boards, bag masks,
+  clears, loss and both landings. The 47 receipts agreed with both
+  the per-file Rust runs and native Bend. This checks the engine on
+  the whole selected strategy, without claiming equivalence elsewhere.
+- An independent comparison sorted the ten numeric column words directly.
+  It found exactly one record per representative and no missing boards.
+  The Bend coverage check enumerated all 282,475,249 possible ten-column
+  keys in the landing domain and required a trie hit on one side for every
+  lookup accepted by the bitset. Removing one nonempty representative
+  failed with `uncovered landing`.
+- Both implementations agreed on the positive control. All 21 negative
+  checks rejected their inputs with the expected diagnostics. These include
+  missing decisions, an out-of-family landing, repeated roots or files,
+  incomplete coverage and broken framing. A separate cross-check of the C
+  generator against Rust found zero differences on 231,308 placements
+  across 10,000 board and piece pairs.
+- `make verify-family-certificate` returned `ALL PROOFS CHECK` for
+  both generic implications under the independent kernel. The native
+  move check covered all 1,792 piece and byte pairs and recognized
+  exactly 162 legal placements.
+- For the [empty-board record](REFERENCE.md#isolating-the-first-bag),
+  the kernel returned `ALL PROOFS CHECK` on `frozen_family_opening`.
+  From `Game.init()`, the proof covers all 5,040 first-bag orders using
+  2,031 positions and 4,015 moves. It ends in a set of 502 explicit
+  boards. The generator checked all 502 against the frozen family.
+  Native Bend and Rust also agreed on the isolated record.
+
+The [soundness theorem](Proofs/FamilyCertificate.bend) concludes
+`Branches.InfinitePlay()` from a successful pure replay and coverage test
+on seven draws and ten columns. It derives entry from the empty record.
+The [fixed-policy theorem](Proofs/FamilyPolicyCertificate.bend) uses the
+same premise to prove that the numerator of every coefficient in
+[FirstLossSeries](Proofs/FirstLossSeries.bend) is zero for that one rule.
+This proves all offsets directly, with no assumption about recurrence order.
+
+The concrete closure check runs in native code. Its file reader, compiler
+and execution remain part of the computational trust base. The kernel
+has checked the first bag independently. It still lacks a proof that
+the complete table and records satisfy the premise. This route bypasses
+the original two-board opening in
+[the obligation tree](OBLIGATIONS.md#obligation-tree).
+
+The distinction matters for that opening. Appending the two boards of
+`Chain.layer1()` to the input and using `PRUNE_ROOTS_OUT=1` to exclude
+them from the landing set gave `decided=2 won=0 lost=2` (574 states,
+20 rows, mask 127). This diagnostic only tests a direct return to this
+family within one bag. It leaves other families and longer entries open.
+
+### Evidence and reproduction
+
+The local evidence is under `artifacts/certificate/` in the
+`tetris-atlas-family-certificate` worktree. The input is `frozen.txt`.
+`run/streams/` holds the strategy, `run/roots/` the start lists and
+`run/logs/` the per-file receipts, resource measurements and audits.
+`run/streams.sha256` lists the 47 pairs of root and stream hashes in
+chunk order. These large artifacts are excluded from Git. The
+[replay instructions](REFERENCE.md#verifying-the-seven-piece-family)
+also work with the original `sky6e-k127-family.txt`.
+
+| Input or manifest | SHA-256 |
+| --- | --- |
+| `frozen.txt` | `c2b7e0569bb72d520e01be95c4cd07aedf995ba751f7dfe50412e9c8a10a3aad` |
+| `run/representatives.txt` | `4a825ef13aa334dd1f47c4ef868589430592a6deea28b277ee396b3d32676905` |
+| `run/streams.sha256` | `67670fc92d1952c8f15445f74f732d18e6c930b6399ea68d0e66c174ed94c9b3` |
+| `entry-closed/empty.bin` | `8a84d1ff3c96e551ba8c3dfefc1f33cb1b648f9e91de19cd3d0f1fca4842ca0e` |
+| `entry-closed/ends.txt` | `b734033fb57521cde7b33f5f912a09cf573607c3cbf3f88a80d388f41001bc49` |
+| `entry-closed/Opening.bend` | `a50ab46db80bb31bf2a3ce6e9954eb280d8db33bab9f61250e5bc525e6ef829a` |
+
+| Check | CPU seconds | Wall seconds | Peak RSS in bytes |
+| --- | ---: | ---: | ---: |
+| C generation, sums across chunks and largest peak | 14,320.10 | 7,885.13 | 196,509,696 |
+| Rust chunk replay, sums and largest peak | 473.68 | 514.50 | 38,993,920 |
+| Full canonical Rust replay with reflections | 553.12 | 965.28 | 73,531,392 |
+| First Bend replay, including waits for the producer | 1,732.10 | 6,358.52 | 136,921,088 |
+| Independent ten-column check | 2.59 | 4.70 | 473,956,352 |
+| Separate Bend landing-domain scan | 101.25 | 105.66 | 591,183,872 |
+| Kernel implications and native move catalog | 568.55 | 787.00 | 1,110,228,992 |
+| Kernel proof of the first bag from empty | 173.01 | 209.17 | 1,129,463,808 |
+
+Runs overlapped. Wall times include contention and must not be added
+together for an end-to-end time.
+
+## Earlier results and check budgets
 
 The per-entry Bend check budget is 20 CPU seconds and 60 wall seconds.
 The existing rolling-to-canonical roof proof reached the former 10-second
@@ -2369,7 +2509,7 @@ is the greatest fixed point of the whole universe.
 The family is `artifacts/director/witness/sky6e-k127-family.txt`
 (not committed; 110 MB; sha256 `c2b7e0569bb72d520e01be95c4cd07aedf995ba751f7dfe50412e9c8a10a3aad`).
 
-Checks so far:
+Checks at discovery, before the [full replay](#seven-piece-family-certificate):
 
 - An independent replay in Python with its own drop and clear code
   (the engine of `search-c/verify_share_cert.py`): the stored
@@ -2392,12 +2532,11 @@ residues mod 10; bumpiness 0 to 27 with half the boards between 11
 and 14; only 8,990 boards have every adjacent height step at most 1.
 It is rough and uses the whole headroom: not a flat core.
 
-What it does not give. The universe was chosen by the search (no
-holes at a bag boundary, heights up to 6); nothing in a statement
-depends on it. The strategies exist only as search results: the
-first 1,500 boards alone need 5,161,395 edges (3,441 a board, before
-sharing levels off), so a certificate for the whole family would run
-to billions of edges, against about 3 million for one Bend check.
+At discovery the first 1,500 boards needed 5,161,395 edges (3,441 a
+board, before sharing levels off). That suggested billions of edges
+for the family, against about 3 million for one literal Bend check.
+The [streamed certificate](#seven-piece-family-certificate) now stores
+the chosen moves and evaluates them natively.
 
 Lifetimes of the hole-free universes: empty after 4 rounds at height
 3, 9 at height 4, 28 at height 5; closed at height 6.
