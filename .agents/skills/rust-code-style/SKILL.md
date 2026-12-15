@@ -28,6 +28,9 @@ or local guidance for the affected code.
   statements together rather than inserting a blank line after every statement.
 - Keep modules, visibility, and responsibilities aligned with the host architecture. Put a shared
   primitive where its invariant belongs; avoid indirection solely to share a small amount of syntax.
+- Group named constants for limits, sizes, thresholds, and tuning near the top of the file that owns
+  them. Use that definition across callers and derive related values from it. Keep obvious literals,
+  narrowly scoped constants, and fixture data close to their use when that improves readability.
 - Make ownership clear in signatures. Borrow for access, move when ownership is transferred, and
   copy or clone deliberately when an independent value is needed. Decide from actual use and
   representation rather than an arbitrary byte-size cutoff.
