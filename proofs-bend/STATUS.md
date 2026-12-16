@@ -3447,6 +3447,21 @@ round costs about eight hours here and a fixed point takes tens of
 rounds, so the run was stopped by decision, undecided. The state is
 kept; the same command resumes it.
 
+**Preferring boards already visited does not help either (six kinds).**
+`symbolic share` with `SHARE_ORDER=bfs` on the 221,514-board six-kind
+family, started at the empty board, under the three ways of picking
+moves (`artifacts/director/symbolic/reach6`, each run `REPLAY_OK`):
+
+| `SHARE_STRAT` | Boards reached from empty (closed) | Edges per board |
+|---|---:|---:|
+| `first` | 211,785 | 304.7 |
+| `reuse` | 212,634 | 311.9 |
+| `same` | 212,747 | 289.7 |
+
+All three reach 96% of the family. Together with the 62% from
+shrinking by use, nothing points to a closed family an order of
+magnitude smaller than the full one, for six kinds or seven.
+
 **Light boards (fewer than 20 cells) do not close either.** The same
 prune of the 626,527 boards ends empty after three rounds: 65,327,
 1,603, none (`artifacts/director/symbolic/smooth/c20`).
