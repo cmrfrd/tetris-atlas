@@ -3593,6 +3593,71 @@ little-used boards step by step (`PRUNE_SHRINK`) gets further on seven
 kinds than the 62% it reached on six is undecided: that run was
 stopped for disk space inside its first round.
 
+### Forcing a bag onto one board: only tall boards can, and no cycle (worker-1)
+
+Branch `experiment/w1-funnel-back`, integrated 2026-12-16. Every earlier
+family search asked for hole-free boards at the end of a bag. The proven
+opening allows holes and ends on two boards. The question here: which
+boards can force every order of a bag onto **one** chosen end board,
+with holes allowed and the real 20 rows? A cycle of such handoffs would
+be a closed family of a handful of boards.
+
+`search-c/funnelback.c` computes, for a target set T, the exact set
+`Pred(T)` of boards from which the player forces the bag to end inside T
+([usage](REFERENCE.md#boards-that-force-a-bag-onto-a-small-target-set-c-funnelback)).
+It works backward over the 127 bag subsets and confirms its answers with
+a separate forward search.
+
+| Targets, one board each | Targets | With a non-empty `Pred` | Edges |
+|---|---|---|---|
+| Every board within two rows, any holes, even cell count, one of each mirror pair | 262,113 | 0 | 0 |
+| Height 3 with exactly one hole: the first 13,340 of 1,865,110 in a fixed shuffle (0.7%) | 13,340 | 185 | 666 |
+| The 663 start boards found by the row above | 663 | 569 | 52,667 |
+
+The two-row census is complete and exact: no board at all can be forced
+onto a single board within two rows. The other two rows are samples.
+
+Every one of the 53,333 edges clears between 3 and 12 rows in its bag
+(218 edges clear 3, the most common count is 7). The start boards are
+tall stacks, 46 to 120 cells and 7 to 20 rows high, mostly hole-free
+with a deep well, and the bag drains them onto the low target. A cycle
+needs 2.8 cleared rows a bag on average, so it needs edges that clear 2
+rows or fewer, and none was found. The graph has no cycle, no self-loop
+and no chain longer than two edges (120 cells, then 48, then 16).
+
+Layer 1 itself. `Pred` of the two layer-1 boards and their mirror images
+is exactly five boards: the empty board, `3 3 15 3 3 3 0 3 3 3`,
+`3 3 15 3 0 3 3 3 3 3` and the mirror images of those two. Each layer-1
+board alone has an empty `Pred`: the opening needs both. `Pred` of those
+five boards is empty (director's run). So no board can force every
+order onto layer 1 or its mirror two bags later, and no strategy brings
+every order back onto the layer-1 boards after it has left them. The
+earlier row "core made only of the two endpoints" was closed for cost;
+this refutes it. A family in which only some orders land on a layer-1
+board is not excluded.
+
+Pairs. For 3,190 pairs made of a target and a near variant (same cell
+count, two or four cells moved), `Pred` of the pair was non-empty only
+where one of the two boards alone already had a non-empty `Pred`. Pair
+forcing like the opening's did not appear among random near variants.
+This is a sample, not a census.
+
+What it means. Outside the opening, a bag can be forced onto one board
+only by draining a tall stack. Such moves lose cells and cannot repeat.
+A small closed family, if one exists, must use end sets of several
+boards built for bags that clear two or three rows.
+
+Checked by the director: the tool was rebuilt from the branch; its
+self-test (745,766 random moves, no missing or unsound inverse move)
+passes; 4,500 two-row targets in three ranges were recomputed and agree
+with the worker's file, 150 of them also with the exact pass alone; the
+edge tallies above were recounted from the worker's edge files; three
+non-empty targets were recomputed; and the layer-1 result and one edge
+of each of those three targets were confirmed by `width check`, a
+forward checker written separately by worker-2. The height-3 sample and
+the pair sample were not rerun. Files:
+`artifacts/worker-1/funnelback/`, `artifacts/director/funnelback/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

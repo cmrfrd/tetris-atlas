@@ -1521,6 +1521,31 @@ and horizon. It does not rule out other targets or longer strategies.
 [The invariant example](Examples/Invariant.bend) uses the step hypothesis
 once, precisely at a purported failed return.
 
+### Boards that force a bag onto a small target set (C, funnelback)
+
+`search-c/funnelback.c` computes `Pred(T)`: the boards from which the
+player, seeing the current piece and the kinds left, forces a whole bag
+to end on a board of the target file T. There is no height or hole cap.
+Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/funnelback proofs-bend/search-c/funnelback.c`.
+Boards are lines of ten column words, bit r for row r.
+
+| Command | What it does |
+|---|---|
+| `funnelback pred -c 0 -o OUT TARGETS` | Writes `Pred(TARGETS)`; `-c 0` confirms every output board with the forward search. |
+| `funnelback gen rows2\|low:H:K [-e] -o FILE` | Writes a universe: boards within two rows, or height up to H with at most K holes; one board of each mirror pair; `-e` keeps even cell counts. |
+| `funnelback graph -t N -s SECONDS [-l LO -h HI] -o EDGES UNIVERSE` | `Pred` of every single board of the universe, appended to EDGES. The same command resumes. |
+| `funnelback cycle [-c] UNIVERSE EDGES...` | Census, strongly connected parts and cycles; a board and its mirror image are one node. |
+| `funnelback pairs -n N -o OUT UNIVERSE EDGES...` | `Pred` of pairs made of a target and a near variant. |
+| `funnelback selftest -n N` | Every move from N random boards must be recovered by the inverse-move generator. |
+| `funnelback fcmp TARGETS UNIVERSE` | Decides every universe board by forward search and compares with the backward answer. |
+
+The tool first runs passes that skip large bag subsets and over-approximate
+them; an empty answer from such a pass is exact, and every non-empty answer
+comes from the final exact pass. `FUNNEL_NOSKIP=1` runs the exact pass only.
+Mirror images of targets are not added for you: put them in the target file.
+Results are in [STATUS](STATUS.md#forcing-a-bag-onto-one-board-only-tall-boards-can-and-no-cycle-worker-1).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills
