@@ -11,6 +11,8 @@ proof kernel has checked the general argument, the concrete opening and
 one later start. [What remains to prove](#what-remains-to-prove) explains
 the gap between those checks and an end-to-end formal theorem.
 
+Open the [illustrated proof](figures/index.html) locally to switch between
+two real endings of the same opening. The guide also prints as three pages.
 For a concrete example, [follow one bag](#5-follow-an-actual-bag-from-the-saved-strategy).
 For the reasoning, start with the [earlier proofs](#2-use-what-we-already-knew-about-bag-boundaries)
 and follow the search through to the [infinite-play argument](#7-explain-why-the-argument-has-no-time-limit).
@@ -34,6 +36,8 @@ each of the 5,040 orders of the first bag. If two orders start with L but
 the replays require different first moves, we have used information the
 player cannot see. We needed **one branching strategy** whose decisions
 agree until the observed pieces differ.
+
+![The seven possible first drops and six possible replies after L. All 720 orders beginning with L share one first drop.](figures/one-bag.svg)
 
 ## 2. Use what we already knew about bag boundaries
 
@@ -179,6 +183,23 @@ as a base-seven index with four bits of bookkeeping per index. The one-bag
 search, `pdecide_h`, generated moves on demand, tried difficult reveals
 early and stopped at the first winning move for each reveal.
 
+There was no fixed opening plan. Each starting board began with no
+suggested moves. To order the placements it still needed to explore,
+the search tried a suggestion from another winning branch first when
+available. Otherwise it tried lower values of `ptscore` first.
+
+```text
+score = 32 × occupied cells + 64 × holes
+      + 2 × sum of adjacent column height differences + maximum height
+```
+
+The differences are absolute. This score only decides what to try next.
+Even the best-scoring placement can fail if **one** remaining draw has
+no good reply. The search then tries another placement for the current
+piece. On the last draw it can test the landing directly. The saved
+strategy keeps one successful reply per draw, so it neither ranks all
+the winning moves nor tells us which choices were forced.
+
 A covered hole gives a useful rejection test. A hard drop cannot reach it
 through the cells above it. To finish with solid columns, every row
 containing such a blocker must clear. If the missing cells in those
@@ -209,9 +230,41 @@ Here `H` is the in-game height and `K=127` is the tool's full piece mask.
 
 ## 5. Follow an actual bag from the saved strategy
 
-Here is a path through the empty-board record in `000.bin`. Columns start
-at zero on the left. Rotations use the [Bend game](../Tetris/Game.bend)
-names. Add the values of the remaining pieces to read the last column.
+To try any of the 5,040 orders, open `artifacts/verification/figures/opening.html`
+from the repository root or `evidence/opening.html` inside the extracted
+[checker archive](../STATUS.md#verified-streaming-checker). The viewer
+uses the saved responses and works offline. Undo a draw to compare branches.
+
+These are the seven first replies in the empty-board record in `000.bin`.
+Columns start at zero on the left. Rotations use the
+[Bend game](../Tetris/Game.bend) names.
+
+| First draw | I | J | L | O | S | T | Z |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rotation | R0 | R90 | R0 | R0 | R0 | R180 | R0 |
+| Column | 1 | 8 | 5 | 8 | 7 | 0 | 0 |
+
+The first I illustrates the difference between the score and the policy.
+On an empty board a horizontal I in column zero scores 131. The saved
+move in column one scores 133. Both use four cells, have no holes and
+reach height one, but the second has one more change in surface height.
+The record proves that column one works. It says nothing about whether
+column zero could also work.
+
+We can exhibit another winning first move without searching. Empty is
+its own reflection. Mirror the whole strategy and the first I covers
+columns five through eight instead of one through four. Both openings
+work. To use the second one, keep following the reflected replies,
+including the exchanges of J with L and S with Z, until the next refill.
+
+For example, L then O and O then L use the same placements. They reach
+the same board with the same five pieces left and can share every later
+reply. I then S and S then I leave the same pieces but different boards.
+They need separate entries. Reading the first row of choices again on
+every draw would lose that distinction.
+
+Follow one path through the record. Add the values of the remaining
+pieces to read the last column.
 The values are O = 1, I = 2, S = 4, Z = 8, T = 16, L = 32 and J = 64.
 
 | Reveal | Rotation | Column | Rows cleared | Mask left |
@@ -247,6 +300,13 @@ Bit zero of each column mask is the floor. Both landings are solid boards
 with 18 cells in the family. Requiring solid columns on every turn would
 have discarded the common prefix before either repair.
 
+Across all 5,040 first bags, **2,887 orders** create a temporary hole
+and **100** reach height seven after a move and any line clears. Those
+counts overlap. For example, `J L Z O S I` leaves a hole in column zero and
+reaches row seven in column eight. Only T remains. R0 in column two
+clears the second row, removing the blocker and lowering the tallest
+column to six. Every order finishes on a solid board in the family.
+
 The T-first landing is also the later start in the
 [two-record kernel example](../REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction).
 It occurs in 437 of the 5,040 opening orders. Its record in `007.bin`
@@ -275,8 +335,10 @@ checked independently of the discovery algorithm.
    The empty start needs 2,031 positions and 4,015 selected moves for
    5,040 orders and 502 distinct landings. The
    [stream format](../scripts/family-bundle/README.md#read-the-strategy)
-   uses one byte per move. A fixed traversal order lets the decoder infer
-   the piece for each branch. During play the actual draw selects the branch.
+   uses one byte per move. Depth-first traversal visits the available
+   draws in I, J, L, O, S, T, Z order. Each branch finishes before the
+   next sibling consumes a byte. The decoder can therefore infer the
+   piece for each branch. During play the actual draw selects the branch.
 3. **Replay every branch.** [Rust](../Examples/ReplayFamily.rs) runs the
    canonical placement operation on each edge and its reflection.
    [Native Bend](../Tetris/FamilyStream.bend) decodes and plays the moves
@@ -289,15 +351,28 @@ checked independently of the discovery algorithm.
    The [combined check](../Tetris/FamilyCertificate.bend) also requires
    the empty start.
 
-On December 15, 2026, both full replays passed. All 47 chunk receipts agreed on
-counts and a digest of post-clear boards, bag masks and line counts. Rust
-checked both orientations of 6,119,978,143 stored moves. The branching
-strategy covers `4,628,646 × 5,040 = 23,328,375,840` board and order
-pairs. The [verification log](../STATUS.md#seven-piece-family-certificate)
-also records rejection of all 21 malformed controls, including a missing
-representative.
+The proof needs every possible landing to have a continuation. It does
+not require every stored board to be reachable from empty. We can check
+each record independently because the global coverage test connects the
+last move of one record to the first move of another.
+
+We also [followed the saved moves from empty](../STATUS.md#reachability-under-the-saved-moves).
+Depth-first and breadth-first traversals agreed on 4,541,640 reachable
+starts. The remaining 87,006 boards still passed the full replay.
+The longest shortest path to a new start was ten bags. That measures
+how quickly the set of possible boards fills up, with no limit on how
+long play can continue.
+
+The original replay and the [verified streaming checker](../STATUS.md#verified-streaming-checker)
+gave the same results. All 47 chunk receipts agreed on counts and a digest
+of post-clear boards, bag masks and line counts. Rust checked both
+orientations of 6,119,978,143 stored moves. The branching strategy covers
+`4,628,646 × 5,040 = 23,328,375,840` board and order pairs. The checker
+also rejected a stream collection with a missing representative.
 
 ## 7. Explain why the argument has no time limit
+
+![Every bag returns to a checked start. One landing and its reflection show how 2,314,655 records cover 4,628,646 boards.](figures/closure.svg)
 
 Pick any finite number of draws `n`. Write `n = 7q + r` with `0 ≤ r < 7`.
 
@@ -330,10 +405,34 @@ the recorded one. [`mirrored_streams_zero`](../Proofs/FamilyPolicyCertificate.be
 derives zero first-loss counts for that rule from the same certificate
 premise as the infinite-play theorem.
 
+## What the checker proves
+
+**Closure** describes the strategy. Every bag ends at a covered start.
+**Soundness** describes the checker. Whenever it accepts, the promised
+survival guarantee follows. We can establish soundness without showing
+that the checker accepts every possible winning strategy.
+
+![The Bend kernel proves that a full verdict implies infinite play. Native code executes the checker on the saved witness.](figures/soundness.svg)
+
+The [streaming verifier](../Tetris/FamilyVerifier.bend) separates the
+mathematical decision from reading files. Its [proof](../Proofs/FamilyVerifier.bend)
+shows that streaming preserves both the inventory and the game evidence.
+A full verdict requires the inventory to finish and the original game test
+to pass. `certificate_sound` then gives infinite play from empty.
+`certificate_zero` shows that every first-loss count is zero for one fixed rule.
+The [protocol proofs](../Proofs/FamilyNotices.bend) explain why a single
+file receipt, malformed frame or early error cannot yield a full verdict.
+The [reader proof](../Proofs/FamilyReader.bend) starts one step earlier,
+with the contents of each file. It proves that following the checker's
+requests for more data, another file or an immediate stop gives exactly
+the same answer as checking the decoded frames together.
+The [replay command](../REFERENCE.md#run-the-verified-checker) checks
+these implications once, then evaluates the witness with native code.
+
 ## What remains to prove
 
-The full replay depends on the file readers, compiled programs and their
-execution. The kernel has checked two conditional arguments. Each still
+The concrete replay relies on file I/O, the driver, compiler and runtime.
+For a self-contained BendTT proof, either of the following routes still
 needs evidence for the concrete family.
 
 - **Replay the pure data.** [`mirrored_streams_play_forever`](../Proofs/FamilyCertificate.bend)

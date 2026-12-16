@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="620" viewBox="0 0 1080 620"
+     role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#10293a">
+  <title id="title">Why a full verdict implies infinite play</title>
+  <desc id="desc">The Bend kernel proves a conditional result for any input. If the full checker returns Verified, both the inventory and the game test pass. There is a record for the empty board, a safe move for every possible reveal and a record for every landing, possibly by reflection. This lets one strategy repeat forever. The saved files were replayed by native code. The kernel has not evaluated the full witness.</desc>
+  <rect width="1080" height="620" fill="#ffffff"/>
+  <text x="32" y="46" font-size="32" font-weight="700">Why a full verdict implies infinite play</text>
+
+  <!-- Evidence for the premise comes from a separate execution. -->
+  <rect x="32" y="68" width="1016" height="100" rx="14" fill="#fff1df"/>
+  <g fill="none" stroke="#994b0c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M55 103v42h35 M62 96v42h35"/>
+    <path d="M69 89h22l12 12v30H69z M91 89v12h12 M77 111h18 M77 120h13"/>
+  </g>
+  <text x="125" y="109" font-size="24" font-weight="700" fill="#994b0c">Native Bend replays the saved files</text>
+  <text x="125" y="140">The run relies on file reads, the driver, the compiler and the runtime.</text>
+  <path d="M725 87v62" stroke="#994b0c" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="#994b0c" font-weight="700">
+    <text x="750" y="111">The kernel has not evaluated</text>
+    <text x="750" y="137">the full witness.</text>
+  </g>
+
+  <!-- Exact acceptance splits into inventory and game evidence. -->
+  <text x="32" y="212" font-size="25" font-weight="700" fill="#2549a5">The Bend kernel proves this implication for any input</text>
+  <rect x="32" y="296" width="179" height="132" rx="14" fill="#2549a5"/>
+  <g text-anchor="middle" fill="#ffffff" font-size="21">
+    <text x="121.5" y="335">If the full</text>
+    <text x="121.5" y="361">checker returns</text>
+    <text x="121.5" y="400" font-family="Menlo, Consolas, monospace" font-weight="700" font-size="27">Verified</text>
+  </g>
+  <g fill="none" stroke="#2549a5" stroke-width="3" stroke-linejoin="round">
+    <path d="M211 362h26 M258 296h-11q-10 0-10 10v112q0 10 10 10h11"/>
+  </g>
+  <path d="M255 289l12 7-12 7z M255 421l12 7-12 7z" fill="#2549a5"/>
+  <rect x="271" y="241" width="316" height="110" rx="13" fill="#eaf0ff"/>
+  <rect x="271" y="373" width="316" height="110" rx="13" fill="#eaf0ff"/>
+  <g font-size="24" font-weight="700" fill="#2549a5">
+    <text x="292" y="276">Inventory complete</text>
+    <text x="292" y="408">Game test passes</text>
+  </g>
+  <text x="292" y="306">The pending count is zero.</text>
+  <text x="292" y="331">File totals match the records.</text>
+  <text x="292" y="438">Replay checks the moves, the</text>
+  <text x="292" y="463">empty start and all landings.</text>
+
+  <!-- Only the game test is needed for the return argument. -->
+  <path d="M587 428h35" stroke="#006e63" stroke-width="3"/>
+  <path d="M619 421l12 7-12 7z" fill="#006e63"/>
+  <rect x="635" y="241" width="413" height="242" rx="14" fill="#e3f5ef"/>
+  <g stroke="#006e63" stroke-width="2.5" fill="none" stroke-linejoin="round">
+    <path d="M660 272v144"/>
+    <path d="M660 416v35q0 15 15 15h331q17 0 17-17v-88q0-17-17-17H860"/>
+    <g fill="#ffffff">
+      <circle cx="660" cy="272" r="6"/>
+      <circle cx="660" cy="344" r="6"/>
+      <circle cx="660" cy="416" r="6"/>
+    </g>
+  </g>
+  <path d="M863 337l-12 7 12 7z M654 303l6 10 6-10z M654 375l6 10 6-10z" fill="#006e63"/>
+  <g font-size="24" font-weight="700" fill="#006e63">
+    <text x="683" y="280">Start from empty</text>
+    <text x="683" y="352">Play one bag</text>
+    <text x="683" y="424">Repeat</text>
+  </g>
+  <text x="683" y="307">The empty board has a record.</text>
+  <text x="683" y="379">Each possible draw has a safe move.</text>
+  <text x="683" y="451">Each landing is a covered start.</text>
+
+  <path d="M32 511h1016" stroke="#cbd7dc" stroke-width="2"/>
+  <path d="M80 558c-9-12-14-17-22-17a17 17 0 0 0 0 34c16 0 28-34 44-34a17 17 0 0 1 0 34c-8 0-13-5-22-17z"
+        stroke="#006e63" stroke-width="5" fill="none" stroke-linejoin="round"/>
+  <text x="144" y="553" font-size="26" font-weight="700" fill="#006e63">One strategy can play forever</text>
+  <text x="144" y="584" font-size="20" fill="#405568">The same strategy survives every finite sequence of legal draws, so there can be no first loss.</text>
+</svg>

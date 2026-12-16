@@ -980,6 +980,8 @@ and any per-file budget, even on rejection. The inner induction follows
 one file to its trailer. The outer induction passes the resulting state
 to the remaining files. `files_sound` and `files_zero` apply the two
 survival conclusions directly to acceptance by this reader model.
+The [illustrated proof](solution/figures/index.html) follows the game
+argument from the first drop to the conclusion.
 
 The initial table is a parameter so the proof applies even to an
 untrusted table. The executable starts with a clear bitset and count

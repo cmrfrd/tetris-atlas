@@ -18,6 +18,8 @@ and [one later record](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduct
 A kernel proof of concrete acceptance for the entire family and a general
 Rust correspondence theorem remain open.
 
+The [illustrated proof](solution/figures/index.html) follows a real opening
+through two possible endings, then shows why every landing has a continuation.
 Read [how we found the seven-bag solution](solution/README.md) for the
 earlier proofs, the search that closed the family, a worked opening and
 the argument from one bag to infinite play.

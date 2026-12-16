@@ -150,6 +150,49 @@ The 11 heavy entries, proof index, four archive tests, three negative
 controls and frontier check passed separately. The kernel verdicts for
 the certificate above used their normal standalone budgets.
 
+### Reachability under the saved moves
+
+On 2026-12-16 UTC a separate diagnostic used the canonical Rust replay
+to collect the distinct landings of every record in the frozen witness.
+A vertex is one physical board at a bag boundary. At a mirror image
+use the reflected moves. At a self-mirror, including empty, use the
+direct record. This matches the player. It does not merge the two
+orientations of a board.
+
+Starting at empty, a depth-first traversal reached **4,541,640** boards
+through **1,086,426,851** distinct pairs of a start and a landing.
+Every landing had a continuation. A separate breadth-first traversal of
+the same graph agreed on every reached board. Its first-discovery counts
+give the shortest distances in complete bags.
+
+| Bags from empty | Newly reached | Reached so far |
+| ---: | ---: | ---: |
+| 0 | 1 | 1 |
+| 1 | 502 | 503 |
+| 2 | 94,945 | 95,448 |
+| 3 | 828,880 | 924,328 |
+| 4 | 900,073 | 1,824,401 |
+| 5 | 907,464 | 2,731,865 |
+| 6 | 912,584 | 3,644,449 |
+| 7 | 819,343 | 4,463,792 |
+| 8 | 76,830 | 4,540,622 |
+| 9 | 1,008 | 4,541,630 |
+| 10 | 10 | 4,541,640 |
+
+All 47 receipts and the final counts matched the unmodified replay.
+This policy uses 2,271,127 distinct records from empty. Of the reached
+boards, 28,627 admit a one-bag return to empty under at least one draw
+order. This does not guarantee a return to empty against an adversary.
+Closure requires only a return to a covered board. The other 87,006
+family boards are unreachable under these moves. This count gives no
+lower bound for other strategies.
+
+The diagnostic, source patch, tests and receipts are in
+`artifacts/verification/dfs/` under the repository root.
+Its replay and traversals used 660.17 CPU seconds, 900.29 wall seconds
+and 2,502,164,480 bytes of peak RSS. Its log is 6,774 bytes. This separate
+computation is outside the soundness proof.
+
 ### Checks and limitations
 
 - Canonical Rust replayed all 47 chunks against their exact requested
