@@ -3326,6 +3326,22 @@ memory were solved. A proof by replay needs a family, or a shared
 form of its strategy, about a hundred times smaller; otherwise the
 closure of the family has to be proven for sets of boards at once.
 
+Most of that memory is held, not waiting to be collected (director's
+measurement, 2026-12-16, same three files with the collector told
+the machine has 512 MB, `BUN_JSC_forceRAMSize=536870912`):
+
+| Records | Peak memory, default | Peak memory, tight collector | CPU, tight |
+|---|---|---|---|
+| 5 | 0.42 GB | 0.39 GB | 3.3 s |
+| 20 | 0.88 GB | 0.76 GB | 10.0 s |
+| 60 | 2.25 GB (2.21 on this rerun) | 0.96 GB | 141 s (24.6 s default) |
+
+At 60 records the tight run spends six times the CPU collecting, so
+what is held is close to that 0.96 GB: some 4 to 6 KB a move, against
+33 bytes of source a move. The strategy as written is the cost; a
+replay proof would need its moves packed several to a literal, on top
+of the factor in time.
+
 ### Decision diagrams do not compress the strategy (worker-1)
 
 Branch `experiment/w1-diagrams`, integrated 2026-12-15. After
@@ -3419,6 +3435,17 @@ live=2332887 root=in`, about 60 thread-hours in slices,
 first one (50.4%), found by one program and not replayed by the second
 verifier. It is no route to a proof by replay, which needs about
 60,000 boards.
+
+**Shrinking that family by use is too slow to decide.** `PRUNE_SHRINK=0.3`
+with `PRUNE_SKY=2` on the 2,332,887 boards (`symbolic/shrink/d4s30`,
+nine threads, 16 slices, about nine hours): under the stored
+strategies 2,307,869 of them are reachable from the empty board
+(`SHRINK_OK`), so there is no small reachable core. With the 692,360
+least-used end boards taken out, one full round left 1,571,313 and
+the next was cut with 1,411,408 of 1,458,048 records undecided. A
+round costs about eight hours here and a fixed point takes tens of
+rounds, so the run was stopped by decision, undecided. The state is
+kept; the same command resumes it.
 
 **Light boards (fewer than 20 cells) do not close either.** The same
 prune of the 626,527 boards ends empty after three rounds: 65,327,
