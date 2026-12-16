@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1080" height="620" viewBox="0 0 1080 620" role="img" aria-labelledby="title desc"
+     font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#10293a">
+  <title id="title">Every bag ends where the next can begin</title>
+  <desc id="desc">
+    The empty board belongs to the family. In all 5,040 orders, the strategy replies
+    safely to each draw and returns to the family after seven moves. Each landing
+    matches a checked start or its mirror. An opening landing with column heights
+    0, 2, 3, 3, 3, 1, 3, 1, 1, 1 and its reflection share one record. Reflection
+    exchanges J with L and S with Z and mirrors the chosen placement. Counting
+    the 664 symmetric boards only once gives 4,628,646 boards from 2,314,655 records.
+  </desc>
+  <defs>
+    <!-- Four bottom rows of the 007.bin start with masks 0 3 7 7 7 1 7 1 1 1. -->
+    <g id="landing">
+      <path d="M28 112V56H56V28H140V84H168V28H196V84H280V112Z"/>
+      <path d="M28 0V112M56 0V112M84 0V112M112 0V112M140 0V112M168 0V112
+               M196 0V112M224 0V112M252 0V112M0 28H280M0 56H280M0 84H280"
+            fill="none" stroke="#cbd7dc" stroke-width="1.5"/>
+      <path d="M0 0V112H280V0" fill="none" stroke="#10293a" stroke-width="2.5"/>
+    </g>
+  </defs>
+  <rect width="1080" height="620" fill="#ffffff"/>
+  <text x="32" y="48" font-size="32" font-weight="bold">Every bag ends where the next can begin</text>
+
+  <!-- The return arrow goes back to the family, which can contain many landings. -->
+  <g text-anchor="middle">
+    <rect x="32"  y="76" width="300" height="132" rx="16" fill="#e3f5ef"/>
+    <rect x="390" y="76" width="300" height="132" rx="16" fill="#eaf0ff"/>
+    <rect x="748" y="76" width="300" height="132" rx="16" fill="#e3f5ef"/>
+    <g font-size="24" font-weight="bold" fill="#006e63">
+      <text x="182" y="115">Any family board</text>
+      <text x="540" y="115" fill="#2549a5">Seven safe moves</text>
+      <text x="898" y="115">Back in the family</text>
+    </g>
+    <text x="182" y="151">The family includes the</text>
+    <text x="182" y="177">empty starting board.</text>
+    <text x="540" y="151">The strategy answers each</text>
+    <text x="540" y="177">draw in all 5,040 orders.</text>
+    <text x="898" y="151">Every landing matches a</text>
+    <text x="898" y="177">checked start or its mirror.</text>
+    <g stroke="#006e63" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M343 142H378M368 132L378 142L368 152M701 142H736M726 132L736 142L726 152"/>
+      <path d="M898 216V234Q898 254 878 254H735M345 254H202Q182 254 182 234V217M172 227L182 217L192 227"/>
+    </g>
+    <text x="540" y="261" font-weight="bold" fill="#006e63">Start the next bag on this board.</text>
+  </g>
+
+  <!-- Both orientations of one actual landing from the empty-board record. -->
+  <path d="M32 292H1048" stroke="#cbd7dc" stroke-width="1.5"/>
+  <g font-size="24" font-weight="bold">
+    <text x="173" y="337" text-anchor="middle" fill="#006e63">Stored start</text>
+    <text x="527" y="337" text-anchor="middle" fill="#994b0c">Its mirror</text>
+    <text x="709" y="337">One record, two boards</text>
+  </g>
+  <use xlink:href="#landing" transform="translate(33 357)" fill="#006e63"/>
+  <path d="M350 319V480" stroke="#405568" stroke-width="2" stroke-dasharray="6 7"/>
+  <use xlink:href="#landing" transform="translate(667 357) scale(-1 1)" fill="#994b0c"/>
+  <g fill="#405568">
+    <text x="709" y="374">For the mirror, swap J with L</text>
+    <text x="709" y="403">and S with Z. Keep I, O and T.</text>
+    <text x="709" y="440">Look up the resulting piece,</text>
+    <text x="709" y="469">then mirror the move back.</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="32" y="507" width="1016" height="96" rx="16" fill="#eaf0ff"/>
+    <g font-size="30" font-weight="bold" fill="#2549a5">
+      <text x="156" y="549">2,314,655</text>
+      <text x="275" y="549">×</text>
+      <text x="374" y="549">2</text>
+      <text x="477" y="549">−</text>
+      <text x="620" y="549">664</text>
+      <text x="764" y="549">=</text>
+      <text x="903" y="549">4,628,646</text>
+    </g>
+    <g font-size="19">
+      <text x="156" y="580">checked records</text>
+      <text x="374" y="580">orientations</text>
+      <text x="620" y="580">self-mirrors</text>
+      <text x="903" y="580">distinct family boards</text>
+    </g>
+  </g>
+</svg>

@@ -65,6 +65,7 @@ ENTRIES += Proofs/FamilyShards.bend Proofs/FamilyInsert.bend Proofs/FamilyCache.
 ENTRIES += Proofs/FamilyDraw.bend Proofs/FamilyShardCover.bend Examples/FamilyShardPair.bend
 ENTRIES += Proofs/BagPhase.bend Proofs/FamilyPolicy.bend Proofs/FamilyPolicyCertificate.bend
 ENTRIES += Proofs/FamilyStream.bend Proofs/FamilyDomain.bend Proofs/FamilyCoverage.bend Proofs/FamilyCertificate.bend
+ENTRIES += Proofs/FamilyVerifier.bend Proofs/FamilyNotices.bend Proofs/FamilyReader.bend
 ENTRIES += Examples/RunFamilyStream.bend Examples/CheckFamilyStream.bend Examples/RunFamilyCoverage.bend
 ENTRIES += Proofs/Model.bend Examples/RunModelCheck.bend Examples/ModelReplayEmpty.bend
 ENTRIES += Proofs/ModelColumn.bend Proofs/ModelPlace.bend Proofs/ModelClear.bend Proofs/ModelClearWord.bend Proofs/ModelLoss.bend Proofs/ModelLanding.bend Proofs/ModelWindow.bend Proofs/ModelRows.bend Proofs/ModelFill.bend Proofs/ModelShapes.bend Proofs/ModelFull.bend Proofs/ModelTopOut.bend Proofs/ModelBridge.bend
@@ -310,10 +311,17 @@ board-set-bench:
 		grep -E 'n=|check=|maximum resident' ../artifacts/board-set/$$n.log; \
 	done
 
+# Point FAMILY_RUN at the original or extracted run/ directory. The archive
+# is read only, and the native check rebuilds both tools in a new directory.
+FAMILY_RUN ?= ../artifacts/certificate/run
+.PHONY: verify-family-witness
+verify-family-witness: verify-family-certificate
+	./scripts/family-certificate.sh verify "$(FAMILY_RUN)"
+
 .PHONY: verify-family-certificate
 verify-family-certificate:
 	./scripts/check.sh Examples/Invariant.bend --verdict
-	./scripts/check.sh Proofs/FamilyPolicyCertificate.bend --verdict --roof-physical
+	./scripts/check.sh Proofs/FamilyReader.bend --verdict --roof-physical
 	mkdir -p ../artifacts/family-check
 	./scripts/bend Examples/CheckFamilyStream.bend -o ../artifacts/family-check/moves
 	(ulimit -t 30 && ../artifacts/family-check/moves +RTS --threads 1 --gpu off) >../artifacts/family-check/moves.log

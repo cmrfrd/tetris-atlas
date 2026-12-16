@@ -690,6 +690,36 @@ strategy may remember its boundary and its path through the current record.
 The game uses all 20 rows with clear-before-loss. Solid columns of height at
 most six are a restriction on these boundary boards only.
 
+#### Run the verified checker
+
+Use the current checkout and the pinned toolchain. Set `FAMILY_RUN` to the
+`artifacts/certificate/run` directory of the saved or extracted witness.
+The ZIP preserves older source and evidence. Only its data is needed here.
+From `proofs-bend/` on macOS, run
+
+```sh
+dir=../artifacts/certificate/run
+make verify-family-witness FAMILY_RUN="$dir"
+```
+
+The first stage, `make verify-family-certificate`, checks the proofs in
+BendTT and tests the move catalog. It works without any strategy files.
+The combined reader proof imports the protocol and replay proofs. Its
+standalone `--roof-physical` budget allows 1,200 CPU seconds and 1,500 wall
+seconds. The routine suite still checks each entry under its usual limit.
+The second stage, `scripts/family-certificate.sh verify "$dir"`, compiles
+fresh Bend and Rust checkers and reads the supplied witness in place.
+It checks the pinned family digest and the pinned inventory of root lists
+and streams, then checks all 94 listed files. For a regenerated strategy
+whose record order may differ, use [the generation workflow](#reproduce-the-replay).
+
+The command prints the new directory under `artifacts/family-verification.*`.
+Keep its `logs/` directory for review. Both processes must exit successfully.
+Expect `RUST_FULL_OK`, `BEND_FULL_OK` and `FAMILY_REPLAY_OK receipts=47`.
+The last line means the 47 per-file counts and digests match, in order.
+A receipt for one file only describes that file. If witness integrity or
+either verification fails, the command fails. A timeout is inconclusive.
+
 #### Preserve the frozen witness
 
 For the saved ZIP, compare its digest with [STATUS](STATUS.md#evidence-and-reproduction).
@@ -867,6 +897,7 @@ the file reader and the external text.
 
 | Stage | Definition and contract |
 | --- | --- |
+| Read the family and frames | [FamilyInput](Tetris/FamilyInput.bend) checks the decimal board fields, frame lengths, mirror pairs and per-file counts. A failed inventory stays failed. |
 | Decode and play | [FamilyStream](Tetris/FamilyStream.bend) interprets a move byte as footprint rank in the high nibble and column in the low nibble. Rank orders the distinct bottom-first 4×4 masks numerically. The verifier calls the ordinary Bend draw and play functions. |
 | Check a record | [FamilyStream proofs](Proofs/FamilyStream.bend) show that a complete live walk proves a one-bag win. Only exact completed subgames with the same board, remaining bag and depth can be reused. A hash collision cannot supply a win. |
 | Accumulate starts | [FamilyCertificate](Tetris/FamilyCertificate.bend) inserts the starting board only after replay consumes all moves. [FamilyInsert](Proofs/FamilyInsert.bend) proves this preserves every prior shard obligation. A file boundary resets diagnostic counters only. |
@@ -885,14 +916,95 @@ A root starts with fresh memoization and an exhausted mask, which refills
 on draw. The actual empty game starts with a full bag. The existing entry
 proof relates these two ways of starting a bag.
 
-There are two distinct validation steps. `make verify-family-certificate`
-checks the invariant, representative and stream implications in the
-independent kernel and runs a native catalog check. The native replay
-program folds `Cert.add` over the decoded
-records, then calls `Cert.finish`. It also checks file framing, missing
-roots and duplicates. Evaluating the files uses native code and file I/O.
-No kernel proof term for the concrete multi-gigabyte computation is
-constructed by these commands.
+#### From the byte stream to the theorem
+
+The [file reader](Examples/RunFamilyStream.bend) supplies one line or
+one frame at a time. It holds an opaque state across calls, including
+across files. The pure [verifier](Tetris/FamilyVerifier.bend) returns a
+notice for printing or stopping. Only `close` can return `Verified`.
+The mathematical specification `check` uses the same `row`, `full`,
+`push` and `close` functions. The logical lists cost no runtime storage.
+
+```text
+family lines ── row ── full ──────────────────────────────┐
+                                                         ▼
+R or Z header and payload ── push ── inventory and replay state
+                              ▲                          │
+                              └──── next frame ──────────┤
+                                                         ▼
+                                       close after the last file
+                                            │             │
+                                full inventory         Cert.finish
+                                complete trailers      empty + coverage
+                                            └──────┬──────┘
+                                                Verified
+```
+
+The [proof](Proofs/FamilyVerifier.bend) connects these stages.
+
+1. `stream_state` proves that consuming frames one by one gives exactly
+   the state obtained by checking the inventory and replaying projected
+   game records independently. A file boundary resets statistics only.
+2. `exact_acceptance` characterizes the Boolean result in both directions.
+   The inventory must be in full mode with no outstanding count, at least
+   one record and no open file. Independently, the projected records must
+   pass `Cert.test` on the original array. The proof checks both clones
+   of that array. It needs no claim that a count equals a population count.
+3. `full_acceptance` supplies the game evidence. A rejected row cannot
+   satisfy `check`. An invalid frame fails the inventory, even though
+   its projection is harmless to the accumulated game evidence.
+4. `certificate_sound` derives `Branches.InfinitePlay()` for the actual
+   empty start. `certificate_zero` gives zero first-loss counts at every
+   offset for one visible-turn policy. The definitions fix seven draws
+   and ten columns. A proof-only snapshot connects the array to the
+   existing record and coverage theorems.
+
+The [protocol proofs](Proofs/FamilyNotices.bend) justify three decisions
+at the boundary with the driver. `malformed_frame_rejected` rules out
+full acceptance after a frame decodes as invalid. `stop_is_final` proves
+that no suffix can restore acceptance after a stop notice.
+`partial_cannot_certify` rules out a full verdict in single-file mode.
+
+The [reader proof](Proofs/FamilyReader.bend) starts from family lines
+and a list of files. Each file is a list of byte values represented by
+`U32`. It defines two independent ways of deciding when to change files.
+
+- `frames` examines the header and takes the requested number of bytes.
+  A trailer is the only way to reach the next file. Exhausting the read
+  budget inserts an invalid frame.
+- `records` follows the notices from `push`. It continues on `More`,
+  advances on `Receipt` and rejects on `Stop` or an exhausted budget.
+
+`reader_equivalence` proves equality of their decisions for any inputs
+and any per-file budget, even on rejection. The inner induction follows
+one file to its trailer. The outer induction passes the resulting state
+to the remaining files. `files_sound` and `files_zero` apply the two
+survival conclusions directly to acceptance by this reader model.
+The [illustrated proof](solution/figures/index.html) follows the game
+argument from the first drop to the conclusion.
+
+The initial table is a parameter so the proof applies even to an
+untrusted table. The executable starts with a clear bitset and count
+zero. No trust in the search, ordering, record cache hashes or receipts
+is needed for the implication. The theorem describes survival under the
+Bend rules. It does not specify a canonical file encoding or prove that
+the printed statistics are correct.
+
+The top-level laws use Bend templates. A `~` parameter takes a closed
+input. The exported kernel proof treats those inputs as opaque, so it
+cannot rely on their contents. The remaining premise is an equation
+stating that the checker returns true for those same inputs. This is
+why checking the algorithm does not require exporting the witness.
+
+A concrete native verdict relies on the compiler, runtime, file reads
+and the small driver faithfully executing the pure functions. The model
+starts with the lines returned by the text reader and assumes a binary
+read fills its request or reaches EOF. The executable also rejects I/O
+errors and excessive line counts. It can stop before reading a suffix.
+Checksums bind a run to particular files. They do not discharge the acceptance
+premise inside BendTT. The Rust replay checks the selected strategy in
+the canonical engine. A general formal correspondence between engines
+is still open.
 
 #### How a fixed rule can use the same certificate
 

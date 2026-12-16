@@ -4,16 +4,22 @@ This project studies infinite safe play from an empty 20×10 board with hard
 drop only, no hold, no lookahead and every ordering of every seven-piece bag.
 The [seven-piece family certificate](STATUS.md#seven-piece-family-certificate)
 covers all bag orders from 4,628,646 boundary boards, including empty.
-The [replay guide](REFERENCE.md#verifying-the-seven-piece-family) describes
-the independent checks in native Bend and the canonical Rust game. The
-Bend soundness theorems derive infinite play and a
-[fixed policy with zero first-loss counts](Proofs/FamilyPolicyCertificate.bend)
-from successful replay and complete coverage. The kernel also checks
-the [first bag from empty](REFERENCE.md#isolating-the-first-bag) against
-the full family. The [shard proof](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction)
-joins the opening and one later record. The kernel still needs the
-winning records and complete coverage for the entire family.
+The [streaming checker](Tetris/FamilyVerifier.bend) has a
+[soundness proof](Proofs/FamilyVerifier.bend) and a
+[proof of its file-reading model](Proofs/FamilyReader.bend). A full verdict gives
+infinite play from empty and a fixed policy with zero first-loss counts.
+BendTT checks the algorithm. Native Bend and the canonical Rust game
+independently replay the witness. See the
+[replay guide](REFERENCE.md#run-the-verified-checker) for the command,
+evidence and execution assumptions.
 
+The kernel also checks the [first bag](REFERENCE.md#isolating-the-first-bag)
+and [one later record](REFERENCE.md#check-a-pair-of-starts-and-the-family-reduction).
+A kernel proof of concrete acceptance for the entire family and a general
+Rust correspondence theorem remain open.
+
+The [illustrated proof](solution/figures/index.html) follows a real opening
+through two possible endings, then shows why every landing has a continuation.
 Read [how we found the seven-bag solution](solution/README.md) for the
 earlier proofs, the search that closed the family, a worked opening and
 the argument from one bag to infinite play.

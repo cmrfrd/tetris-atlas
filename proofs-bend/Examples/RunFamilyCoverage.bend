@@ -5,6 +5,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/BoardSet.bend as S
 import ../Tetris/FamilyCoverage.bend as Cover
+import ../Tetris/FamilyInput.bend as I
 import ./RunFamilyStream.bend as Stream
 
 type Roots is Data:
@@ -24,7 +25,7 @@ def line(text: String, empty: Bool, file: File, roots: Roots, next: File -> Root
         return roots
     case False{}:
       do IO<Roots>:
-        out : Roots <- add(Stream.parse(String.split(String.trim(text), ' ')), roots)
+        out : Roots <- add(I.parse(String.split(String.trim(text), ' ')), roots)
         next(file, out)
 
 def loaded(result: File & Result<&1,&1,U32 & String,String>, roots: Roots,
@@ -39,7 +40,7 @@ def read(n: Nat, file: File, roots: Roots) -> IO(Roots):
     case 0n: IO.die(Roots, 2, "too many roots")
     case 1n+k:
       do IO<Roots>:
-        result : File & Result<&1,&1,U32 & String,String> <- File.read_line(file, 128)
+        result : File & Result<&1,&1,U32 & String,String> <- File.read_line(file, I.line_limit())
         loaded(result, roots, f => r => read(k, f, r))
 
 def report(ok: Bool, size: U32, roots: U32) -> IO(Unit):
@@ -48,8 +49,8 @@ def report(ok: Bool, size: U32, roots: U32) -> IO(Unit):
     case True{}:
       IO.print("BEND_COVERAGE_OK family=" ++ U32.show(size) ++ " roots=" ++ U32.show(roots) ++ " domain=282475249")
 
-def verify(input: Stream.BoardList, roots: Roots) -> IO(Unit):
-  Stream.BoardList{family, size} = input
+def verify(input: I.BoardList, roots: Roots) -> IO(Unit):
+  I.BoardList{family, size} = input
   Roots{+set, +count} = roots
   ok = Bool.and(Nat.is_eq(S.size(set), U32.to_nat(count)), Bool.and(S.has(set, G.empty()), Cover.covers(family, set)))
   report(ok, size, count)
@@ -58,9 +59,9 @@ def run(args: List<String>) -> IO(Unit):
   match args:
     case [exe, path, source]:
       do IO<Unit>:
-        family : Stream.BoardList <- Stream.load(path, 282475249)
+        family : I.BoardList <- Stream.load(path, I.board_limit())
         file : File <- IO.try(File, File.open(source, "r"))
-        reps : Roots <- read(1n+U32.to_nat(282475249), file, Roots{S.empty(),0})
+        reps : Roots <- read(1n+U32.to_nat(I.board_limit()), file, Roots{S.empty(),0})
         verify(family, reps)
     case _: IO.die(Unit, 2, "usage: family-coverage FAMILY ROOTS")
 

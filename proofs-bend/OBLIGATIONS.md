@@ -7,16 +7,23 @@ no height or hole cap. The root claim is
 [Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend).
 
 The [seven-piece certificate](STATUS.md#seven-piece-family-certificate)
-gives a direct route from empty. For the pure verifier in
-[FamilyCertificate](Tetris/FamilyCertificate.bend), supply a closed
-landing table and a closed record list and establish
-`Cert.test(7n, 10n, U.build(U32, tree), records) == True{}` in the
-kernel. [The soundness proof](Proofs/FamilyCertificate.bend) then gives
-the root type in one application. A native receipt establishes the
-computational result, while the equality in the kernel is still open.
-The same equality suffices for [a fixed policy](Proofs/FamilyPolicyCertificate.bend)
-whose first-loss count is zero at every length. This second conclusion
-does not require a separate search for a Taylor recurrence.
+gives a direct route from empty. In [FamilyVerifier](Proofs/FamilyVerifier.bend),
+`certificate_sound` gives the root type from a single premise. The
+[checker](Tetris/FamilyVerifier.bend) must return true for the supplied family
+lines and strategy frames. The reader starts with `FamilyInput.empty()`.
+The proof permits any initial array and count because no inventory count
+can bypass the game replay or landing scan. The same premise gives
+`certificate_zero` at every offset for one visible-turn policy.
+The [reader proof](Proofs/FamilyReader.bend) lifts both conclusions to
+the family lines and the contents of the individual strategy files.
+It proves the equivalence of the notice-driven loop and the frame check.
+
+The [native run](REFERENCE.md#run-the-verified-checker) evaluates that
+premise with a compiled program. To obtain a standalone kernel theorem
+we would still need a closed witness and the equality within BendTT.
+The underlying [record theorem](Proofs/FamilyCertificate.bend) can also
+be applied directly to `Cert.test` on decoded records. Neither route
+requires another search for a Taylor recurrence.
 
 An alternative [generated proof](REFERENCE.md#isolating-the-first-bag)
 fixes the family predicate and checks every first bag. Its sole remaining

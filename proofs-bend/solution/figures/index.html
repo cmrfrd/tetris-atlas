@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How seven moves prove infinite play · Tetris Atlas</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f5f8f9;
+    --panel: white;
+    --ink: #10293a;
+    --sub: #405568;
+    --accent: #006e63;
+    --link: #2549a5;
+    --line: #cbd7dc;
+    --fill: #e3f5ef;
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --paper: #101d27;
+      --panel: #162632;
+      --ink: #f4f9fc;
+      --sub: #bbd0dc;
+      --accent: #7be5cb;
+      --link: #abc4ff;
+      --line: #415666;
+      --fill: #163e3e;
+    }
+  }
+  * { box-sizing: border-box }
+  body { margin: auto; padding: 2rem 4% 4rem; max-width: 1220px; color: var(--ink); background: var(--paper) }
+  a { color: var(--link); text-underline-offset: .2em }
+  h1, h2 { line-height: 1.12; letter-spacing: -.035em; margin: .35em 0 }
+  h1 { font-size: clamp(2rem, 5.5vw, 3.6rem); max-width: 18em }
+  h2 { font-size: clamp(1.55rem, 3.9vw, 2.25rem) }
+  h3, p { margin: 0 0 .65em }
+  header p, section > p { max-width: 76ch; color: var(--sub) }
+  .label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--accent) }
+  nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin: 1em 0 }
+  nav a { font-weight: 600; padding: .55em 0 }
+  section { border-top: 1px solid var(--line); padding: 1.7rem 0; scroll-margin-top: .5rem }
+  figure { margin: 1.25rem 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel) }
+  figure a { display: block }
+  img { display: block; width: 100%; height: auto; background: white }
+  figcaption { padding: .85rem 1.3rem; color: var(--sub); border-top: 1px solid var(--line) }
+  figcaption strong { color: var(--ink) }
+  ul { margin: .4rem 0; padding-left: 1.15em }
+  li { margin: .4rem 0 }
+  code { overflow-wrap: anywhere; font-size: .89em }
+  #trace { padding: 1.3rem; border-radius: 12px; background: var(--fill); margin: 1.5em 0 }
+  #trace p { max-width: 76ch }
+  .row { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center }
+  fieldset { border: 0; margin: 0; padding: 0 }
+  legend { font-weight: 600; margin-bottom: .3em }
+  label { display: inline-flex; align-items: center; gap: .45em; min-height: 44px; cursor: pointer }
+  input { margin: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--accent) }
+  .snapshot { flex: 1; min-width: min(100%, 225px) }
+  .snapshot b { font-size: .92rem }
+  .cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1px; background: var(--line);
+           border: 1px solid var(--line); border-bottom: 3px solid var(--ink); margin: .5em 0 }
+  .cells span { background: var(--panel); aspect-ratio: 1 }
+  .cells .occupied { background: var(--accent) }
+  .snapshot small { font-variant-numeric: tabular-nums; color: var(--sub) }
+  #result { margin: .85em 0 0 }
+  footer { color: var(--sub); padding-top: 1.5rem; border-top: 1px solid var(--line) }
+  @media screen and (max-width: 810px) {
+    .snapshot { min-width: 100% }
+    .cells { max-width: 340px }
+    body { padding-top: 1.1rem }
+    figcaption, #trace { padding: .95rem }
+  }
+  @page { size: A4 landscape; margin: 10mm 12mm }
+  @media print {
+    :root { font-size: 11pt; color-scheme: light; print-color-adjust: exact }
+    body { max-width: none; padding: 0; background: white }
+    header, nav, #trace, footer, ul, h2, section > p { display: none }
+    section { padding: 0; border: 0; break-after: page }
+    section:last-of-type { break-after: auto }
+    section:before { content: "Tetris Atlas   /   "; color: var(--sub); font-weight: 600 }
+    figure { border: none; border-radius: 0; margin: 1mm 0 0 }
+    img { margin: auto; width: 254mm }
+    figcaption { padding: 3mm 2mm 0 }
+  }
+</style>
+<header>
+  <span class="label">Tetris Atlas &nbsp; / &nbsp; A guide to the proof</span>
+  <h1>How seven moves prove infinite play</h1>
+  <p>Start empty. Give the opponent every legal draw. After seven safe moves,
+    the board must be somewhere the same strategy can start again. The proof
+    works because <strong>every possible ending has a continuation.</strong></p>
+  <nav aria-label="Proof steps">
+    <a href="#bag">01 &nbsp; One bag</a>
+    <a href="#closure">02 &nbsp; Closure</a>
+    <a href="#soundness">03 &nbsp; Soundness</a>
+  </nav>
+  <p>We use a 10-column, 20-row board with hard drops, no hold and no preview.
+    The player can track the bag. Lines clear before the loss check.
+    Open any diagram to see it at full size.</p>
+</header>
+<main>
+  <section id="bag">
+    <span class="label">01 &nbsp; / &nbsp; One bag &nbsp; · &nbsp; Online decisions</span>
+    <h2>What can the player know?</h2>
+    <p>The opponent reveals a piece. The player must commit to a safe drop
+      before the opponent reveals the next one. Two orders that look identical
+      so far must use the same decisions so far.</p>
+    <figure>
+      <a href="one-bag.svg"><img src="one-bag.svg" width="1080" height="620"
+        alt="Seven first drops and the six possibilities after L. All 720 orders beginning with L share that first drop. The 5,040 orders reach 502 boards."></a>
+      <figcaption><strong>One record gives a branching strategy.</strong>
+        A different script for each complete draw order could cheat by using
+        future information. Here, every piece still in the bag has a checked
+        response at the moment it can appear.</figcaption>
+    </figure>
+    <div id="trace" hidden>
+      <h3>One opening, two endings</h3>
+      <p>After <strong>L O I Z J</strong>, the leftmost column has a hole.
+        Either remaining piece can clear the row above it. Both endings
+        below come from the saved opening in <code>000.bin</code>.</p>
+      <fieldset>
+        <legend>Which piece does the opponent reveal sixth?</legend>
+        <div class="row">
+          <label><input type="radio" name="order" value="TS" checked>T then S</label>
+          <label><input type="radio" name="order" value="ST">S then T</label>
+        </div>
+      </fieldset>
+      <div class="row" id="boards"></div>
+      <p id="result" aria-live="polite"></p>
+    </div>
+    <ul>
+      <li><a href="../../Proofs/FamilyStream.bend"><code>native_family_stream_wins</code></a>
+        establishes safe play for one accepted record. At seven draws, it covers the whole bag.</li>
+      <li><a href="../../Proofs/FamilyEntry.bend"><code>fresh_bag</code></a>
+        shows why an exhausted bag gives all seven choices on the next draw.</li>
+    </ul>
+  </section>
+  <section id="closure">
+    <span class="label">02 &nbsp; / &nbsp; Closure &nbsp; · &nbsp; Every handoff</span>
+    <h2>Who handles the next bag?</h2>
+    <p>Call the set of covered starting boards the family. Every bag must end
+      inside that family. Its members have solid columns at most six cells high.
+      During the bag the board can have holes and use the full 20 rows.</p>
+    <figure>
+      <a href="closure.svg"><img src="closure.svg" width="1080" height="620"
+        alt="Each landing has a checked start or its reflection. The T then S landing and its mirror show how 2,314,655 records cover 4,628,646 boards."></a>
+      <figcaption><strong>Coverage makes the return useful.</strong>
+        The left board follows L O I Z J T S. Its record in <code>007.bin</code>
+        covers the next 5,040 orders and reaches 79 different boards.
+        Reflection transfers that strategy to the board on the right.</figcaption>
+    </figure>
+    <ul>
+      <li><a href="../../Proofs/FamilyCoverage.bend"><code>family_scan_covers</code></a>
+        connects every admitted landing to a stored start in one of the two orientations.</li>
+      <li><a href="../../Proofs/MirrorLayers.bend"><code>wins_every_move_mirror</code></a>
+        transports a winning response across reflection when the target allows both orientations.</li>
+      <li><a href="../../Proofs/FamilyCertificate.bend"><code>mirrored_streams_play_forever</code></a>
+        combines those handoffs with safe records and entry from empty.</li>
+    </ul>
+  </section>
+  <section id="soundness">
+    <span class="label">03 &nbsp; / &nbsp; Soundness &nbsp; · &nbsp; The checker</span>
+    <h2>What does acceptance guarantee?</h2>
+    <p>Closure is a property of the strategy. Soundness is a property of the
+      checker. For any input it accepts in full mode, the strategy has the
+      safe responses, entry and closure needed to play forever.</p>
+    <figure>
+      <a href="soundness.svg"><img src="soundness.svg" width="1080" height="620"
+        alt="The kernel proves that full acceptance implies infinite play. Native code evaluates the concrete witness. Every safe bag leads to another covered start."></a>
+      <figcaption><strong>Why this covers an infinite game.</strong>
+        Suppose the first loss happened on draw 1,000. Closure gets us
+        through 142 bags, or 994 draws. Safety covers the next six draws,
+        contradicting the supposed loss. The same argument works for any
+        proposed first loss.</figcaption>
+    </figure>
+    <ul>
+      <li><a href="../../Proofs/FamilyVerifier.bend"><code>exact_acceptance</code></a>
+        connects the streaming verdict to the inventory and the game test.</li>
+      <li><a href="../../Proofs/FamilyNotices.bend"><code>partial_cannot_certify</code></a>
+        rules out a full verdict from single-file mode, even if every requested start passed.</li>
+      <li><a href="../../Proofs/FamilyVerifier.bend"><code>certificate_sound</code></a>
+        gives infinite play from empty. <a href="../../Proofs/FamilyVerifier.bend"><code>certificate_zero</code></a>
+        gives one rule with zero first losses at every draw. It can select a different safe move.</li>
+    </ul>
+    <p>The full witness ran in native Bend and independently in the Rust engine.
+      Evaluation of the entire witness inside BendTT and a general proof of
+      agreement between the engines remain open.</p>
+  </section>
+</main>
+<footer>
+  <a href="../README.md">Read the solution</a> &nbsp; · &nbsp;
+  <a href="../../REFERENCE.md#run-the-verified-checker">Run the checker</a> &nbsp; · &nbsp;
+  <a href="../../STATUS.md#seven-piece-family-certificate">Review the evidence</a>
+</footer>
+<script>
+  // Actual post-clear column masks in the empty record, bit zero at the floor.
+  // The two paths are also listed in section 5 of the solution write-up.
+  const prefix = ["5 · After L O I Z J", [2,3,1,0,15,3,15,3,3,3], "One hole, two possible draws"]
+  const paths = {
+    TS: [
+      ["6 · T clears a row", [0,1,1,3,7,1,7,1,1,1], "R90 in column 2"],
+      ["7 · S finishes the bag", [0,3,7,7,7,1,7,1,1,1], "R0 in column 1"]
+    ],
+    ST: [
+      ["6 · S clears a row", [0,1,3,1,7,1,7,1,1,1], "R90 in column 2"],
+      ["7 · T finishes the bag", [0,1,7,15,7,1,7,1,1,1], "R90 in column 2"]
+    ]
+  }
+  function snapshot([title, columns, note]) {
+    const view = document.createElement("div")
+    view.className = "snapshot"
+    const label = document.createElement("b")
+    label.textContent = title
+    const cells = document.createElement("div")
+    cells.className = "cells"
+    cells.setAttribute("role", "img")
+    cells.setAttribute("aria-label", "Bottom four rows. Column masks from the left, " + columns.join(", "))
+    for (let row = 3; row >= 0; row--) {
+      for (const column of columns) {
+        const cell = document.createElement("span")
+        if (column & (1 << row)) cell.className = "occupied"
+        cells.append(cell)
+      }
+    }
+    const caption = document.createElement("small")
+    caption.textContent = note
+    view.append(label, cells, caption)
+    return view
+  }
+  const trace = document.getElementById("trace")
+  function reveal() {
+    const order = trace.querySelector("input:checked").value
+    document.getElementById("boards").replaceChildren(...[prefix, ...paths[order]].map(snapshot))
+    const height = order === "TS" ? "three" : "four"
+    document.getElementById("result").textContent =
+      order[0] + " goes first. The landing has 18 cells, no holes and a height of " +
+      height + ". It belongs to the family. Columns start at zero on the left."
+  }
+  trace.addEventListener("change", reveal)
+  reveal()
+  trace.hidden = false
+</script>
+</html>
