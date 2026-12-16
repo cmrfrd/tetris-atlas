@@ -3409,6 +3409,17 @@ columns are within 3 of each other end empty after nine rounds:
 resumed). So every closed part of the family has a board with a step
 of at least 4 between neighbouring columns.
 
+**The boards within 4 keep a closed part: 2,332,887 boards.** The same
+prune of the 3,371,859 boards with steps of at most 4 stops by itself
+after 30 rounds with the empty board in (`PRUNE_FIXED_POINT
+live=2332887 root=in`, about 60 thread-hours in slices,
+`artifacts/director/symbolic/smooth/d4/family.txt`). The counts start
+2,921,354, 2,692,999, 2,559,527 and end 2,332,897, 2,332,887,
+2,332,887. This is a closed seven-kind family half the size of the
+first one (50.4%), found by one program and not replayed by the second
+verifier. It is no route to a proof by replay, which needs about
+60,000 boards.
+
 **Light boards (fewer than 20 cells) do not close either.** The same
 prune of the 626,527 boards ends empty after three rounds: 65,327,
 1,603, none (`artifacts/director/symbolic/smooth/c20`).
