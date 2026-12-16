@@ -32,6 +32,35 @@ mutant() {
     reject "bend/$mode" 2 "$bend" ./bend-stream family.txt "$dir/roots" "$dir/bad" "${rt[@]}"
 }
 
+# A tiny family exercises transport errors without replaying millions of roots.
+# Use exactly one empty board. None of these examples should reach coverage.
+empty='0 0 0 0 0 0 0 0 0 0'
+printf '%s\n' "$empty" >"$dir/tiny"
+: >"$dir/none"
+reject bend/no-files 2 'missing end record' ./bend-stream --full "$dir/none" "${rt[@]}"
+reject bend/empty-stream 2 'bad header' ./bend-stream --full "$dir/tiny" "$dir/none" "${rt[@]}"
+printf '%s\n%s\n' "$empty" "$empty" >"$dir/bad-family"
+reject bend/duplicate-board 2 'duplicate board' ./bend-stream --full "$dir/bad-family" "${rt[@]}"
+for text in '1/ 0 0 0 0 0 0 0 0 0' '0 0 0 0 0 0 0 0 0' '2 0 0 0 0 0 0 0 0 0' '1 1 1 1 1 1 1 1 1 1'; do
+    printf '%s\n' "$text" >"$dir/bad-family"
+    reject "bend/bad-board $text" 2 'invalid boundary board' ./bend-stream --full "$dir/bad-family" "${rt[@]}"
+done
+printf '%0128d\n' 0 >"$dir/bad-family"
+reject bend/overlong-row 2 'overlong board line' ./bend-stream --full "$dir/bad-family" "${rt[@]}"
+
+# A trailer by itself, a nonzero high word, a length exceeding the prefix
+# bound, and a short payload are distinct ways a stream can be malformed.
+printf 'Z\001\000\000\000\000\000\000\000' >"$dir/bad"
+reject bend/only-trailer 2 'incorrect end record' ./bend-stream --full "$dir/tiny" "$dir/bad" "${rt[@]}"
+printf 'Z\001\000\000\000\001\000\000\000' >"$dir/bad"
+reject bend/high-trailer 2 'bad header' ./bend-stream --full "$dir/tiny" "$dir/bad" "${rt[@]}"
+printf R >"$dir/prefix"
+dd if=/dev/zero bs=40 count=1 >>"$dir/prefix" 2>/dev/null
+for length in '\001\000\000\000\001\000\000\000' '\204\065\000\000\000\000\000\000' '\001\000\000\000\000\000\000\000'; do
+    { cat "$dir/prefix"; printf '%b' "$length"; } >"$dir/bad"
+    reject "bend/bad-length $length" 2 'bad header' ./bend-stream --full "$dir/tiny" "$dir/bad" "${rt[@]}"
+done
+
 head -n 8 representatives.txt >"$dir/roots"
 (ulimit -t 120
  PRUNE_ROOTS="$dir/roots" PRUNE_STREAM="$dir/good" ./symbolic prune -H 20 -k 127 -t 1 -y 0 -n 1 -M 4 -s 1100 family.txt \
@@ -41,6 +70,14 @@ grep '^PRUNE_SAMPLE n=8 decided=8 won=8 lost=0 ' "$dir/producer"
 (ulimit -t 120; ./bend-stream family.txt "$dir/roots" "$dir/good" "${rt[@]}") >"$dir/actual"
 grep '^BEND_REPLAY_OK family=4628646 roots=8 ' "$dir/actual"
 diff -u "$dir/expected" "$dir/actual"
+if grep -q '_FULL_OK' "$dir/actual"; then
+    echo 'partial replay emitted a full verdict' >&2
+    exit 1
+fi
+# Keep every valid move but change the declared root count in the trailer.
+cp "$dir/good" "$dir/bad"
+printf '\007' | dd of="$dir/bad" bs=1 seek=$(( $(wc -c <"$dir/bad") - 8 )) conv=notrunc 2>/dev/null
+reject bend/wrong-count 2 'incorrect end record' ./bend-stream family.txt "$dir/roots" "$dir/bad" "${rt[@]}"
 invalid='invalid or incomplete strategy'
 mutant illegal 'illegal move' "$invalid"
 mutant endout 'endpoint outside the family' "$invalid"

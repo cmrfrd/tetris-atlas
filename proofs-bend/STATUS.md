@@ -73,6 +73,83 @@ Paths with identical complete states inside a record share the same
 suffix. Reflection exchanges J with L and S with Z. Thus two boards per
 record, less the 664 self-reflections, give the full board count.
 
+### Verified streaming checker
+
+On 2026-12-16 UTC, BendTT checked the implication from a full decision
+on family lines and strategy file contents to infinite play from empty.
+The [reader](Proofs/FamilyReader.bend) follows notices from the same
+[pure functions](Tetris/FamilyVerifier.bend) as the executable.
+The kernel checked the reader, [protocol](Proofs/FamilyNotices.bend)
+and [acceptance](Proofs/FamilyVerifier.bend) arguments together.
+
+| Obligation | Evidence |
+| --- | --- |
+| Read individual files | `reader_equivalence` proves the same decision as checking all decoded frames, including on rejected input. |
+| Reject incomplete evidence | A malformed frame cannot recover. An early stop is final. A fragment cannot yield a full verdict. |
+| Retain all earlier roots | `stream_state` separates the inventory scan from game replay. Only statistics reset at a trailer on the game side. |
+| Require the game test | `exact_acceptance` requires both final inventory eligibility and successful replay with entry and coverage. |
+| Conclude survival | `files_sound` gives one strategy for all legal prefixes. `files_zero` proves zero first losses at every offset for one visible-turn rule. |
+
+The [check command](REFERENCE.md#run-the-verified-checker) uses the
+pinned Bend 2.0.40 and Bun 1.3.9. The combined export contained proof
+bodies for all 13 new laws. Each of the two final implications uses
+only four opaque inputs, the seed table and count packaged together,
+the family lines, the file contents and the read budget. Its explicit
+premise is acceptance. The exported terms contain no supplied proof of
+acceptance for the archived files.
+
+The native catalog check classified 1,792 piece and byte pairs, with
+162 legal moves. The eight-record control agreed across engines on
+33,738 moves. All 35 negative controls rejected their inputs with the
+expected diagnostics, including malformed boards, short payloads,
+wrong trailers, partial replays and a missing representative. The
+independent coverage scan passed for the full 282,475,249-key domain.
+In separate scratch copies, the ordinary proof checker also rejected
+21 deliberate changes to the decision, protocol and reader logic.
+
+Fresh native Bend and canonical Rust executables both completed the
+frozen family. All 47 per-file receipts agreed across engines. The two
+full logs matched their corresponding archived logs byte for byte. The
+same ZIP digest was confirmed by a fresh readback. A separate integrity
+test rejected a substituted family, a different stream inventory and a
+modified list of starting boards. The ZIP still contains the original
+source. The streaming proofs in this checkout are a later extension.
+
+The local companion archive is
+`artifacts/verification/tetris-atlas-verified-checker.zip` from the
+repository root. Its SHA-256 is
+`cb6d5f0de614db07f9964b564516fab9ce5b549eb3333f689fd4ff9d68e69d9d`.
+It preserves the checked source snapshot, the proof export, the empty
+record and the replay evidence. The full replay reads the original
+`artifacts/certificate/run/` separately.
+
+| Check | CPU seconds | Wall seconds | Peak RSS in bytes | Output bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Kernel implications and native move catalog | 737.58 | 932.50 | 1,681,817,600 | 1,266 |
+| Native controls and separate coverage scan | 311.01 | 824.81 | 591,183,872 | 2,154 |
+| Canonical Rust replay with reflections | 552.14 | 760.14 | 73,285,632 | 6,047 |
+| Native Bend replay and global coverage | 2,415.06 | 16,624.51 | 569,655,296 | 5,950 |
+
+The first two output sizes include the command and timing logs. The
+replay sizes count only the receipts. The checks overlapped with other
+work and system sleep. The export of the reader proof and its imports
+is 6,678,642 bytes. The native replays kept the strategy files on disk.
+
+The [execution assumptions](REFERENCE.md#from-the-byte-stream-to-the-theorem)
+still include file I/O and faithful native execution. The kernel has not
+evaluated the full archive or established general equivalence to Rust.
+The original two holes in `InfinitePlay.bend` belong to a different
+opening and remain unchanged.
+
+The routine proof run passed 515 of 518 entries, including all three
+new proof modules. `CodecRoofFit`, `CodecRoofFitProfile` and
+`CodecRoofChargeDigits` hit the 20-second CPU limit. All three passed
+in the earlier routine run and separately under the extended allowance.
+Their 333 distinct local inputs matched the base revision byte for byte.
+The 11 heavy entries, proof index, four archive tests, three negative
+controls and frontier check passed separately. The kernel verdicts for
+the certificate above used their normal standalone budgets.
+
 ### Checks and limitations
 
 - Canonical Rust replayed all 47 chunks against their exact requested
