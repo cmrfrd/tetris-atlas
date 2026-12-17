@@ -1,26 +1,35 @@
 #!/usr/bin/env python3
-"""Demand-driven first round of `bandclose close`.
+"""Root-directed closure of a listed set of boards, on top of `bandclose close`.
 
-`bandclose close` decides every board of a set in file order before it can say anything.
-This driver reorders the work: it decides first the boards that the still-standing boards
-end on, and repeats until none of those is undecided.
+Question answered: is ROOT in a closed subset of the listed boards (every bag from a board
+of the subset can be forced, at any width, onto a board of the subset or a mirror image)?
 
-The standing set A is the largest set of boards decided `ok` whose recorded end boards are
-all in A or undecided. When no end board of A is undecided, A is closed by the recorded
-strategies (every bag from a board of A can be forced onto a board of A or a mirror
-image). Check the result with `bandclose verify`. An empty A proves nothing about the
-largest closed subset: a dropped strategy may have a replacement, which only the full
-rounds of `bandclose close` look for.
+`bandclose close` decides every board of the set, round after round, before it answers.
+This driver decides only the boards the answer depends on:
 
-Every decision is the same exact search against the whole set that `bandclose close`
-runs in round 1, written to the same DIR/round_1.part, so the full run can resume from
-the same directory afterwards with its original command.
+  dead    the exact search found no strategy into the set minus the dead boards. Such a
+          board is in no closed subset, and stays dead when more boards die.
+  ok      a strategy was found, and its end boards are kept. It stays valid while none of
+          its end boards is dead; otherwise the board is searched again.
 
-usage: demand-close.py BIN COLLECT EXTRA DIR WALL_SECONDS [CUT_SECONDS]
+Starting at ROOT it follows the end boards of valid strategies, searches every board met
+that has no valid strategy (against the set minus the dead boards), and repeats. It ends
+with one of
+
+  CLOSED    every board reachable from ROOT has a valid strategy: these boards are a
+            closed family, written to DIR/family.txt (check it with `bandclose verify`);
+  ROOT_OUT  ROOT is dead: it lies in no closed subset of the set. A search cut by the
+            per-board limit counts as dead, so the answer is exact only when the line
+            reports zero cut boards;
+  CUT       the wall limit; rerun the same command to resume from DIR/state.txt.
+
+usage: demand-close.py BIN MEMBERS DIR WALL_SECONDS [-x CUT_SECONDS] [-p PART ...] [-r "c0 .. c9"]
   BIN      path of the bandclose binary
-  COLLECT  the collect file given to `close -i`
-  EXTRA    the board list given to `close -A`
-  DIR      the close directory (holds round_1.part; no finished round)
+  MEMBERS  the set, one board a line (ten column words); mirror images are implied
+  DIR      state directory
+  -p PART  on a fresh DIR, import the decisions of a `round_1.part` made by `close`
+           against the same set (a `drop` there is dead here; an `ok` keeps its ends)
+  -r       the root board (default: the empty board)
 """
 import os
 import subprocess
@@ -37,108 +46,145 @@ def show(k):
     return " ".join(str(x) for x in k)
 
 
-def load_part(path):
-    status, ends = {}, {}
+def read_decisions(path):
+    """Lines `board | ok n n | e1; e2` / `board | drop |` / `board | cut |`, later lines win."""
+    out = {}
     if not os.path.exists(path):
-        return status, ends
+        return out
     with open(path) as f:
         for line in f:
             p = [x.strip() for x in line.rstrip("\n").split("|")]
             if len(p) < 2 or not p[1]:
                 continue
-            b, word = key(p[0]), p[1].split()[0]
-            status[b] = word
-            if word == "ok":
-                ends[b] = sorted({key(e) for e in p[2].split(";") if e.strip()})
-    return status, ends
+            word = p[1].split()[0]
+            if word == "ok" and len(p) > 2:
+                out[key(p[0])] = tuple(sorted({key(e) for e in p[2].split(";") if e.strip()}))
+            elif word in ("drop", "cut"):
+                out[key(p[0])] = word
+    return out
 
 
-def standing(status, ends):
-    gone = {b for b, w in status.items() if w != "ok"}
-    alive = set(ends)
-    while True:
-        bad = {b for b in alive if any(e in gone for e in ends[b])}
-        if not bad:
-            return alive
-        alive -= bad
-        gone |= bad
-
-
-def cone(start, ends, alive):
-    seen, todo = {start}, [start]
-    while todo:
-        b = todo.pop()
-        if b in alive:
-            for e in ends[b]:
-                if e not in seen:
-                    seen.add(e)
-                    todo.append(e)
-    return seen
+def write_decisions(f, decisions):
+    for b, v in decisions.items():
+        if isinstance(v, str):
+            f.write(f"{show(b)} | {v} |\n")
+        else:
+            f.write(f"{show(b)} | ok {len(v)} {len(v)} | " + "; ".join(show(e) for e in v) + "\n")
 
 
 def main():
-    if len(sys.argv) < 6:
+    a = sys.argv[1:]
+    if len(a) < 4:
         sys.exit(__doc__)
-    binary, collect, extra, d = sys.argv[1:5]
-    wall = float(sys.argv[5])
-    cut = sys.argv[6] if len(sys.argv) > 6 else "30"
+    binary, members_path, d = a[0], a[1], a[2]
+    wall = float(a[3])
+    cut, parts, root = "30", [], key("0 0 0 0 0 0 0 0 0 0")
+    i = 4
+    while i < len(a):
+        if a[i] == "-x":
+            cut = a[i + 1]
+        elif a[i] == "-p":
+            parts.append(a[i + 1])
+        elif a[i] == "-r":
+            root = key(a[i + 1])
+        else:
+            sys.exit(__doc__)
+        i += 2
     t0 = time.time()
-    part = os.path.join(d, "round_1.part")
-    if os.path.exists(os.path.join(d, "round_1.txt")):
-        sys.exit("round 1 is finished in this directory; nothing to reorder")
-    with open(extra) as f:
-        boards = [line.strip() for line in f if line.strip()]
-    empty = key("0 0 0 0 0 0 0 0 0 0")
-    it = 0
+    os.makedirs(d, exist_ok=True)
+    with open(members_path) as f:
+        members = sorted({key(line) for line in f if line.strip()})
+    member_set = set(members)
+    if root not in member_set:
+        sys.exit("the root is not in the set")
+    state_path = os.path.join(d, "state.txt")
+    empty_collect = os.path.join(d, "no-collect.txt")
+    open(empty_collect, "w").close()
+    if not os.path.exists(state_path):
+        seed = {}
+        for p in parts:
+            seed.update({b: v for b, v in read_decisions(p).items() if b in member_set})
+        with open(state_path, "w") as f:
+            write_decisions(f, seed)
+    state = read_decisions(state_path)
+    it, searched_total, idle = 0, 0, 0
     while True:
         it += 1
-        status, ends = load_part(part)
-        alive = standing(status, ends)
-        need = {e for b in alive for e in ends[b] if e not in status}
-        root = cone(empty, ends, alive)
-        first = {e for e in root if e not in status}
-        print(
-            f"iter {it}: decided {len(status)}, standing {len(alive)}, undecided ends {len(need)}, "
-            f"empty board standing {empty in alive}, cone of empty {len(root)} with {len(first)} undecided "
-            f"({time.time() - t0:.0f} s)",
-            flush=True,
-        )
-        if not need:
-            out = os.path.join(d, "demand_closed.txt")
-            with open(out + ".tmp", "w") as f:
-                for b in sorted(alive):
-                    f.write(f"{show(b)} | ok {len(ends[b])} {len(ends[b])} | " + "; ".join(show(e) for e in ends[b]) + "\n")
-            os.replace(out + ".tmp", out)
-            print(f"done: standing set of {len(alive)} boards has no undecided end; written to {out}", flush=True)
+        dead = {b for b, v in state.items() if isinstance(v, str)}
+        ncut = sum(1 for v in state.values() if v == "cut")
+        # follow valid strategies from the root; collect the boards that need a search
+        seen, todo, wanted = {root}, [root], []
+        root_dead = root in dead
+        while todo and not root_dead:
+            b = todo.pop()
+            v = state.get(b)
+            if v is None or isinstance(v, str) or any(e in dead for e in v):
+                if b not in dead:
+                    wanted.append(b)
+                continue
+            for e in v:
+                if e not in seen:
+                    seen.add(e)
+                    todo.append(e)
+        head = (f"iter {it}: dead {len(dead)} (cut {ncut}), reached {len(seen)}, to search {len(wanted)}, "
+                f"searched so far {searched_total} ({time.time() - t0:.0f} s)")
+        if root_dead:
+            print(head, flush=True)
+            exact = "exact" if ncut == 0 else f"not exact: {ncut} cut boards count as dead"
+            print(f"ROOT_OUT dead={len(dead)} ({exact})", flush=True)
             return 0
+        reach_dead = [b for b in seen if b in dead]
+        if not wanted and not reach_dead:
+            out = os.path.join(d, "family.txt")
+            with open(out + ".tmp", "w") as f:
+                write_decisions(f, {b: state[b] for b in sorted(seen)})
+            os.replace(out + ".tmp", out)
+            print(head, flush=True)
+            print(f"CLOSED boards={len(seen)} family={out}", flush=True)
+            return 0
+        if it % 20 == 1 or len(wanted) > 200:
+            print(head, flush=True)
         left = wall - (time.time() - t0)
-        if left < 90:
+        if left < 60:
+            print(head, flush=True)
             print("CUT by the wall limit (rerun to resume)", flush=True)
             return 3
-        order = os.path.join(d, "demand_order.txt")
-        with open(order + ".tmp", "w") as f:
-            done = set()
-            for group in (first, need):
-                for b in sorted(group):
-                    if b not in done:
-                        done.add(b)
-                        f.write(show(b) + "\n")
-            for text in boards:
-                if key(text) not in done:
-                    f.write(text + "\n")
-        os.replace(order + ".tmp", order)
-        # four threads decide about two boards a second; overshoot only does later work early
-        slice_s = int(min(left - 30, max(60, 0.8 * len(need) + 45)))
-        cmd = [binary, "close", "-i", collect, "-A", order, "-d", d, "-t", "4", "-s", str(slice_s), "-x", cut,
-               "-L", "0", "-C", "200", "-H", "20", "-K", "200"]
-        with open(os.path.join(d, "demand_slices.log"), "a") as log:
+        # one slice: the wanted boards first, then the rest of the live set as targets
+        sdir = os.path.join(d, "slice")
+        part = os.path.join(sdir, "round_1.part")
+        os.makedirs(sdir, exist_ok=True)
+        open(part, "w").close()
+        order = os.path.join(d, "order.txt")
+        # after them, the undecided end boards of other valid strategies: a slice has time left
+        # over, and these are the boards most likely to be wanted later
+        likely = sorted({e for v in state.values() if not isinstance(v, str) and not any(x in dead for x in v)
+                         for e in v if e not in state} - set(wanted))
+        wanted_then_likely = wanted + likely
+        first = set(wanted_then_likely)
+        with open(order, "w") as f:
+            for b in wanted_then_likely:
+                f.write(show(b) + "\n")
+            for b in members:
+                if b not in dead and b not in first:
+                    f.write(show(b) + "\n")
+        slice_s = int(min(left - 20, max(12, 0.7 * len(wanted) + 8)))
+        cmd = [binary, "close", "-i", empty_collect, "-A", order, "-d", sdir, "-t", "4", "-s", str(slice_s),
+               "-x", cut, "-L", "0", "-C", "200", "-H", "20", "-K", "200"]
+        with open(os.path.join(d, "slices.log"), "a") as log:
             rc = subprocess.run(cmd, stdout=log, stderr=log).returncode
-        if rc not in (0, 3):
-            print(f"bandclose failed with rc={rc}", flush=True)
+        if rc not in (0, 3) or os.path.exists(os.path.join(sdir, "round_1.txt")):
+            print(f"{head}\nbandclose ended a slice unexpectedly (rc={rc})", flush=True)
             return 2
-        if os.path.exists(os.path.join(d, "round_1.txt")):
-            print("round 1 finished inside a slice; continue with bandclose close", flush=True)
-            return 0
+        new = read_decisions(part)
+        got = sum(1 for b in wanted if b in new)
+        searched_total += len(new)
+        idle = 0 if got else idle + 1
+        if idle >= 3:
+            print(f"{head}\nstuck: three slices decided none of the wanted boards", flush=True)
+            return 2
+        state.update(new)
+        with open(state_path, "a") as f:
+            write_decisions(f, new)
 
 
 if __name__ == "__main__":

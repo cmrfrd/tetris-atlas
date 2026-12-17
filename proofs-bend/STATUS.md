@@ -3954,15 +3954,27 @@ board whose recorded strategy ends on a removed board, and they end on
 4,642 undecided boards. At this rate the full round needs about ten more
 hours, and later rounds follow.
 
-`scripts/demand-close.py` reorders the same round: it decides first the
-boards that the standing boards end on and repeats until none is
-undecided. Each decision is the same exact search against the whole set
-and goes to the same `round_1.part`, so the full run can resume from the
-directory. A non-empty standing set with no undecided end is closed by
-the recorded strategies; an empty one says nothing about the largest
-closed subset, because a removed strategy may have a replacement that
-only the full rounds look for. The driver is running; its outcome is not
-known yet.
+A first driver decided the same round in order of demand: first the
+boards that the standing boards end on. After those 4,642 decisions the
+standing set fell to 2,317 boards without the empty board, and with the
+267 boards that `close` keeps without a search counted (the driver
+missed them for 2.5 hours and idled on eleven of them), it is empty.
+35,103 boards are decided. An empty standing set is not an answer: a
+board whose recorded strategy ends on a removed board may have another
+strategy, and this pass never looked for one.
+
+`symbolic close -u file:` asks the right question (is the start board in
+a closed subset of a listed set) but its one-bag search is too slow on
+boards this tall: 60 s without deciding the empty board.
+
+`scripts/demand-close.py` is now that question on top of the fast search
+of `bandclose`. A board with no strategy into the set minus the dead
+boards is dead for good; a board whose strategy ends on a dead board is
+searched again; only boards reachable from the root through valid
+strategies are searched. It ends with a closed family holding the root,
+or with the root dead, which is exact when no search was cut. It runs
+from the empty board on the 93,529 boards, with the 35,103 decisions
+imported (`artifacts/director/rootclose-1217`). Outcome not known yet.
 
 ### Two long plan-search slices ended without an answer
 
