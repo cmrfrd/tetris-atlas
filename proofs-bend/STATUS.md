@@ -3876,6 +3876,58 @@ them gaining, passed `width check`. The worker's 2,015-target and
 671-target runs were not rerun in full. Files:
 `artifacts/worker-1/oneback/`, `artifacts/director/oneback-*/`.
 
+### The forward list of single end boards is too slow; a second backward search agrees: no cycle (worker-2)
+
+`search-c/onecycle.c` was meant to list every single end board of a
+board exactly (forward) and follow those handoffs. The forward list
+costs about 20 minutes a board on four threads with every prune the
+worker found, because one order of the bag alone has about 1.7 billion
+drop sequences. So no forward rates were measured, and the test of
+whether the two end boards of a two-board bag can be forced onto one
+common board was not done exactly. The forward code agrees with
+`width g1` on ten four-kind cases.
+
+The worker then ran its own backward search, written separately from
+`oneback`: every board that forces a bag onto a given board, about 3
+seconds a target, no search cut.
+
+| | Count |
+|---|---|
+| Targets (walked back from the 33 known handoffs, plus 606 end boards of two-board bags) | 6,115 |
+| Targets with a predecessor | 1,679 |
+| Edges | 69,434 |
+| Edges that gain cells (all gain 8) | 36 |
+| Gaining edges into the 2,430 hole-free targets | none (worker's count) |
+| Boards on a cycle | none |
+
+Of the 606 end boards of two-board bags, 11 have a gaining predecessor.
+For 30 of the 36 gaining edges the worker closed the low part of the
+graph behind the edge completely and the edge's own end board is not in
+it; six were left open. No pair of sibling end boards shares an end
+board among the computed targets (986 pairs; not exact).
+
+Both backward searches together (director's count): 8,250 targets with
+every predecessor known, 79,390 boards, 92,450 edges, 100 of them
+gaining, onto 88 boards of at most 76 cells. No board lies on a cycle.
+Of the 100 start boards of gaining edges, 32 were themselves run as
+targets and 8 of those have any predecessor.
+
+So a cycle of single-board handoffs is not found from either side.
+Handoffs that gain cells are about one in a thousand, their start
+boards are rarely reachable by another single-board handoff, and
+everything else drains. This is strong evidence, not a refutation: the
+search covers the boards reached from the known handoffs and two
+samples, not every board.
+
+Checked by the director: the tool was rebuilt from the branch; the
+counts in the table were redone from the worker's files with a separate
+script, including the cycle test; 80 targets (40 with predecessors, 40
+without) were rerun with `oneback`, the other worker's tool, and give
+identical predecessor sets; the combined graph was tested for cycles.
+The forward timing, the four-kind cross-check, the closures behind the
+gaining edges and the sibling test were not rerun. Files:
+`artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

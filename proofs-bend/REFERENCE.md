@@ -1616,6 +1616,23 @@ Build with
 The other modes are those of `funnelback`. Results are in
 [STATUS](STATUS.md#backward-from-boards-with-holes-single-board-handoffs-almost-always-drain-and-no-cycle-worker-1).
 
+### Single-board handoffs, forward and backward (C, onecycle)
+
+`search-c/onecycle.c`. Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/onecycle proofs-bend/search-c/onecycle.c`.
+
+| Command | What it does |
+|---|---|
+| `onecycle g1 -b BOARD [-t N] [-x SEC] [-m MASK]` | Exact: every single end board of BOARD. About 20 minutes on four threads for the full bag; `-m` runs a sub-bag. A time limit is reported as CUT. |
+| `onecycle batch -i LIST -o OUT -t N -s SEC -x SEC1` | The same for a list; resumable. |
+| `onecycle back -i LIST -o OUT -t N -s SEC [-q 1 -c CMAX -W WMAX]` | Exact: every board that forces a bag onto each target or its mirror image; about 3 s a target. `-q 1` also queues the predecessors found, limited by rows cleared and cells (search knobs). |
+| `onecycle graph -i OUT[,OUT..] [-o FAMILY]` | Rates, cell changes and cycles of the edges in the files. |
+| `onecycle pairs -i PAIRS -g G1FILE` | Whether two sibling end boards share a single end board, from computed lines. |
+
+Its backward mode and `oneback back` are separate implementations and
+agree on 80 sampled targets. Results are in
+[STATUS](STATUS.md#the-forward-list-of-single-end-boards-is-too-slow-a-second-backward-search-agrees-no-cycle-worker-2).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills
