@@ -172,8 +172,29 @@ def main():
         slice_s = int(min(left - 30, 1800, max(60, 0.7 * len(wanted) + 8)))
         cmd = [binary, "close", "-i", empty_collect, "-A", order, "-d", sdir, "-t", "4", "-s", str(slice_s),
                "-x", cut, "-L", "0", "-C", "200", "-H", "20", "-K", "200"]
+        closed = os.path.join(sdir, "closed.txt")
+        for name in os.listdir(sdir):
+            if name != "round_1.part":
+                os.remove(os.path.join(sdir, name))
         with open(os.path.join(d, "slices.log"), "w") as log:
             rc = subprocess.run(cmd, stdout=log, stderr=log).returncode
+        if rc == 0 and os.path.exists(closed):
+            # the slice had time for the whole closure of the live set: every live board was
+            # searched again, the cut ones included, round after round, to a fixed point
+            with open(closed) as f:
+                left_n = sum(1 for line in f if line.strip())
+            cuts = 0
+            with open(os.path.join(d, "slices.log")) as f:
+                for line in f:
+                    w = line.replace(",", " ").split()
+                    if "searched" in w and w[-1] == "cut":
+                        cuts += int(w[-2])
+            if left_n == 0 and cuts == 0:
+                print(f"ALL_OUT exact: the last slice searched all {len(live)} live boards, the cut ones "
+                      f"included, with no cut, and none is left", flush=True)
+            else:
+                print(f"SWEEP_CLOSED boards={left_n} assumed=0 cut_in_last_slice={cuts} family={closed}", flush=True)
+            return 0
         if rc not in (0, 3) or os.path.exists(os.path.join(sdir, "round_1.txt")):
             print(f"bandclose ended a slice unexpectedly (rc={rc})", flush=True)
             return 2

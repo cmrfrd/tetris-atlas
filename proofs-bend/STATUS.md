@@ -3928,6 +3928,64 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### The union of 93,529 boards has no closed subset (director)
+
+2026-12-17. The question: does the union of every board this round
+produced (93,529 mirror classes: narrow gaining bags, walks from
+layer 1, single-board targets and all their predecessors) hold any
+closed subset, at any width, with or without the empty board?
+
+**No, and the answer is exact.** `scripts/demand-close.py -R sweep`
+searched every live board that had no valid strategy, slice after
+slice, against the boards still alive, with a cut search counted as
+alive:
+
+| Sweep | Alive at its start | Dead at its start |
+| --- | --- | --- |
+| 1 | 81,209 | 12,320 (carried over from the root runs) |
+| 4 | 47,362 | 46,167 |
+| 6 | 26,163 | 67,366 |
+| 7 | 3,483 (528 of them cut, never decided) | 90,046 |
+
+The seventh slice had time for the whole closure of the 3,483 boards
+left, the 528 cut ones included: round 1 forced 115 and lost 3,368,
+round 2 lost the 115, and no search was cut. The run took 3 h 1 min
+on four threads (92,526 searches before the last slice).
+
+Why it is exact: a dead board had no strategy into a set that
+contained every board still alive, so it is in no closed subset; the
+last slice then decided every remaining board with no cut.
+
+The driver treated a slice that finishes the closure by itself as an
+error (`rc=2`). It now reports it: the rerun on the same state ends
+`ALL_OUT exact: the last slice searched all 3483 live boards, the cut
+ones included, with no cut, and none is left`.
+
+What it means: nothing this round collected closes, alone or mixed.
+The narrow boards with holes are a dead universe, not an unfinished
+search.
+
+One further trial, not pursued: growing a family from the empty board
+inside the 2,332,887-board family with `bandclose` (land on boards
+already kept first). Its general search cut the empty board at 30
+seconds and a million nodes against that target list, so it is the
+wrong engine for that family; the hole-free prune tool would need the
+same mode written into it.
+
+What a certificate needs to fit one check, put together from the
+measurements above: one check replays about 5 × 10^7 strategy edges
+(time at 258 µs an edge, and memory for the moves). A bag strategy
+has at least 448 edges a board, and the one shared table measured
+shows no saving from boards met inside a bag by several start boards
+(five kinds: 102 edges a board against a floor of 80; an inference
+from that one table, not a count on seven kinds). So a family must
+have under about 100,000
+mirror classes, and under about 20,000 with the strategies the search
+finds today. The smallest family known has 1,166,666.
+
+Files: `artifacts/director/rootclose-1217/` (`sweep.log`,
+`sweep-final.log`, `exact/state.txt`).
+
 ### Fixed plans cover a quarter of a percent of the family (worker-2)
 
 Branch `experiment/w2-plan-cover`, integrated 2026-12-17:
