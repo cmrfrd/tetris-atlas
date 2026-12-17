@@ -1546,6 +1546,25 @@ comes from the final exact pass. `FUNNEL_NOSKIP=1` runs the exact pass only.
 Mirror images of targets are not added for you: put them in the target file.
 Results are in [STATUS](STATUS.md#forcing-a-bag-onto-one-board-only-tall-boards-can-and-no-cycle-worker-1).
 
+### How few end boards a bag can be forced onto (C, width)
+
+`search-c/width.c` measures the width of a board: the least number of
+end boards (mirror images counted as one) onto which a one-bag strategy
+forces every order. Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/width proofs-bend/search-c/width.c`.
+A board is ten column words in quotes; several boards are separated by `;`.
+
+| Command | What it does |
+|---|---|
+| `width solve -b BOARD [-m M] [-s SEC] [-w W]` | Looks for a strategy with at most M end boards and checks it. A witness is exact; no witness proves nothing. `-w` prefers low end boards (a search knob). |
+| `width g1par -b BOARD -o DIR -t N -s SEC` | Exact: every single board the bag can be forced onto. Saves finished parts in DIR; the same command resumes. |
+| `width check -b BOARD -e "ENDS"` | Separate forward check that every order can be forced onto ENDS or their mirror images. |
+| `width batch -i LIST -o OUT -t N -s SEC` | `solve` for every board of LIST; resumable. |
+| `width close -i LIST` | The largest subset of LIST in which every board can be forced back into the subset (at most 510 boards). |
+| `width xtest`, `width xcmp` | Engine self-test, and comparison with the Rust engine through `verify_family xgen`. |
+
+Results are in [STATUS](STATUS.md#most-boards-can-force-a-bag-onto-one-or-two-boards-the-strategies-found-pile-up-worker-2).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills

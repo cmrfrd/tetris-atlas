@@ -3658,6 +3658,66 @@ forward checker written separately by worker-2. The height-3 sample and
 the pair sample were not rerun. Files:
 `artifacts/worker-1/funnelback/`, `artifacts/director/funnelback/`.
 
+### Most boards can force a bag onto one or two boards; the strategies found pile up (worker-2)
+
+Branch `experiment/w2-funnel-width`, integrated 2026-12-16. The **width**
+of a board is the least number of end boards, a board and its mirror
+image counted as one, onto which some one-bag strategy forces every
+order. Holes are allowed and there is no cap.
+`search-c/width.c` measures it
+([usage](REFERENCE.md#how-few-end-boards-a-bag-can-be-forced-onto-c-width)).
+Width 1 is decided exactly. For larger widths a witness is a true upper
+bound and a failed search proves nothing.
+
+| Board | Width 1 | Width | End boards of the witness |
+|---|---|---|---|
+| Empty | no, exact | 2 | layer 1; also `0 3 2 1 1 7 1 7 13 7` and `0 3 2 1 1 7 1 13 14 7` |
+| Layer 1, Z before T | no, exact | 2 | `1 31 1 15 5 7 2 7 6 15` and `1 31 1 5 15 7 2 7 6 15` |
+| Layer 1, T before Z | no, exact | 2 | `25 127 25 7 7 31 126 207 63 30` and `25 127 25 7 7 31 126 63 63 30` |
+
+The earlier search needed 41 to 75 boards for the layer after layer 1.
+The exact answer is 2.
+
+A sample of 130 boards (100 hole-free boards of the 4,628,646-board
+family across the residues, 30 low boards with one to three holes),
+about 40 s of witness search each:
+
+| Width found | Boards |
+|---|---|
+| 1 | 9 |
+| 2 | 97 |
+| 3 | 7 |
+| 4 | 17 |
+
+So narrow bags are the rule, not a property of the empty board. The
+replies depend on order inside shared lanes yet arrive at the same
+cells, which is how seven pieces fit without 13 separate columns.
+
+What the strategies do to the board. Over the 292 end boards of the
+sample the cell count changes by -22 (1 board), -12 (10), -2 (32),
++8 (88), +18 (49) and +28 (112): a mean gain of about 15 cells a bag,
+where level play needs none. Chains followed from the layer-1 boards
+kept widths of 2 to 4 but went from 18 cells to 54 to 82 in three bags,
+up to height 13 with 13 to 19 holes. The largest closed subset of 510 of
+the boards seen is empty (510, 160, 20, none). The search did not ask
+for cleared rows, and it mostly did not get them.
+
+Level narrow bags do exist in the sample all the same (director's
+count from the worker's file): for 21 of the 130 boards every end board
+of the witness clears three rows or more, and for 37 more every end
+board clears at least two. Whether narrow bags can be kept level bag
+after bag is the open question, and the next round of work.
+
+Checked by the director: the tool was rebuilt from the branch; its two
+engines agree on 2.3 million drops (`xtest`); all 130 sample witnesses
+were re-checked with `width check` and the tallies recounted; the three
+witnesses in the first table were confirmed by `funnelback pred -q`
+(worker-1's tool) once mirror images are added to the targets; and the exact
+width-1 test of the empty board was rerun in full (no board, 585 s on
+four threads). The width-1 tests of the two layer-1 boards were not rerun.
+The chains and the `close` run were not rerun. Files:
+`artifacts/worker-2/width/`, `artifacts/director/width/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
