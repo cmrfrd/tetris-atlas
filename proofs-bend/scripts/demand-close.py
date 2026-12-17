@@ -24,7 +24,7 @@ with one of
   CUT       the wall limit; rerun the same command to resume from DIR/state.txt.
 
 usage: demand-close.py BIN MEMBERS DIR WALL_SECONDS [-x CUT_SECONDS] [-p PART ...] [-r "c0 .. c9"]
-                       [-R all] [-a 1]
+                       [-R all|sweep] [-a 1]
   BIN      path of the bandclose binary
   MEMBERS  the set, one board a line (ten column words); mirror images are implied
   DIR      state directory
@@ -35,6 +35,10 @@ usage: demand-close.py BIN MEMBERS DIR WALL_SECONDS [-x CUT_SECONDS] [-p PART ..
            dead boards. Stops at the first CLOSED; ends with `ALL_OUT` when every root is
            dead, which says the set has no closed subset at all (exact with -a 1 up to the
            cut boards, which it lists as never decided)
+  -R sweep no root: search every live board that has no valid strategy, slice after slice,
+           until none is left. Ends with `SWEEP_CLOSED boards=N assumed=K` (the live boards
+           are the largest closed subset, written to DIR/family.txt; real only when K is 0)
+           or `ALL_OUT` (no closed subset; exact with -a 1 up to the cut boards)
   -a 1     a cut board counts as alive for good instead of dead: it stays a target and is
            never searched again. ROOT_OUT is then exact whatever was cut; CLOSED is a real
            family only when it reports zero assumed boards. Use a fresh DIR: a DIR made
@@ -92,6 +96,7 @@ def main():
     binary, members_path, d = a[0], a[1], a[2]
     wall = float(a[3])
     cut, parts, root, assume, every = "30", [], key("0 0 0 0 0 0 0 0 0 0"), False, False
+    sweep = False
     i = 4
     while i < len(a):
         if a[i] == "-x":
@@ -102,6 +107,7 @@ def main():
             root = key(a[i + 1])
         elif a[i] == "-R":
             every = a[i + 1] == "all"
+            sweep = a[i + 1] == "sweep"
         elif a[i] == "-a":
             assume = a[i + 1] == "1"
         else:
@@ -126,6 +132,60 @@ def main():
     state = read_decisions(state_path)
     roots = sorted(members, key=lambda b: (cells(b), b)) if every else [root]
     it, searched_total, idle, roots_out = 0, 0, 0, 0
+    while sweep:
+        it += 1
+        alive_cut = {b for b, v in state.items() if v == "cut"} if assume else set()
+        dead = {b for b, v in state.items() if isinstance(v, str)} - alive_cut
+        live = [b for b in members if b not in dead]
+        wanted = [b for b in live if b not in alive_cut
+                  and (state.get(b) is None or any(e in dead for e in state[b]))]
+        real = [b for b in live if b not in alive_cut]
+        head = (f"sweep {it}: live {len(live)} (cut, counted alive {len(alive_cut)}), dead {len(dead)}, "
+                f"to search {len(wanted)}, searched so far {searched_total} ({time.time() - t0:.0f} s)")
+        print(head, flush=True)
+        if not real:
+            print(f"ALL_OUT dead={len(dead)} never decided (cut)={len(alive_cut)}", flush=True)
+            return 0
+        if not wanted:
+            out = os.path.join(d, "family.txt")
+            with open(out + ".tmp", "w") as f:
+                write_decisions(f, {b: state[b] for b in real})
+            os.replace(out + ".tmp", out)
+            print(f"SWEEP_CLOSED boards={len(real)} assumed={len(alive_cut)} family={out}", flush=True)
+            return 0
+        left = wall - (time.time() - t0)
+        if left < 90:
+            print("CUT by the wall limit (rerun to resume)", flush=True)
+            return 3
+        sdir = os.path.join(d, "slice")
+        part = os.path.join(sdir, "round_1.part")
+        os.makedirs(sdir, exist_ok=True)
+        open(part, "w").close()
+        order = os.path.join(d, "order.txt")
+        first = set(wanted)
+        with open(order, "w") as f:
+            for b in wanted:
+                f.write(show(b) + "\n")
+            for b in live:
+                if b not in first:
+                    f.write(show(b) + "\n")
+        slice_s = int(min(left - 30, 1800, max(60, 0.7 * len(wanted) + 8)))
+        cmd = [binary, "close", "-i", empty_collect, "-A", order, "-d", sdir, "-t", "4", "-s", str(slice_s),
+               "-x", cut, "-L", "0", "-C", "200", "-H", "20", "-K", "200"]
+        with open(os.path.join(d, "slices.log"), "w") as log:
+            rc = subprocess.run(cmd, stdout=log, stderr=log).returncode
+        if rc not in (0, 3) or os.path.exists(os.path.join(sdir, "round_1.txt")):
+            print(f"bandclose ended a slice unexpectedly (rc={rc})", flush=True)
+            return 2
+        new = {b: v for b, v in read_decisions(part).items() if b in first}
+        searched_total += len(new)
+        idle = 0 if new else idle + 1
+        if idle >= 3:
+            print("stuck: three slices decided none of the wanted boards", flush=True)
+            return 2
+        state.update(new)
+        with open(state_path, "a") as f:
+            write_decisions(f, new)
     for root in roots:
         while True:
             it += 1

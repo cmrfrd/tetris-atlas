@@ -3928,6 +3928,49 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### Fixed plans cover a quarter of a percent of the family (worker-2)
+
+Branch `experiment/w2-plan-cover`, integrated 2026-12-17:
+`search-c/plancover.c` and its replay check `plancover_check.py`.
+Question: how much of the 2,332,887-board family has a strategy simple
+enough to check cheaply, with every end board inside the family?
+
+| Strategy into the family | Boards of the first 2,000 sampled | Share |
+|---|---:|---:|
+| Fixed plan: one placement a kind, whatever the order | 5 (1,995 none, exact; none cut) | 0.25% |
+| One board for each set of kinds used, placement free | 3 (1,997 none, exact) | 0.15% |
+| At most two boards for each set of kinds used | 64 more (1,861 none; 70 cut at 60 s) | 3.2% |
+| Any of the three | 69 | 3.45%, at most 6.95% if every cut board had one |
+
+The five fixed plans have 448 to 544 edges and one end board each. The
+64 two-board strategies have 508 to 624 edges and one or two end
+boards. Three and four boards a set were not run: the worker stopped
+under the brief's rule (under 5% after 2,000 boards).
+
+Checks. My rerun of the first 300 sampled boards gives the same counts
+(one fixed plan, nine two-board strategies, 261 none; 29 cut against
+the worker's 30). The replay in Python, with its own drop and clear
+code, agrees on the plan in my rerun; the worker reports all five
+agree, all 64 two-board strategies pass `width check`, and the drop
+code matches `complete place` on 1,107,134 placements. The "none"
+answers rest on `plancover`'s own exact test and have no second tool
+behind them, apart from the empty board.
+
+**What it closes.** A proof of this family checked in parts and joined
+through the cache needed fixed plans to cover the family: the general
+form cannot be loaded (section below). They cover a quarter of a
+percent. What is left of that route is a search computed in the
+checker with no hints, part by part. From worker-1's numbers that is
+at least 4 s a board even with every move guessed right (4.33 s
+measured for one board with a plain list of seen boards), so upwards
+of 1,400 CPU-hours for 1.17 million boards and more likely 3,000 to
+7,000. That price is known now; it is not being paid.
+
+**The sweep.** `demand-close.py -R sweep` (new) searches every live
+board of the 93,529-board union that has no valid strategy, instead of
+one root at a time. A 200 s trial decided 3,165 boards (1,776 dead).
+It is running; the outcome is not known.
+
 ### The cache joins thousands of parts; a fixed plan costs 0.18 s a board in the checker (worker-1)
 
 Branch `experiment/w1-cached-shards`, integrated 2026-12-17
