@@ -3833,6 +3833,49 @@ passing on each. The walks, the rates and the stuck counts were not
 rerun. Files: `artifacts/worker-1/levelwalk/`,
 `artifacts/director/levelwalk-*/`.
 
+### Backward from boards with holes: single-board handoffs almost always drain, and no cycle (worker-1)
+
+`search-c/oneback.c` is `funnelback` with one more mode, `back`: for
+each target board it computes exactly every board that can force a whole
+bag onto that one board or its mirror image. With holes on the target
+this costs 1 to 20 seconds a target on one thread. Every result below is
+exact, with no search cut.
+
+A cycle of single-board handoffs would be a closed family of a handful
+of boards. Such a cycle needs handoffs that gain cells as well as ones
+that drain, because the changes around it sum to zero. The backward
+search finds that gaining handoffs are rare and do not chain.
+
+| Targets | Count | With a predecessor | Edges | Edges that gain cells |
+|---|---|---|---|---|
+| Random boards with 1 to 8 holes, 26 to 60 cells | 420 | 31 (7.4%) | about 400 | 1 target has one |
+| Boards met by worker-2's forward search (1,860 with holes) | 2,015 | 376 (19%) | | 55, on 47 targets, all at 20 to 69 cells |
+| The predecessors of the above, 20 to 140 cells | 671 | 497 | 44,876 | none |
+| Everything, counted once (director) | 5,701 targets | 1,236 | 51,106 | 99 |
+
+Then the closure. Every board seen with at most 70 cells, target or
+predecessor, was run as a target, keeping predecessors of at most 70
+cells, until no new board appeared (six levels, 4,998 boards). In the
+whole graph of 48,775 boards and 51,106 edges, mirror images counted
+once, no board lies on a cycle, and the longest chain has five boards.
+
+What this excludes: a cycle of single-board handoffs whose boards all
+have at most 70 cells and which passes through any of those 4,998
+boards. It does not exclude a cycle built only from boards never seen,
+or one that climbs above 70 cells. The evidence against those is the
+rate: a cycle's largest board must be reached by a gaining handoff, and
+none of the 671 targets above the low range has one.
+
+Checked by the director: the tool was rebuilt from the branch (it
+differs from `funnelback.c` by the added mode); three slices were rerun
+and are identical to the worker's files target by target (100 of the
+random targets, all 54 boards of the known handoffs, and the last
+closure level); the cycle test and the counts in the last table row were
+redone with a separate script on all edge files; eight edges, four of
+them gaining, passed `width check`. The worker's 2,015-target and
+671-target runs were not rerun in full. Files:
+`artifacts/worker-1/oneback/`, `artifacts/director/oneback-*/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

@@ -1603,6 +1603,19 @@ The limits `-C` cells, `-H` height and `-K` holes are search knobs.
 Results are in
 [STATUS](STATUS.md#a-level-narrow-walk-from-layer-1-does-not-close-either-worker-1).
 
+### Every board that forces a bag onto one given board (C, oneback)
+
+`search-c/oneback.c` is a copy of `funnelback.c` with the mode `back`.
+Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/oneback proofs-bend/search-c/oneback.c`.
+
+| Command | What it does |
+|---|---|
+| `oneback back -t N -s SEC [-T SEC] [-M CELLS] -o EDGES TARGETS` | For every board of TARGETS (one per line), the exact set of boards that force a bag onto it or its mirror image. Writes `e IDX board` lines and one `t IDX STATUS NPRED ..` line per target (`E` empty, `N` non-empty, `X` cut); the same command resumes. `-M` keeps only predecessors of at most that many cells, exact for that slice. |
+
+The other modes are those of `funnelback`. Results are in
+[STATUS](STATUS.md#backward-from-boards-with-holes-single-board-handoffs-almost-always-drain-and-no-cycle-worker-1).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills
