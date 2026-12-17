@@ -3928,6 +3928,74 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### The cache joins thousands of parts; a fixed plan costs 0.18 s a board in the checker (worker-1)
+
+Branch `experiment/w1-cached-shards`, integrated 2026-12-17
+(measurements only: `scripts/cache-scale/`, `scripts/plan-bench/`).
+Nothing here changes the tree, and nothing here is a proof about the
+game.
+
+**The cache at scale.** Synthetic parts, each one law of about half a
+second, checked in separate processes; a joining file pairs the laws
+in a balanced tree.
+
+| Joining run, warm cache | Wall | Peak memory | Source |
+|---|---:|---:|---|
+| 50 parts | 0.10 s | 0.11 GB | director's rerun (cold: 31.7 s, 0.23 GB) |
+| 200 parts | 0.12 s | 0.12 GB | worker |
+| 1,000 parts, cache merged from four files | 0.3 s | 0.15 to 0.19 GB | worker |
+| 5,000 parts | 1.5 s | 0.33 to 0.41 GB | worker |
+
+What has to be done right (worker's findings, not rerun):
+
+- A part must be checked through a small wrapper file beside the
+  joining file. The cache names an imported definition by its path
+  from the file being checked, so a part checked as its own file is
+  never skipped later.
+- Runs writing one cache file at the same time lose entries (58 of 60
+  kept). Separate cache files merged by `merge.py` work.
+- A change to a shared function rechecks every part; a comment or an
+  unrelated new definition rechecks nothing. The cache keeps one entry
+  a definition, so undoing a change rechecks again.
+- A false law in a part still fails in the joining run.
+- A conjunction of 5,000 claims nested to the right overflows the
+  checker's stack; a balanced tree does not.
+- The joining run still reads every imported file. Data costs about
+  110 MB of memory for each MB of constructor literals and about
+  30 MB for each MB of string literals. The 16.7 MB family literal
+  costs 1.0 to 1.7 GB once, whatever the number of parts.
+
+**One board in the checker.** `scripts/plan-bench/PlanCheck.bend.txt`
+keeps, for each set of kinds already used, the boards that occur, and
+plays each board once for each unused kind. It is a measurement
+prototype with no soundness proof. 64 boards sampled from the
+2,332,887-board family; each plan was found by a small finder that
+does not ask the end boards to be in the family.
+
+| Hint | Edges a board | CPU a board | Peak memory a file | Source |
+|---|---:|---:|---:|---|
+| Fixed plan: one placement a kind | 655 (528 to 725) | 0.17 to 0.20 s | 0.25 GB at 16 boards | worker; director's rerun 3.1 to 3.7 CPU-s for 16 boards |
+| General: one placement for each board and kind | 4,799 (2,588 to 7,093) | 1.1 to 1.4 s | 0.65 to 0.8 GB at 8 boards | worker; director's rerun 10.0 to 11.6 CPU-s for 8 boards |
+
+A fixed plan never reaches the floor of 448 edges: two pieces in one
+column give different boards in the two orders.
+
+**What follows.**
+
+- Fixed plans: about 60 CPU-hours for 1.17 million boards, 95,000
+  boards in one four-hour run, and a hint of 20 to 30 bytes a board
+  (25 to 35 MB in all) that the joining run can load.
+- General hints: about 220 CPU-hours at 2,650 edges a board, but 3.6
+  to 6.7 KB of hint a board. The joining run would have to load 4 to
+  8 GB of hints, far past 8 GiB of memory at the measured cost. This
+  form is closed at this scale.
+- So the cached route lives or dies on how much of the family fixed
+  plans cover, which worker-2 is measuring. One more consequence: a
+  family of at most about 80,000 boards that is closed under fixed
+  plans alone would fit one plain four-hour check. Earlier plan-only
+  searches found none in small low sets; inside this family it has
+  not been tested.
+
 ### What one check can hold, looked at again; the upstream proof cache works (director)
 
 2026-12-17. Nothing here changes the tree.

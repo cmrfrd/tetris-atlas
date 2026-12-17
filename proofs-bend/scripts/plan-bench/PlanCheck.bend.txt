@@ -1,0 +1,313 @@
+import Base
+import ../../../proofs-bend/Tetris/Game.bend as G
+import ../../../proofs-bend/Tetris/Model.bend as M
+
+# A remembered check of one bag-boundary board on the cheap board model,
+# without walking the 5,040 orders. Kept as .txt so the entry and hole scans
+# skip it; gen.py copies it beside the benchmark files it writes, three
+# levels below the repository root.
+#
+# For each set of kinds already used it keeps the list of boards that occur
+# for that set (a binary trie on the seven bits [o, i, s, z, t, l, j]). It
+# works layer by layer, sets of k kinds before sets of k+1: for every board of
+# a set and every unused kind (order O I S Z T L J) it plays the hinted
+# placement, fails on an invalid or losing move, and enters the result in the
+# next layer's set. At the full set every board must pass the membership test.
+#
+#   Fixed{plan}  one placement for each kind (form 1); a result equal to a
+#                board already in its set is not added again
+#   Plain{mvs}   one placement for each edge, in the order the check plays
+#                them (form 2, same duplicate test)
+#   Stream{steps} form 2 with the duplicate test in the hint: Go adds the
+#                result without comparing, Hit{slot} says it equals the
+#                slot-th board of its set (newest first), checked by one
+#                comparison. A Go for a board already present is sound: the
+#                board is only checked twice.
+#
+#   FixedAll{plan} benchmark only: Fixed without the duplicate test, so every
+#                one of the 13,699 edges of the 5,040 orders is played.
+#   Trust{steps} benchmark only (unsound): Stream with the Hit comparison
+#                skipped, to time the comparisons by difference.
+#
+# A long hint is a list of chunks (`more`): one list literal of 5,000 items
+# overflows the checker's stack.
+#
+# Only structural recursion; no fuel and no unsafe definitions.
+
+type Mv is Data:
+  Mv{rot: G.Rotation, col: Nat}
+
+type Plan is Data:
+  Plan{o: Mv, i: Mv, s: Mv, z: Mv, t: Mv, l: Mv, j: Mv}
+
+type Step is Data:
+  Go{rot: G.Rotation, col: Nat}
+  Hit{rot: G.Rotation, col: Nat, slot: Nat}
+
+type Hint is Data:
+  Fixed{plan: Plan}
+  Plain{mvs: +List<Mv>, more: +List<+List<Mv>>}
+  Stream{steps: +List<Step>, more: +List<+List<Step>>}
+  Trust{steps: +List<Step>, more: +List<+List<Step>>}
+  FixedAll{plan: Plan}
+
+type Tab is Data:
+  TNone{}
+  TLeaf{boards: +List<M.Board>}
+  TFork{no: Tab, yes: Tab}
+
+type Acc is Data:
+  Acc{ok: Bool, next: Tab, hint: Hint}
+
+# Membership at the end of the bag, for benchmarks: in a list, or outside one.
+type Mem is Data:
+  Inside{ends: +List<M.Board>}
+  Outside{others: +List<M.Board>}
+
+def kinds() -> +List<G.Piece>:
+  [G.O{}, G.I{}, G.S{}, G.Z{}, G.T{}, G.L{}, G.J{}]
+
+def none_used() -> +List<Bool>:
+  [False{}, False{}, False{}, False{}, False{}, False{}, False{}]
+
+def either(first: Bool, rest: Unit -> Bool) -> Bool:
+  match first:
+    case True{}: True{}
+    case False{}: rest(Unit{})
+
+# Stops at the first equal board.
+def any_same(+board: M.Board, boards: +List<M.Board>) -> Bool:
+  match boards:
+    case Nil{}: False{}
+    case Con{x, rest}: either(M.same(x, board), u => any_same(board, rest))
+
+def keep_new(found: Bool, board: M.Board, boards: +List<M.Board>) -> +List<M.Board>:
+  match found:
+    case True{}: boards
+    case False{}: Con{board, boards}
+
+def add_dedupe(key: +List<Bool>, +board: M.Board, tab: Tab) -> Tab:
+  match key tab:
+    case Nil{} TLeaf{+boards}: TLeaf{keep_new(any_same(board, boards), board, boards)}
+    case Nil{} _: TLeaf{[board]}
+    case Con{False{}, rest} TFork{no, yes}: TFork{add_dedupe(rest, board, no), yes}
+    case Con{True{}, rest} TFork{no, yes}: TFork{no, add_dedupe(rest, board, yes)}
+    case Con{False{}, rest} _: TFork{add_dedupe(rest, board, TNone{}), TNone{}}
+    case Con{True{}, rest} _: TFork{TNone{}, add_dedupe(rest, board, TNone{})}
+
+def add_new(key: +List<Bool>, board: M.Board, tab: Tab) -> Tab:
+  match key tab:
+    case Nil{} TLeaf{boards}: TLeaf{Con{board, boards}}
+    case Nil{} _: TLeaf{[board]}
+    case Con{False{}, rest} TFork{no, yes}: TFork{add_new(rest, board, no), yes}
+    case Con{True{}, rest} TFork{no, yes}: TFork{no, add_new(rest, board, yes)}
+    case Con{False{}, rest} _: TFork{add_new(rest, board, TNone{}), TNone{}}
+    case Con{True{}, rest} _: TFork{TNone{}, add_new(rest, board, TNone{})}
+
+def bucket(key: +List<Bool>, tab: Tab) -> +List<M.Board>:
+  match key tab:
+    case Nil{} TLeaf{boards}: boards
+    case Con{False{}, rest} TFork{no, yes}: bucket(rest, no)
+    case Con{True{}, rest} TFork{no, yes}: bucket(rest, yes)
+    case _ _: []
+
+def nth(slot: Nat, boards: +List<M.Board>) -> Maybe<&2, M.Board>:
+  match slot boards:
+    case _ Nil{}: None{}
+    case 0n Con{b, rest}: Some{b}
+    case 1n+p Con{b, rest}: nth(p, rest)
+
+def matched(found: Maybe<&2, M.Board>, board: M.Board) -> Bool:
+  match found:
+    case Some{old}: M.same(old, board)
+    case None{}: False{}
+
+def plan_mv(plan: Plan, piece: G.Piece) -> Mv:
+  match plan piece:
+    case Plan{o, i, s, z, t, l, j} G.O{}: o
+    case Plan{o, i, s, z, t, l, j} G.I{}: i
+    case Plan{o, i, s, z, t, l, j} G.S{}: s
+    case Plan{o, i, s, z, t, l, j} G.Z{}: z
+    case Plan{o, i, s, z, t, l, j} G.T{}: t
+    case Plan{o, i, s, z, t, l, j} G.L{}: l
+    case Plan{o, i, s, z, t, l, j} G.J{}: j
+
+def play_mv(+board: M.Board, +piece: G.Piece, mv: Mv) -> M.Out:
+  match mv:
+    case Mv{rot, +col}: M.play(board, piece, rot, col)
+
+def fixed_out(key: +List<Bool>, out: M.Out, ok: Bool, next: Tab, plan: Plan) -> Acc:
+  match out:
+    case M.MOk{board, lines}: Acc{ok, add_dedupe(key, board, next), Fixed{plan}}
+    case _: Acc{False{}, next, Fixed{plan}}
+
+def all_out(key: +List<Bool>, out: M.Out, ok: Bool, next: Tab, plan: Plan) -> Acc:
+  match out:
+    case M.MOk{board, lines}: Acc{ok, add_new(key, board, next), FixedAll{plan}}
+    case _: Acc{False{}, next, FixedAll{plan}}
+
+def plain_out(key: +List<Bool>, out: M.Out, ok: Bool, next: Tab, rest: +List<Mv>, more: +List<+List<Mv>>) -> Acc:
+  match out:
+    case M.MOk{board, lines}: Acc{ok, add_dedupe(key, board, next), Plain{rest, more}}
+    case _: Acc{False{}, next, Plain{rest, more}}
+
+def go_out(key: +List<Bool>, out: M.Out, ok: Bool, next: Tab, rest: +List<Step>, more: +List<+List<Step>>) -> Acc:
+  match out:
+    case M.MOk{board, lines}: Acc{ok, add_new(key, board, next), Stream{rest, more}}
+    case _: Acc{False{}, next, Stream{rest, more}}
+
+def hit_out(key: +List<Bool>, out: M.Out, slot: Nat, ok: Bool, +next: Tab, rest: +List<Step>, more: +List<+List<Step>>) -> Acc:
+  match out:
+    case M.MOk{board, lines}: Acc{Bool.and(ok, matched(nth(slot, bucket(key, next)), board)), next, Stream{rest, more}}
+    case _: Acc{False{}, next, Stream{rest, more}}
+
+# The next hint item: the head of the current chunk, else of the next chunk.
+def plain_step(more: +List<+List<Mv>>, mvs: +List<Mv>, key: +List<Bool>, +board: M.Board, +piece: G.Piece, ok: Bool, next: Tab) -> Acc:
+  match more mvs:
+    case m Con{mv, rest}: plain_out(key, play_mv(board, piece, mv), ok, next, rest, m)
+    case Con{c, cs} Nil{}: plain_step(cs, c, key, board, piece, ok, next)
+    case Nil{} Nil{}: Acc{False{}, next, Plain{[], []}}
+
+def stream_step(more: +List<+List<Step>>, steps: +List<Step>, key: +List<Bool>, +board: M.Board, +piece: G.Piece, ok: Bool, next: Tab) -> Acc:
+  match more steps:
+    case m Con{Go{rot, +col}, rest}: go_out(key, M.play(board, piece, rot, col), ok, next, rest, m)
+    case m Con{Hit{rot, +col, slot}, rest}: hit_out(key, M.play(board, piece, rot, col), slot, ok, next, rest, m)
+    case Con{c, cs} Nil{}: stream_step(cs, c, key, board, piece, ok, next)
+    case Nil{} Nil{}: Acc{False{}, next, Stream{[], []}}
+
+def trust_out(key: +List<Bool>, out: M.Out, go: Bool, ok: Bool, next: Tab, rest: +List<Step>, more: +List<+List<Step>>) -> Acc:
+  match out go:
+    case M.MOk{board, lines} True{}: Acc{ok, add_new(key, board, next), Trust{rest, more}}
+    case M.MOk{board, lines} False{}: Acc{ok, next, Trust{rest, more}}
+    case _ _: Acc{False{}, next, Trust{rest, more}}
+
+def trust_step(more: +List<+List<Step>>, steps: +List<Step>, key: +List<Bool>, +board: M.Board, +piece: G.Piece, ok: Bool, next: Tab) -> Acc:
+  match more steps:
+    case m Con{Go{rot, +col}, rest}: trust_out(key, M.play(board, piece, rot, col), True{}, ok, next, rest, m)
+    case m Con{Hit{rot, +col, slot}, rest}: trust_out(key, M.play(board, piece, rot, col), False{}, ok, next, rest, m)
+    case Con{c, cs} Nil{}: trust_step(cs, c, key, board, piece, ok, next)
+    case Nil{} Nil{}: Acc{False{}, next, Trust{[], []}}
+
+def play_into(key: +List<Bool>, +board: M.Board, +piece: G.Piece, acc: Acc) -> Acc:
+  match acc:
+    case Acc{ok, next, Fixed{+plan}}: fixed_out(key, play_mv(board, piece, plan_mv(plan, piece)), ok, next, plan)
+    case Acc{ok, next, FixedAll{+plan}}: all_out(key, play_mv(board, piece, plan_mv(plan, piece)), ok, next, plan)
+    case Acc{ok, next, Plain{mvs, more}}: plain_step(more, mvs, key, board, piece, ok, next)
+    case Acc{ok, next, Stream{steps, more}}: stream_step(more, steps, key, board, piece, ok, next)
+    case Acc{ok, next, Trust{steps, more}}: trust_step(more, steps, key, board, piece, ok, next)
+
+def rev_app(xs: +List<Bool>, ys: +List<Bool>) -> +List<Bool>:
+  match xs:
+    case Nil{}: ys
+    case Con{x, rest}: rev_app(rest, Con{x, ys})
+
+# pre: the key's bits before this kind, reversed; rest: the bits after it.
+def step_kind(used: Bool, +pre: +List<Bool>, +rest: +List<Bool>, +board: M.Board, +piece: G.Piece, acc: Acc) -> Acc:
+  match used:
+    case True{}: acc
+    case False{}: play_into(rev_app(pre, Con{True{}, rest}), board, piece, acc)
+
+def expand(pos: +List<Bool>, +pre: +List<Bool>, kinds: +List<G.Piece>, +board: M.Board, acc: Acc) -> Acc:
+  match pos kinds:
+    case Con{+u, +rest} Con{piece, ks}:
+      expand(rest, Con{u, pre}, ks, board, step_kind(u, pre, rest, board, piece, acc))
+    case _ _: acc
+
+def nodes(boards: +List<M.Board>, +key: +List<Bool>, acc: Acc) -> Acc:
+  match boards:
+    case Nil{}: acc
+    case Con{b, rest}: nodes(rest, key, expand(key, [], kinds(), b, acc))
+
+# Sets in lexicographic order of their keys, False first; path is reversed.
+def walk(tab: Tab, +path: +List<Bool>, acc: Acc) -> Acc:
+  match tab:
+    case TNone{}: acc
+    case TLeaf{boards}: nodes(boards, rev_app(path, []), acc)
+    case TFork{no, yes}: walk(yes, Con{True{}, path}, walk(no, Con{False{}, path}, acc))
+
+def layers(d: Nat, acc: Acc) -> Acc:
+  match d acc:
+    case 0n a: a
+    case 1n+p Acc{ok, tab, hint}: layers(p, walk(tab, [], Acc{ok, TNone{}, hint}))
+
+def mem_ok(+b: M.Board, mem: Mem) -> Bool:
+  match mem:
+    case Inside{ends}: any_same(b, ends)
+    case Outside{others}: Bool.not(any_same(b, others))
+
+def all_ok(boards: +List<M.Board>, +mem: Mem) -> Bool:
+  match boards:
+    case Nil{}: True{}
+    case Con{b, rest}: Bool.and(mem_ok(b, mem), all_ok(rest, mem))
+
+def leaves_ok(tab: Tab, +mem: Mem) -> Bool:
+  match tab:
+    case TNone{}: True{}
+    case TLeaf{boards}: all_ok(boards, mem)
+    case TFork{no, yes}: Bool.and(leaves_ok(no, mem), leaves_ok(yes, mem))
+
+def hint_done(h: Hint) -> Bool:
+  match h:
+    case Fixed{p}: True{}
+    case Plain{Nil{}, Nil{}}: True{}
+    case Stream{Nil{}, Nil{}}: True{}
+    case Trust{Nil{}, Nil{}}: True{}
+    case FixedAll{p}: True{}
+    case _: False{}
+
+def result(acc: Acc, +mem: Mem) -> Bool:
+  match acc:
+    case Acc{ok, tab, hint}: Bool.and(ok, Bool.and(hint_done(hint), leaves_ok(tab, mem)))
+
+# The whole bag of one board: every order of the seven kinds is played with
+# the hinted placements, safely, and ends on a board that passes mem.
+def check(+root: M.Board, hint: Hint, +mem: Mem) -> Bool:
+  result(layers(7n, Acc{True{}, add_new(none_used(), root, TNone{}), hint}), mem)
+
+# Unit-cost probes: moves, comparisons, list length.
+def ok_out(out: M.Out) -> Bool:
+  match out:
+    case M.MOk{board, lines}: True{}
+    case _: False{}
+
+def moves_ok(xs: +List<M.Board>, ps: +List<G.Piece>, mvs: +List<Mv>) -> Bool:
+  match xs ps mvs:
+    case Con{+b, br} Con{+p, pr} Con{mv, mr}: Bool.and(ok_out(play_mv(b, p, mv)), moves_ok(br, pr, mr))
+    case _ _ _: True{}
+
+def sames(xs: +List<M.Board>, ys: +List<M.Board>, want: +List<Bool>) -> Bool:
+  match xs ys want:
+    case Con{a, ar} Con{b, br} Con{w, wr}: Bool.and(Bool.not(Bool.xor(M.same(a, b), w)), sames(ar, br, wr))
+    case _ _ _: True{}
+
+def touch(xs: +List<M.Board>, ys: +List<M.Board>, want: +List<Bool>) -> Bool:
+  match xs ys want:
+    case Con{a, ar} Con{b, br} Con{w, wr}: touch(ar, br, wr)
+    case _ _ _: True{}
+
+def skim(xs: +List<M.Board>, ps: +List<G.Piece>, mvs: +List<Mv>) -> Bool:
+  match xs ps mvs:
+    case Con{b, br} Con{p, pr} Con{mv, mr}: skim(br, pr, mr)
+    case _ _ _: True{}
+
+# The hint and membership literals of a form-2 law walked without playing
+# (the cost of loading them).
+def steps_len(steps: +List<Step>, n: Nat) -> Nat:
+  match steps:
+    case Nil{}: n
+    case Con{s, rest}: steps_len(rest, 1n+n)
+
+def chunks_len(more: +List<+List<Step>>, n: Nat) -> Nat:
+  match more:
+    case Nil{}: n
+    case Con{c, cs}: chunks_len(cs, steps_len(c, n))
+
+def boards_len(bs: +List<M.Board>) -> Nat:
+  match bs:
+    case Nil{}: 0n
+    case Con{b, rest}: 1n+boards_len(rest)
+
+def lit_only(root: M.Board, hint: Hint, mem: Mem) -> Nat:
+  match hint mem:
+    case Stream{steps, more} Outside{others}: Nat.add(chunks_len(more, steps_len(steps, 0n)), boards_len(others))
+    case _ _: 0n

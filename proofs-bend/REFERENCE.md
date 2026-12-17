@@ -570,6 +570,13 @@ note applies: a skip is the cache's judgment, not the checker's, so
 `make check` and `make frontier` do not use it and a pass through the
 cache is never reported as a pass of the gate.
 
+Two benchmark sets use it (measurements, not proofs):
+
+| Script | What it does |
+|---|---|
+| `scripts/cache-scale/run.sh` | Generates synthetic parts and joining files with `gen.py`, checks parts in separate processes (`warm.sh`, through wrapper files `CheckK.bend`), merges cache files (`merge.py`) and times the joining runs (`cached.sh FILE CACHE [CPU_SECONDS]` prints status, times, peak memory and checked/skipped counts). `CACHE_OUT` sets the output directory (default `artifacts/worker-1/cache-scale`); about 25 CPU-minutes. `lit.py` builds a large shared set literal. |
+| `scripts/plan-bench/run.sh` | Samples 64 boards of a family file (`FAMILY`, default the 2,332,887-board family), finds a fixed plan for each with `plan_find.c`, generates Bend files from `PlanCheck.bend.txt` with `gen.py` and times them with `scripts/model-bench/measure.sh`. `PLAN_OUT` (default `artifacts/worker-1/plan-bench`) must be three levels below the repository root; about 3 CPU-minutes. `f1` files hold fixed plans, `f2` files general hints. |
+
 ### Closed boundary families
 
 `Tetris/BoundaryFamily.bend` defines the check and
