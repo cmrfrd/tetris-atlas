@@ -3928,6 +3928,42 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### The union of every board seen: first round cut; work reordered by demand (director)
+
+`bandclose close` with the band off on all 93,529 boards of this round
+(`artifacts/director/unionclose2-232230`) was cut by its time limit in
+round 1. It ran on four threads: the tool caps `-t` at four, so the "six
+threads" recorded when it started was wrong.
+
+| Round 1 after 3 h 50 min | Boards |
+|---|---:|
+| decided | 26,132 |
+| forced into the set | 20,483 |
+| not forced | 5,417 |
+| cut at 30 s (counted as not forced) | 232 |
+| left | 67,130 |
+
+Boards of 30 to 59 cells are mostly not forced (3,718 of 4,855); boards
+of 80 cells and more are almost all forced, 13,828 of them onto a single
+board. The empty board is forced onto three boards: the two of layer 1
+and one other.
+
+This is one unfinished round and not a result. Counting undecided boards
+as kept, 16,146 of the forced boards still stand after removing every
+board whose recorded strategy ends on a removed board, and they end on
+4,642 undecided boards. At this rate the full round needs about ten more
+hours, and later rounds follow.
+
+`scripts/demand-close.py` reorders the same round: it decides first the
+boards that the standing boards end on and repeats until none is
+undecided. Each decision is the same exact search against the whole set
+and goes to the same `round_1.part`, so the full run can resume from the
+directory. A non-empty standing set with no undecided end is closed by
+the recorded strategies; an empty one says nothing about the largest
+closed subset, because a removed strategy may have a replacement that
+only the full rounds look for. The driver is running; its outcome is not
+known yet.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
