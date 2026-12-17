@@ -3972,9 +3972,34 @@ of `bandclose`. A board with no strategy into the set minus the dead
 boards is dead for good; a board whose strategy ends on a dead board is
 searched again; only boards reachable from the root through valid
 strategies are searched. It ends with a closed family holding the root,
-or with the root dead, which is exact when no search was cut. It runs
-from the empty board on the 93,529 boards, with the 35,103 decisions
-imported (`artifacts/director/rootclose-1217`). Outcome not known yet.
+or with the root dead, which is exact when no search was cut.
+
+**Result: the empty board is in no closed subset of the 93,529 boards.**
+From the empty board, with the 35,103 decisions imported, the driver
+ends `ROOT_OUT` after 13 passes and 1,613 more searches (248 s): 8,041
+boards are dead. The 504 boards whose search was cut at 30 s count as
+alive for good in this run (`-a 1`), so the answer does not depend on
+them. A first run that counted them as dead gave the same answer in 171 s.
+
+| Step | Boards |
+|---|---:|
+| the set (mirror classes) | 93,529 |
+| dead when the empty board dies | 8,041 |
+| cut, counted as alive | 504 |
+| live boards a bag from the empty board could end on (8, 18 or 28 cells) | 706 of 1,138 |
+
+The last step was repeated with another engine: `width check` (built
+with room for 2,048 end boards) says the empty board cannot force a bag
+onto those 706 boards and their mirror images (1,412 end boards, 84 s),
+and passes on the three boards it was first recorded to reach. The
+deaths of the other 8,040 boards rest on `bandclose` alone.
+
+So mixing the narrow gaining bags with the boards that drain onto one
+board does not close either, at any width, on every board this round
+produced. Whether the set holds a closed subset without the empty board
+is being decided by the same driver with every board as a root
+(`-R all`); outcome not known yet. Files:
+`artifacts/director/rootclose-1217/`.
 
 ### Two long plan-search slices ended without an answer
 
