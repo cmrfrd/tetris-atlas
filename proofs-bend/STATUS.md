@@ -3718,6 +3718,76 @@ four threads). The width-1 tests of the two layer-1 boards were not rerun.
 The chains and the `close` run were not rerun. Files:
 `artifacts/worker-2/width/`, `artifacts/director/width/`.
 
+### Narrow level bags do not form a closed set: they make holes and never meet (worker-2)
+
+`search-c/bandclose.c` looks for a small closed set built from narrow
+bags that stay level, without asking that it contain layer 1. It
+collects boards breadth first from clean low seeds, gives each a narrow
+one-bag strategy whose end boards should stay inside a band (cells,
+height and holes; search knobs only), and then takes the exact largest
+closed subset of everything collected. The closed-subset step decides
+"can this board force a bag into the set" in the real game with no cap,
+so each result below is exact for its collected set and says nothing
+about other boards.
+
+No closed set was found. Every run ends empty:
+
+| Run | Band (cells / height / holes) | Boards in the set | Left after each round |
+|---|---|---|---|
+| b1 | 10–50 / 7 / 4 | 1,705 | 351, 5, none |
+| b5 | 10–44 / 6 / 2 | 2,531 | 230, none |
+| b6 | 10–44 / 6 / 2 | 572 | 47, none |
+| b7 | 10–50 / 7 / 4 | 2,084 | 326, 7, none |
+| b9 | 10–60 / 9 / 6 | 1,906 | 445, 74, 1, none |
+| every board of each run, band off (director) | none | 1,070 to 4,122 | none after three or four rounds |
+| all five runs together, band off (director) | none | 12,766 | 2,656, 377, 27, none |
+
+The worker's account of why, from its own measurements (not rerun):
+
+- **Narrow bags make holes.** With the 7-row, 4-hole band, a board with
+  no hole has a narrow strategy that stays in the band 96% of the time;
+  with one hole 60%, two 25%, three 3%, four never. Holes per board go
+  from 0 to 2.0 to 2.5 over two bags and cells grow about 3.5 a bag. A
+  wider band only delays this. Asking for at most one hole leaves 5% of
+  clean seeds with a narrow strategy.
+- **End boards never meet.** Between 0 and 0.6% of end boards were
+  already known when they were found (0 of 2,287 in b5). For 24 pairs of
+  sibling boards searched jointly, the two shared no end board. The
+  exact test "force the bag into any board collected so far, at any
+  width" succeeded for 3 of 1,761 boards in one run and for none in the
+  others.
+- **Level play with holes exists but is wide.** Of 100 boards with holes
+  whose narrow strategy left the band, 64 still have a strategy that
+  stays in it; the ones found end on 184 to 1,353 boards. 9 have none
+  and 27 were undecided.
+
+So the family grows like a tree, about two new boards per board with
+almost no reuse, while the share of boards that still have a narrow
+level bag falls to nothing in three or four bags. A small closed set
+needs end boards that coincide by construction, not by chance.
+
+One fact in the earlier sample points at such a construction (director's
+count from `artifacts/worker-2/width/sample/out.txt`): of the nine
+boards that force a bag onto one single board, two do it while clearing
+only two rows (30 cells to 38, and 18 to 26), five clear three rows and
+two clear four. Single-board handoffs that gain cells therefore exist
+when the end board may have holes. The exact census that found no cycle
+of single-board handoffs covered only clean targets within two rows and
+a sample one row higher, where every handoff drains. A cycle of
+single-board handoffs among boards with holes is not excluded and has
+not been searched.
+
+Checked by the director: the tool was rebuilt from the branch (two
+unused-symbol warnings); its two engines agree on 2.3 million drops
+(`xtest`); the exact closed-subset step was rerun on all five runs and
+gave the same counts round by round; it was also run with the band off
+on each run and on all five together, all empty; one round (267 boards
+to 43 to none) was repeated with `width close` and agreed. A
+`funnelback pred` run on the same 267 boards ran out of its ten CPU
+minutes and gave no answer. The collect runs, the hole and reuse rates,
+the sibling test and the band test were not rerun. Files:
+`artifacts/worker-2/bandclose/`, `artifacts/director/bandclose/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

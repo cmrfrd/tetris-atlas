@@ -1565,6 +1565,28 @@ A board is ten column words in quotes; several boards are separated by `;`.
 
 Results are in [STATUS](STATUS.md#most-boards-can-force-a-bag-onto-one-or-two-boards-the-strategies-found-pile-up-worker-2).
 
+### Collect narrow level bags and take the closed part (C, bandclose)
+
+`search-c/bandclose.c` collects boards with narrow one-bag strategies
+that stay inside a band and takes the exact largest closed subset at
+thousands of boards. Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/bandclose proofs-bend/search-c/bandclose.c`.
+The band is `-L` least cells, `-C` most cells, `-H` height, `-K` holes.
+It chooses what is collected and never enters an exact answer.
+
+| Command | What it does |
+|---|---|
+| `bandclose collect -i SEEDS -o OUT -t N -s SEC -u SEC BAND` | Breadth first from SEEDS: a narrow strategy per board (annealing; end boards outside the band cost more), its end set shrunk and checked exactly. One line per board; the same command resumes. `-F 1` expands only boards whose end boards all stay in the band. |
+| `bandclose close -i OUT[,OUT..] -d DIR -t N -s SEC BAND` | The largest subset of the in-band boards in which every board can force a bag back into the subset. Rounds are written to DIR and resume. A search cut by `-x` removes the board, so the result is still closed. `-L 0 -C 200 -H 20 -K 200` switches the band off. |
+| `bandclose verify -i FAMILY` | Checks a family file line by line with the separate forward checker. |
+| `bandclose bandforce -i LIST -o OUT BAND` | Exact: can the board force every order to end inside the band, at any width. |
+| `bandclose pair -i PAIRS -o OUT BAND` | Two sibling boards searched apart and then jointly; reports how many end boards they need together. |
+| `bandclose shrink -i CLOSED -o OUT [-r ROOTS]` | Removes boards one at a time while a closed subset holding ROOTS remains. |
+| `bandclose xtest` | Engine self-test. |
+
+The closed-subset step costs 5 to 10 ms a board. Results are in
+[STATUS](STATUS.md#narrow-level-bags-do-not-form-a-closed-set-they-make-holes-and-never-meet-worker-2).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills
