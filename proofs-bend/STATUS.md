@@ -3928,6 +3928,62 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### What one check can hold, looked at again; the upstream proof cache works (director)
+
+2026-12-17. Nothing here changes the tree.
+
+**The every-root run was cut and is not resumed.** `demand-close.py
+... -R all` ran 3 h 50 min on the 93,529 boards. The 1,279 lowest
+roots by cell count are all dead; 10,544 boards are dead in total
+after 3,230 searches, with the 504 cut boards counted alive. That is
+no answer for the other 92,250 roots: at about ten seconds a root the
+run needs some 250 hours as written. The state is kept in
+`artifacts/director/rootclose-1217/exact`.
+
+**Three ways to make one check hold more, all closed.**
+
+| Idea | Outcome |
+|---|---|
+| Pack many boards into one large number and step them together | A `Nat` literal stops at 4,294,967,295, and `Nat.pow(2n, 20000n)` did not finish in 60 CPU-seconds (it reached 12.7 GB; that run had no memory limit, which was my mistake). The checker has no large-number step. |
+| A newer compiler | Upstream 2.0.41 (2026-12-10) lists faster name lookups in the checker and native `Nat.div` and `Nat.mod` for compiled programs. It has no faster evaluator inside the checker. The pin stays at 2.0.40. |
+| Import already-checked packages by hash | A package gets its hash through `--publish`, which is public and permanent. Not used: project data stays private. |
+
+**The upstream proof cache works on this project.** The pinned
+compiler tree ships `tools/bend-cache`: `--check-only` with a cache
+that skips a definition when nothing its check read has changed since
+a run where it passed.
+
+| Run on `Proofs/ChainLink1.bend` | Definitions checked | Skipped | Wall | Peak memory |
+|---|---:|---:|---:|---:|
+| First, empty cache | 1,592 | 0 | 11.3 s | 0.68 GB |
+| Second | 1,342 | 250 | 1.4 s | 0.50 GB |
+
+Both print `ALL PROOFS CHECK`. What this allows: every definition of
+a large proof checked by the unmodified checker in separate bounded
+runs, and the file that joins them accepted through the cache. What
+it is not: `make check`. Upstream states that a cached pass is the
+cache's judgment and not the checker's, so `make frontier` keeps the
+plain check as its gate, and a proof that passes only through the
+cache would be reported as that and nothing more.
+
+**Why look at it at all.** A plain check of the smallest closed
+family known (2,332,887 boards) needs about 146 CPU-hours at 170 µs a
+move, against four hours for one run, and no route to a family a
+hundred times smaller is open. Through the cache the limit is total
+work and what the joining run must load, not one run.
+
+**What a cached proof would need (estimates, not measured).** A
+literal for every state inside a bag cannot be loaded: about three
+bytes an edge is still 9 GB. The form that could load is a short hint
+for each board (the seven placements of a fixed plan, plus exceptions)
+and a check that walks the bag by the set of kinds used, remembering
+one board for each set. At 448 edges for a plan and 2,650 for a
+general strategy that is roughly 0.25 to 1.6 s a board, or 80 to 520
+CPU-hours for about 1.17 million boards counted up to mirror image. Two numbers decide it and two
+workers are measuring them: how many boards of the family have a
+fixed plan that ends inside the family, and what the remembered check
+costs in the checker for one board.
+
 ### The union of every board seen: first round cut; work reordered by demand (director)
 
 `bandclose close` with the band off on all 93,529 boards of this round

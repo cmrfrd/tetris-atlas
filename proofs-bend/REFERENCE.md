@@ -551,6 +551,25 @@ output, so an exact match means the file is correct apart from its holes.
 With no open leaves the file must print `ALL PROOFS CHECK`. `make
 frontier-lock` rewrites the lock and is for setup only.
 
+### The upstream proof cache (not a gate)
+
+The pinned compiler tree ships `tools/bend-cache`: `--check-only` that
+skips a definition when nothing its check read has changed since a run
+in which it passed. Run from `proofs-bend/`:
+
+```sh
+T=../artifacts/toolchains/bend2
+BEND_NO_TELEMETRY=1 bun --no-env-file --config=scripts/bunfig.toml --no-install \
+  $T/tools/bend-cache/src/cache.ts FILE.bend --cache CACHE.json --bend $T/bend2 --stats
+```
+
+It prints what the plain check prints and, with `--stats`, how many
+definitions were checked and skipped. Give `--cache` a file under
+`artifacts/`; the default is in the home directory. Upstream's own
+note applies: a skip is the cache's judgment, not the checker's, so
+`make check` and `make frontier` do not use it and a pass through the
+cache is never reported as a pass of the gate.
+
 ### Closed boundary families
 
 `Tetris/BoundaryFamily.bend` defines the check and
