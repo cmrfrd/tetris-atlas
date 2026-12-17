@@ -1587,6 +1587,22 @@ It chooses what is collected and never enters an exact answer.
 The closed-subset step costs 5 to 10 ms a board. Results are in
 [STATUS](STATUS.md#narrow-level-bags-do-not-form-a-closed-set-they-make-holes-and-never-meet-worker-2).
 
+### Grow a family from layer 1 with narrow level bags (C, levelwalk)
+
+`search-c/levelwalk.c` grows a family from the two layer-1 boards. Build with
+`cc -O3 -march=native -std=c11 -pthread -o BIN/levelwalk proofs-bend/search-c/levelwalk.c`.
+The limits `-C` cells, `-H` height and `-K` holes are search knobs.
+
+| Command | What it does |
+|---|---|
+| `levelwalk run -d DIR -s SEC -t N [-C -H -K] [-u SEC] [-w W] [-q fifo\|low]` | The walk. State is in `DIR/state.txt` and the same command resumes; progress in `DIR/walk.log`, stuck boards in `DIR/stuck.txt`. `-u` is the time per board, `-w` the weight on rough end boards. |
+| `levelwalk stats -d DIR` | Counters and the shape of the family. |
+| `levelwalk close -d DIR [-o FILE] [-a 1]` | Exact: the largest closed subset of the family (with `-a 1`, of every board seen), re-checked by the separate checker; says whether the layer-1 boards are in it. |
+| `levelwalk one -b BOARD [-f FAMILY]` | Resolves one board against a family file, for tuning. |
+
+Results are in
+[STATUS](STATUS.md#a-level-narrow-walk-from-layer-1-does-not-close-either-worker-1).
+
 ### Research plan for symbolic viability
 
 **Research question.** Can a short rule for admitting boards at bag refills

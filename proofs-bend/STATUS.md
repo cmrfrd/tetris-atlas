@@ -3788,6 +3788,51 @@ minutes and gave no answer. The collect runs, the hole and reuse rates,
 the sibling test and the band test were not rerun. Files:
 `artifacts/worker-2/bandclose/`, `artifacts/director/bandclose/`.
 
+### A level narrow walk from layer 1 does not close either (worker-1)
+
+`search-c/levelwalk.c` asks the same question as the section above but
+rooted: grow a family from the two layer-1 boards. To resolve a board it
+first tests exactly whether the board can force its bag into the family
+as it stands. Otherwise it searches for a narrow strategy whose new end
+boards stay inside level limits (cells, height and holes; search knobs),
+with boards already in the family nearly free. A board for which nothing
+is found inside the limits is marked stuck, leaves the family, and the
+boards that ended on it are redone. Every recorded strategy passes the
+separate checker before it is kept.
+
+The walk did not close. In the main run (limits 50 cells, 8 rows, 6
+holes; 100 minutes, up to four threads) the worker reports 411
+resolutions, 1.79 new boards per resolved board, 81 resolutions that
+needed no new board, and 668 stuck boards. The family did not grow: it
+churned between 24 and 71 boards with a mean of 36 cells and 4 holes.
+Eight shorter runs with other limits and weights gave 1.9 to 3.2 new
+boards per resolved board. With limits of 40 cells, 7 rows and 2 to 4
+holes the two layer-1 boards are themselves stuck.
+
+The exact final pass, on the family and on every board ever seen:
+
+| Run | Boards | Left after each round | Layer 1 kept |
+|---|---|---|---|
+| main, family | 71 | 17, none | no |
+| main, every board seen | 739 | ends empty after three rounds | no |
+| lowest board first, family | 214 | 32, none | no |
+| lowest board first, every board seen | 405 | 67, none | no |
+| two shorter runs, family and every board seen | 28 to 77 | none after two or three rounds | no |
+
+So both searches agree. Bags that end on two to four boards leave holes;
+held to level limits those boards get stuck, and allowed to rise they
+pile up. A fifth of the resolutions reused the family and needed no new
+board, more than chance, but not enough: each resolved board still adds
+almost two. These are results of this search under its knobs, not
+statements about the game.
+
+Checked by the director: the tool was rebuilt from the branch; the exact
+final pass was rerun on the four runs in the table, from the family and
+from every board seen, and gave the same counts with the separate check
+passing on each. The walks, the rates and the stuck counts were not
+rerun. Files: `artifacts/worker-1/levelwalk/`,
+`artifacts/director/levelwalk-*/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
