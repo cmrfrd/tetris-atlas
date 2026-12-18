@@ -3928,6 +3928,39 @@ The forward timing, the four-kind cross-check, the closures behind the
 gaining edges and the sibling test were not rerun. Files:
 `artifacts/worker-2/onecycle/`, `artifacts/director/onecycle-*/`.
 
+### Two checks on the proof in parts: both confirm it is closed (director)
+
+2026-12-17, evening. Nothing here changes the tree. Both questions were
+left open by the sections below.
+
+**A second level of joining files does not avoid loading the hints.**
+Four data files of 1.05 MB each (lists of numbers), four parts that
+use them as witnesses, two group files that import two parts each, and
+a joining file that imports only the two groups. No statement mentions
+the data. With every definition already in the cache:
+
+| Joining run, all 20 definitions skipped | Wall | Peak memory |
+|---|---:|---:|
+| 4.2 MB of data two imports down | 1.5 s | 702 MB |
+| The same files with a few bytes of data | 0.1 s | 112 MB |
+
+So the checker reads every file an import leads to, at about 140 MB
+for each MB of list literals, whether or not anything is checked.
+General hints (4 to 8 GB) cannot be hidden behind intermediate files.
+
+**The search without hints, counted.** `symbolic prune -n 300 -r 7 -v`
+with `PRUNE_SKY=2` on the 2,332,887-board family: all 300 sampled
+boards win, in 2.0 s. A board costs 178,579 placements, 6,312 search
+states (1,122 won, the rest refuted) and 22,848 family lookups. At the
+checker's 37 µs a placement and 164 µs a lookup that is about 10 s a
+board, so about 3,400 CPU-hours for 1.17 million boards with this
+search and its cuts written in Bend. The first move tried wins about
+three times in four at the first piece, which is too weak a guess to
+replace the hints.
+
+Files: `artifacts/director/trans-1217/` (`gen.py`, `big2/`, `small2/`,
+`sample-d4b/log.txt`).
+
 ### The union of 93,529 boards has no closed subset (director)
 
 2026-12-17. The question: does the union of every board this round
