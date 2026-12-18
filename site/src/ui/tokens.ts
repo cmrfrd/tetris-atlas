@@ -29,6 +29,12 @@ export const SPACE = {
   bagGap: 0.5,
 } as const;
 
+/** Radius of the two map marks, the ring and the disc, as a fraction of a cell. */
+export const MARK = 0.25;
+
+/** A trail line is cased in paper this many line widths wide. */
+export const CASING = 3;
+
 /** The one stroke weight, in CSS pixels. */
 export function lineWidth(cell: number): number {
   return Math.max(1, Math.round(cell / 14));
@@ -79,5 +85,6 @@ export function applyTokens(root: HTMLElement, cell: number, stacked: boolean): 
   set('--map-gap', `${SPACE.mapGap * cell}px`);
   set('--block-gap', `${SPACE.blockGap * cell}px`);
   set('--bag-gap', `${SPACE.bagGap * cell}px`);
+  set('--mark', `${MARK * cell}px`);
   root.dataset.layout = stacked ? 'stacked' : 'side';
 }

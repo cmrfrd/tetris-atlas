@@ -25,6 +25,7 @@ export function bagsOpened(pieces: number): number {
 }
 
 export const LOAD_FAILED = "The board list didn't load. Reload the page to try again.";
+export const STOPPED = 'The game stopped. Reload the page to start again.';
 
 export interface Status {
   pieces: number;
@@ -78,12 +79,13 @@ export class StatusView {
     this.values.lines.textContent = formatCount(status.lines);
   }
 
-  /** Replace the counters with a plain message; the board stays empty. */
-  fail(): void {
+  /** Replace the counters with a plain message. Later calls change nothing. */
+  fail(text: string): void {
+    if (!this.counters.isConnected) return;
     const message = document.createElement('p');
     message.className = 'notice';
     message.setAttribute('role', 'alert');
-    message.textContent = LOAD_FAILED;
+    message.textContent = text;
     this.counters.replaceWith(message);
   }
 }

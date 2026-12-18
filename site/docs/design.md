@@ -111,7 +111,7 @@ increments, is built from this section and nothing outside it.
 | Paper | `#7E8B90` | the ground, everywhere |
 | Graphite | `#161C1F` | settled cells, map points, lines, all text |
 | Graphite soft | `#4A5458` | played bag letters, the older end of the trail |
-| Chalk | `#F6F4EE` | the live piece, rows as they clear, the map marker |
+| Chalk | `#F6F4EE` | the live piece and its bag letter's cell, rows as they clear, the map marker |
 
 Graphite on paper measures 4.9:1 and chalk on paper 3.19:1. Dark means
 settled, light means now, and both sit on the same mid-tone sheet. Pieces
@@ -144,14 +144,18 @@ same square as on the board, with the letter in graphite so it stays
 readable. The whole composition is centred in the window.
 
 **Line** — one stroke weight, `max(1px, cell / 14)`, in graphite, for the
-walls, the floor, the map frame, the trail and the strike-through. The
-keyboard focus ring is the same line doubled.
+walls, the floor, the map frame, the trail, the ring and the strike-through.
+The keyboard focus ring is the same line doubled. A trail line is cased in
+paper three lines wide.
 
 **Shape** — squares, plus one disc (the map marker) and one ring (the
-empty board). No rounded corners, no shadows, no gradients, no cards.
+empty board), both a quarter cell in radius on the map and in its legend. No rounded corners, no shadows, no gradients, no cards.
 
 **Words** — the title `Tetris Atlas` and seven labels: `pieces`, `bags`,
 `lines`, `empty board`, `last rest`, `resting boards`, `visited this game`.
+Two notices replace the counters when something is wrong: `The board list
+didn't load. Reload the page to try again.` and `The game stopped. Reload
+the page to start again.`
 
 **Review against the usual defaults.** The first proposal was checked
 against the looks the skill lists as generic, and two things changed:

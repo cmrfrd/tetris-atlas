@@ -2,11 +2,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { Family } from '../src/engine/family';
 import { Session, type Step } from '../src/engine/session';
-import { computeLayout } from '../src/ui/layout';
-import { Runner } from '../src/ui/runner';
+import { computeLayout, viewportSize } from '../src/ui/layout';
+import { Runner, STALL_MS } from '../src/ui/runner';
 import { bagMarks, bagsOpened, formatCount } from '../src/ui/status';
 import { frameAt, stepDuration } from '../src/ui/timeline';
-import { COLOR, contrast, lineWidth } from '../src/ui/tokens';
+import { COLOR, applyTokens, contrast, lineWidth } from '../src/ui/tokens';
 import { readGaps } from './fixture';
 
 // Real steps from a deterministic game: the first that clears a row and the
@@ -52,7 +52,7 @@ test('line weight', () => {
 test('layout', () => {
   expect(computeLayout(1440, 900)).toEqual({ cell: 26, stacked: false });
   expect(computeLayout(375, 812)).toEqual({ cell: 17, stacked: true });
-  expect(computeLayout(700, 360)).toEqual({ cell: 15, stacked: true });
+  expect(computeLayout(700, 360)).toEqual({ cell: 14, stacked: true });
   expect(computeLayout(280, 500).cell).toBe(12);
 });
 
@@ -145,4 +145,81 @@ test('runner does not catch up after the tab was hidden', () => {
   visible = true;
   r.tick(3_600_001);
   expect(shown).toEqual([1, 2]); // one piece, not a burst
+});
+
+// --- added after the whole-branch review ---
+
+test('stacked: margin, title, gap, board and a bottom margin fit the height', () => {
+  for (let height = 300; height <= 520; height++) {
+    const { cell, stacked } = computeLayout(700, height);
+    if (!stacked || cell === 12) continue; // 12 is the floor; below it the page scrolls
+    expect((1 + 2 + 1 + 20 + 1) * cell, `height ${height}`).toBeLessThanOrEqual(height);
+  }
+});
+
+test('the layout width excludes a classic scrollbar', () => {
+  expect(viewportSize({ clientWidth: 360 }, { innerHeight: 812 })).toEqual({ width: 360, height: 812 });
+});
+
+test('a piece whose turn ended while frames were stopped still gets its final frame', () => {
+  let visible = true;
+  const frames: [number, number][] = [];
+  const r = new Runner({
+    request: () => {},
+    show: (s, t) => frames.push([s.index, t]),
+    reduced: () => false,
+    visible: () => visible,
+  });
+  r.receive(step(7));
+  r.tick(0); // piece 7 is in its hold
+  visible = false;
+  r.receive(step(8));
+  r.tick(100);
+  visible = true;
+  r.tick(3_600_000); // an hour later
+  const lastOfSeven = frames.filter(([index]) => index === 7).at(-1)!;
+  expect(lastOfSeven[1]).toBe(stepDuration(step(7), false)); // its settled frame was shown
+  expect(frames.at(-1)![0]).toBe(8);
+});
+
+test('the runner reports a stall after thirty seconds of frames with no move', () => {
+  let stalls = 0;
+  const r = new Runner({
+    request: () => {},
+    show: () => {},
+    reduced: () => false,
+    visible: () => true,
+    stalled: () => stalls++,
+  });
+  let now = 0;
+  for (; now < STALL_MS - 1000; now += 16) r.tick(now);
+  expect(stalls).toBe(0);
+  for (; now < STALL_MS + 2000; now += 16) r.tick(now);
+  expect(stalls).toBe(1); // once, not every frame
+});
+
+test('time the machine spent asleep does not count as a stall', () => {
+  let stalls = 0;
+  const r = new Runner({
+    request: () => {},
+    show: () => {},
+    reduced: () => false,
+    visible: () => true,
+    stalled: () => stalls++,
+  });
+  r.tick(0);
+  r.tick(16);
+  r.tick(7_200_000); // two hours between frames
+  expect(stalls).toBe(0);
+  r.receive(step(1));
+  r.tick(7_200_016);
+  expect(stalls).toBe(0);
+});
+
+test('the legend marks use the same radius as the marks on the map', () => {
+  const set = new Map<string, string>();
+  const root = { style: { setProperty: (k: string, v: string) => set.set(k, v) }, dataset: {} };
+  applyTokens(root as unknown as HTMLElement, 28, false);
+  expect(set.get('--mark')).toBe('7px'); // a quarter cell
+  expect(set.get('--line')).toBe('2px');
 });

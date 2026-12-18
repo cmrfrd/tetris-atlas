@@ -31,6 +31,7 @@ test(`${BAGS} bags: legal draws, no loss, every bag ends on a listed board`, () 
     seen.add(step.piece);
     if (i % 7 === 0) {
       expect(step.remaining).toBe(0);
+      expect(step.restKey).not.toBeNull();
       expect(family.hasKey(step.restKey!)).toBe(true);
     } else {
       expect(step.restKey).toBeNull();

@@ -2,7 +2,7 @@
 // joined by a line. The empty board is the bottom-left corner.
 import { MAP_SIDE, mapAddress } from '../engine/address';
 import type { Trail } from './trail';
-import { COLOR, lineWidth, mix, pixel } from './tokens';
+import { CASING, COLOR, MARK, lineWidth, mix, pixel } from './tokens';
 
 /** The map is twenty board cells on a side. */
 const CELLS = 20;
@@ -31,7 +31,7 @@ export class MapView {
     const density = window.devicePixelRatio || 1;
     this.side = Math.round(CELLS * cell * density);
     this.line = lineWidth(cell) * density;
-    this.marker = (cell * density) / 4;
+    this.marker = MARK * cell * density;
     this.canvas.width = this.side;
     this.canvas.height = this.side;
     return Math.round(this.side / Math.ceil(this.side / RASTER_MAX));
@@ -89,7 +89,7 @@ export class MapView {
         context.lineTo(x1, y1);
         context.stroke();
       };
-      stroke(COLOR.paper, 3 * this.line);
+      stroke(COLOR.paper, CASING * this.line);
       stroke(mix(COLOR.graphite, COLOR.graphiteSoft, jump.age / jumps.length), this.line);
     }
 

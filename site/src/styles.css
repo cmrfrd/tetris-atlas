@@ -90,7 +90,8 @@ body {
   display: grid;
   grid-template-columns: repeat(7, var(--cell));
   column-gap: var(--bag-gap);
-  margin: var(--block-gap) 0 0;
+  /* The floor line sits between; take it back so text stays on the cell grid. */
+  margin: calc(var(--block-gap) - var(--line)) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -153,20 +154,24 @@ body {
 .legend {
   display: flex;
   justify-content: space-between;
-  margin: var(--block-gap) 0 0;
+  margin: calc(var(--block-gap) - var(--line)) 0 0;
   height: var(--cell);
 }
 
+/* The same ring and disc as on the map: same radius, same line. */
 .legend svg {
-  width: calc(var(--cell) / 2);
-  height: calc(var(--cell) / 2);
-  margin-right: calc(var(--cell) / 4);
+  width: calc(2 * var(--mark));
+  height: calc(2 * var(--mark));
+  margin-right: var(--mark);
+  overflow: visible;
   vertical-align: baseline;
 }
 
 .legend .ring {
   fill: none;
   stroke: var(--graphite);
+  stroke-width: var(--line);
+  vector-effect: non-scaling-stroke;
 }
 
 .legend .disc {

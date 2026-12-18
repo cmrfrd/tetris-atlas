@@ -4,10 +4,10 @@ import type { FromWorker, ToWorker } from './engine/protocol';
 import type { Step } from './engine/session';
 import AtlasWorker from './engine/worker.ts?worker&inline';
 import { BoardView } from './ui/board-view';
-import { computeLayout } from './ui/layout';
+import { computeLayout, viewportSize } from './ui/layout';
 import { MapView } from './ui/map-view';
 import { Runner } from './ui/runner';
-import { StatusView, formatCount } from './ui/status';
+import { LOAD_FAILED, STOPPED, StatusView, formatCount } from './ui/status';
 import { frameAt } from './ui/timeline';
 import { applyTokens } from './ui/tokens';
 import { Trail } from './ui/trail';
@@ -59,7 +59,8 @@ function render(): void {
 }
 
 function relayout(): void {
-  const { cell, stacked } = computeLayout(window.innerWidth, window.innerHeight);
+  const { width, height } = viewportSize(root, window);
+  const { cell, stacked } = computeLayout(width, height);
   applyTokens(root, cell, stacked);
   board.resize(cell);
   const size = map.resize(cell);
@@ -79,6 +80,7 @@ const runner = new Runner({
   },
   reduced: () => motion.matches,
   visible: () => document.visibilityState === 'visible',
+  stalled: () => status.fail(STOPPED),
 });
 
 function frame(now: number): void {
@@ -102,10 +104,10 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
   } else if (message.type === 'step') {
     runner.receive(message.step);
   } else {
-    status.fail();
+    status.fail(LOAD_FAILED);
   }
 };
-worker.onerror = () => status.fail();
+worker.onerror = () => status.fail(ready ? STOPPED : LOAD_FAILED);
 
 window.addEventListener('resize', relayout);
 relayout();
