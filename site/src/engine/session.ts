@@ -19,6 +19,8 @@ export interface Step {
   /** The board after clearing. */
   after: number[];
   lines: number;
+  /** Rows cleared in the whole game so far, counting this piece. */
+  totalLines: number;
   /** Bag mask after this piece; 0 when the bag is exhausted. */
   remaining: number;
   /** The resting board's key when this piece ended a bag, otherwise null. */
@@ -43,6 +45,7 @@ export class Session {
   private state: State = initState();
   private queue: Piece[] = [];
   private index = 0;
+  private totalLines = 0;
 
   constructor(
     private readonly family: Family,
@@ -60,6 +63,7 @@ export class Session {
     const before = Array.from(this.state.board);
     this.state = outcome.state;
     this.index += 1;
+    this.totalLines += outcome.lines;
     return {
       index: this.index,
       piece,
@@ -69,6 +73,7 @@ export class Session {
       fullRows: outcome.fullRows,
       after: Array.from(outcome.state.board),
       lines: outcome.lines,
+      totalLines: this.totalLines,
       remaining: outcome.state.remaining,
       restKey: outcome.state.remaining === 0 ? boardKey(outcome.state.board) : null,
     };

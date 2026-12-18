@@ -5,5 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tetris Atlas</title>
   </head>
-  <body></body>
+  <body>
+    <main class="piece">
+      <h1>Tetris Atlas</h1>
+      <section class="game" aria-label="The game">
+        <div class="well">
+          <canvas id="board" role="img" aria-label="A game of Tetris being played without end"></canvas>
+        </div>
+        <div class="status" id="status"></div>
+      </section>
+      <section class="atlas" id="atlas" aria-label="The map"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

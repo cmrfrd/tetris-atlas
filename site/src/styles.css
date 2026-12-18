@@ -1,0 +1,145 @@
+/* Every value here comes from the custom properties that tokens.ts sets on
+   the root element. See docs/design.md, "Design system". */
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-normal.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url('../node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-italic.woff2')
+    format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--graphite);
+  font-family: 'STIX Two Text', 'Times New Roman', serif;
+  font-size: var(--text);
+  font-weight: 400;
+  line-height: var(--cell);
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  padding: var(--margin);
+  display: grid;
+  place-content: center;
+}
+
+:focus-visible {
+  outline: calc(2 * var(--line)) solid var(--graphite);
+  outline-offset: var(--line);
+}
+
+/* The whole piece: a ten-cell column for the game and a twenty-cell column
+   for the map, on one grid whose unit is the board cell. */
+.piece {
+  display: grid;
+  grid-template-columns: calc(10 * var(--cell)) calc(20 * var(--cell));
+  column-gap: var(--map-gap);
+  align-items: start;
+}
+
+.piece > h1 {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--title-gap);
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: calc(2 * var(--cell));
+}
+
+/* Two walls and a floor. The lines sit outside the cells, so the cells line
+   up exactly with the text block below. */
+.well {
+  width: calc(10 * var(--cell) + 2 * var(--line));
+  margin-left: calc(-1 * var(--line));
+  border: solid var(--graphite);
+  border-width: 0 var(--line) var(--line);
+}
+
+.well > canvas {
+  display: block;
+  width: calc(10 * var(--cell));
+  height: calc(20 * var(--cell));
+}
+
+.status {
+  width: calc(10 * var(--cell));
+}
+
+/* Seven one-cell letters with half-cell gaps span the board exactly. */
+.bag {
+  display: grid;
+  grid-template-columns: repeat(7, var(--cell));
+  column-gap: var(--bag-gap);
+  margin: var(--block-gap) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bag > li {
+  height: var(--cell);
+  text-align: center;
+  font-style: italic;
+}
+
+.bag > li[data-mark='played'] {
+  color: var(--graphite-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: var(--line);
+}
+
+/* The piece in play sits on a chalk cell, the same square as on the board. */
+.bag > li[data-mark='current'] {
+  background: var(--chalk);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: var(--block-gap) 0 0;
+}
+
+.counts > dt,
+.counts > dd {
+  margin: 0;
+  height: var(--cell);
+}
+
+.counts > dd {
+  text-align: right;
+}
+
+.notice {
+  margin: var(--block-gap) 0 0;
+}
+
+:root[data-layout='stacked'] body {
+  place-content: start center;
+}
+
+:root[data-layout='stacked'] .piece {
+  grid-template-columns: calc(20 * var(--cell));
+}
+
+:root[data-layout='stacked'] .atlas {
+  margin-top: var(--map-gap);
+}

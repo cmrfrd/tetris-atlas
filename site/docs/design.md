@@ -126,7 +126,7 @@ Italic is reserved for piece letters, the way variables are set in a
 proof. Numbers use tabular lining figures. Sentence case throughout.
 Text is left-aligned; counter digits are right-aligned to their block.
 
-**Space** — whole cells only
+**Space** — whole cells, with one exception
 
 | Distance | Cells |
 | --- | --- |
@@ -134,6 +134,12 @@ Text is left-aligned; counter digits are right-aligned to their block.
 | Title to board | 1 |
 | Board to map | 2 |
 | Board to bag row, bag row to counters | 1 |
+| Between bag letters | ½ |
+
+Seven one-cell bag letters with six half-cell gaps span the board's ten
+cells exactly. The letter of the piece in play sits on a chalk cell, the
+same square as on the board, with the letter in graphite so it stays
+readable. The whole composition is centred in the window.
 
 **Line** — one stroke weight, `max(1px, cell / 14)`, in graphite, for the
 walls, the floor, the map frame, the trail and the strike-through. The
