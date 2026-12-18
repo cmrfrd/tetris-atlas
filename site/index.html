@@ -14,7 +14,33 @@
         </div>
         <div class="status" id="status"></div>
       </section>
-      <section class="atlas" id="atlas" aria-label="The map"></section>
+      <section class="atlas" aria-label="The map">
+        <div class="chart">
+          <canvas
+            id="map"
+            role="img"
+            aria-label="Every board the game can rest on between bags, with this game's path"
+          ></canvas>
+        </div>
+        <div class="key">
+          <p class="legend">
+            <span>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><circle class="ring" cx="6" cy="6" r="4.5" /></svg>
+              empty board
+            </span>
+            <span>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><circle class="disc" cx="6" cy="6" r="5" /></svg>
+              last rest
+            </span>
+          </p>
+          <dl class="counts">
+            <dt>resting boards</dt>
+            <dd id="resting"></dd>
+            <dt>visited this game</dt>
+            <dd id="visited"></dd>
+          </dl>
+        </div>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -5,20 +5,35 @@ import type { Step } from './engine/session';
 import AtlasWorker from './engine/worker.ts?worker&inline';
 import { BoardView } from './ui/board-view';
 import { computeLayout } from './ui/layout';
+import { MapView } from './ui/map-view';
 import { Runner } from './ui/runner';
-import { StatusView } from './ui/status';
+import { StatusView, formatCount } from './ui/status';
 import { frameAt } from './ui/timeline';
 import { applyTokens } from './ui/tokens';
+import { Trail } from './ui/trail';
 
 const root = document.documentElement;
 const board = new BoardView(document.querySelector<HTMLCanvasElement>('#board')!);
 const status = new StatusView(document.querySelector<HTMLElement>('#status')!);
+const map = new MapView(document.querySelector<HTMLCanvasElement>('#map')!);
+const resting = document.querySelector<HTMLElement>('#resting')!;
+const visited = document.querySelector<HTMLElement>('#visited')!;
+const trail = new Trail();
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const worker = new AtlasWorker();
 const send = (message: ToWorker): void => worker.postMessage(message);
 
 let showing: { step: Step; t: number } | null = null;
+let ready = false;
+let rasterSize = 0;
+/** The last bag-ending piece already added to the trail. */
+let restedAt = 0;
+
+function drawMap(): void {
+  map.draw(trail);
+  visited.textContent = formatCount(trail.visited);
+}
 
 function render(): void {
   if (!showing) {
@@ -35,13 +50,25 @@ function render(): void {
     remaining: step.remaining,
     current: settled ? null : step.piece,
   });
+  // The marker moves only once the piece that ended a bag has settled.
+  if (settled && step.restKey !== null && step.index > restedAt) {
+    restedAt = step.index;
+    trail.push(step.restKey);
+    drawMap();
+  }
 }
 
 function relayout(): void {
   const { cell, stacked } = computeLayout(window.innerWidth, window.innerHeight);
   applyTokens(root, cell, stacked);
   board.resize(cell);
+  const size = map.resize(cell);
+  if (size !== rasterSize) {
+    rasterSize = size;
+    if (ready) send({ type: 'raster', size });
+  }
   render();
+  drawMap();
 }
 
 const runner = new Runner({
@@ -61,9 +88,22 @@ function frame(now: number): void {
 
 worker.onmessage = (event: MessageEvent<FromWorker>) => {
   const message = event.data;
-  if (message.type === 'ready') requestAnimationFrame(frame);
-  else if (message.type === 'step') runner.receive(message.step);
-  else if (message.type === 'failed') status.fail();
+  if (message.type === 'ready') {
+    ready = true;
+    resting.textContent = formatCount(message.boards);
+    send({ type: 'raster', size: rasterSize });
+    requestAnimationFrame(frame);
+  } else if (message.type === 'raster') {
+    // A resize may have overtaken this reply; keep only the current size.
+    if (message.size === rasterSize) {
+      map.setDensity(message.counts, message.size);
+      drawMap();
+    }
+  } else if (message.type === 'step') {
+    runner.receive(message.step);
+  } else {
+    status.fail();
+  }
 };
 worker.onerror = () => status.fail();
 

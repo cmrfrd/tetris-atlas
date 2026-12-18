@@ -14,6 +14,6 @@ function embeddedBytes(): Uint8Array {
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const handle = createHost({
   bytes: embeddedBytes,
-  post: (message: FromWorker) => scope.postMessage(message),
+  post: (message: FromWorker, transfer: Transferable[] = []) => scope.postMessage(message, transfer),
 });
 scope.onmessage = (event: MessageEvent<ToWorker>) => handle(event.data);

@@ -80,7 +80,9 @@ of boards.
   diagonal and the game's left-right symmetry is visible. The empty board is
   the bottom-left corner.
 - **The trail** *(call)*: the last 35 jumps are drawn as straight lines that
-  fade with age; older rests stay as slightly stronger points.
+  fade with age, each cased in paper so it reads across dense parts of the
+  map. Older rests are counted but not drawn: marked as points they could
+  not be told apart from the map's own ink.
 - **Pace** *(call)*: about 0.8 seconds per piece. With reduced motion
   requested, pieces are placed without the drop or the flash.
 - **Title** *(call)*: `Tetris Atlas` at the top left, on the board's left

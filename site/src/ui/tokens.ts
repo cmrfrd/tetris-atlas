@@ -42,6 +42,22 @@ function luminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
+function channels(hex: string): [number, number, number] {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+/** Red, green, blue and full opacity as four bytes, for writing pixels. */
+export function pixel(hex: string, alpha = 1): [number, number, number, number] {
+  return [...channels(hex), Math.round(alpha * 255)];
+}
+
+/** The colour `t` of the way from `a` to `b`, as a CSS colour. */
+export function mix(a: string, b: string, t: number): string {
+  const [from, to] = [channels(a), channels(b)];
+  const blend = from.map((c, i) => Math.round(c + (to[i]! - c) * t));
+  return `rgb(${blend.join(' ')})`;
+}
+
 /** WCAG contrast ratio between two `#RRGGBB` colours. */
 export function contrast(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];

@@ -132,6 +132,47 @@ body {
   margin: var(--block-gap) 0 0;
 }
 
+/* A square as tall as the board. Its frame sits outside the plotted area,
+   which lines up with the board's cells above and the floor below. */
+.chart {
+  width: calc(20 * var(--cell) + 2 * var(--line));
+  margin: calc(-1 * var(--line)) 0 0 calc(-1 * var(--line));
+  border: var(--line) solid var(--graphite);
+}
+
+.chart > canvas {
+  display: block;
+  width: calc(20 * var(--cell));
+  height: calc(20 * var(--cell));
+}
+
+.key {
+  width: calc(20 * var(--cell));
+}
+
+.legend {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--block-gap) 0 0;
+  height: var(--cell);
+}
+
+.legend svg {
+  width: calc(var(--cell) / 2);
+  height: calc(var(--cell) / 2);
+  margin-right: calc(var(--cell) / 4);
+  vertical-align: baseline;
+}
+
+.legend .ring {
+  fill: none;
+  stroke: var(--graphite);
+}
+
+.legend .disc {
+  fill: var(--chalk);
+}
+
 :root[data-layout='stacked'] body {
   place-content: start center;
 }
