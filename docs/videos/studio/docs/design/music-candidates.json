@@ -1,0 +1,57 @@
+{
+ "kind": "calm, happy 8-bit",
+ "demo": {
+  "film": "seven-bag",
+  "chapter": 13
+ },
+ "tracks": {
+  "airship-serenity": {
+   "title": "Airship Serenity",
+   "artist": "Kevin MacLeod",
+   "source": "https://incompetech.com/music/royalty-free/music.html",
+   "licence": "CC BY 4.0",
+   "credit": "\"Airship Serenity\" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. http://creativecommons.org/licenses/by/4.0/",
+   "note": "The composer's \"first slow 8-bit piece\", 74 beats a minute, tagged calming and uplifting; he suggests it for \"the more chill parts of your game\". Measured in F major, which holds all five chime notes. The least busy of the six, but its level swells more than the others'."
+  },
+  "where-its-safe": {
+   "title": "Where It's Safe",
+   "artist": "HoliznaCC0",
+   "source": "https://opengameart.org/content/happy-chiptunes-collection",
+   "licence": "CC0 (public domain)",
+   "credit": "Not required: the track is in the public domain. As a courtesy: \"Where It's Safe\" by HoliznaCC0.",
+   "note": "From the composer's \"Happy Chiptunes\" collection. The calmest of that collection by measurement, and steady in level. Measured in B flat major, which holds four of the five chime notes: listen for the chimes' E against it. A minute and a half, so it would repeat within a chapter."
+  },
+  "npc-theme": {
+   "title": "NPC Theme",
+   "artist": "HoliznaCC0",
+   "source": "https://opengameart.org/content/happy-chiptunes-collection",
+   "licence": "CC0 (public domain)",
+   "credit": "Not required: the track is in the public domain. As a courtesy: \"NPC Theme\" by HoliznaCC0.",
+   "note": "From the \"Happy Chiptunes\" collection; roughly 89 beats a minute by my estimate. Measured in C major, the key of our chimes, with a very steady level. The busiest of the six."
+  },
+  "gamer-75": {
+   "title": "Gamer 75",
+   "artist": "HoliznaCC0",
+   "source": "https://opengameart.org/content/chill-chiptunes-collection",
+   "licence": "CC0 (public domain)",
+   "credit": "Not required: the track is in the public domain. As a courtesy: \"Gamer 75\" by HoliznaCC0.",
+   "note": "From the composer's \"Chill Chiptunes\" collection. Measured in G major, which holds all five chime notes; more of its sound sits on the chime notes than any other track measured."
+  },
+  "itty-bitty-8-bit": {
+   "title": "Itty Bitty 8 Bit",
+   "artist": "Kevin MacLeod",
+   "source": "https://incompetech.com/music/royalty-free/music.html",
+   "licence": "CC BY 4.0",
+   "credit": "\"Itty Bitty 8 Bit\" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. http://creativecommons.org/licenses/by/4.0/",
+   "note": "108 beats a minute, the quickest here. The composer calls it \"playful\" and tags it bouncy and bright. Measured in D major (four of the five chime notes: listen for the chimes' C), with the steadiest level of the six."
+  },
+  "canon-in-d-8-bit": {
+   "title": "Canon in D for 8 Bit Synths",
+   "artist": "Kevin MacLeod",
+   "source": "https://incompetech.com/music/royalty-free/music.html",
+   "licence": "CC BY 4.0",
+   "credit": "\"Canon In D For 8 Bit Synths\" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. http://creativecommons.org/licenses/by/4.0/",
+   "note": "Pachelbel's canon on 8-bit synths; the composer tags it bright, calming and relaxed. A tune most viewers know, which may draw the ear. Measured in D major (four of the five chime notes) and steady in level."
+  }
+ }
+}

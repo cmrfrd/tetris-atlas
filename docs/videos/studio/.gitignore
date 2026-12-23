@@ -1,0 +1,19 @@
+# Local dependencies, builds, and render output
+node_modules/
+dist/
+output/
+*.tsbuildinfo
+
+# Local filesystem metadata and Python tooling
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Narration audio is generated; each film links to it in artifacts/
+src/films/*/assets/audio
+
+# Studio scenes import these assets; override repository-wide data and PNG ignores.
+!src/**/data/
+!src/**/*.png
+!gallery/assets/**/*.png

@@ -1,0 +1,9 @@
+{
+  "extends": "@canvas-commons/2d/tsconfig.project.json",
+  "compilerOptions": {
+    "types": ["@canvas-commons/core/project"],
+    "skipLibCheck": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.app.tsbuildinfo"
+  },
+  "include": ["src"]
+}

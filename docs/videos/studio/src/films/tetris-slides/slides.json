@@ -1,0 +1,20 @@
+{
+ "title": "The name of the video, one line under it, and one picture from the subject. The pieces come down from above, each with a note.",
+ "chapter": "Where the video is in its sequence. The square for the current part fills.",
+ "number": "One number given the whole frame. It counts down from where the search began to where it ended.",
+ "end": "Dashed slots mark where YouTube puts its own end-screen elements.",
+ "subject": "The usual slide. Each piece is at full strength while it falls and steps back once it has landed; its tile in the bag loses its fill.",
+ "compare": "Two things that differ in one respect. Each side is the subject while it is built; both stand in full at the end.",
+ "pause": "A question to try before the video answers it. (They cannot: on a chessboard colouring, six pieces cover two of each colour and the T covers three and one.)",
+ "recap": "One line at a time. Each line steps back when the next is spoken, and all return at the end.",
+ "tree": "Every order of one bag: seven choices, then six, down to one. All 13,699 branches are drawn; by the fifth piece they are closer than a pixel and read as a band. Then the tree steps back and one order is followed from top to bottom.",
+ "statement": "The formula, the same thing in words, and what each symbol stands for. Each symbol is the subject while it is explained.",
+ "code": "Real source with its real line numbers. Each coloured band arrives with its meaning, and its line is the subject while it does.",
+ "chart": "Drawn by the chart rules below. The line is drawn from the first pass to the last; each dot lands as the line reaches it.",
+ "sets": "After Morphocular: ovals with part transparent fills, the label above the set, members as dots, a lot of empty ground. The arrow is drawn from one board to the next.",
+ "flow": "Steps and what passes between them. Each step is the subject while it is introduced. A dashed outline marks what is still open.",
+ "rate": "Why any player that never loses clears 0.4 lines per piece: each piece adds 4 cells, each line removes 10, and the board holds at most 200. Two real bags are played while the counters run.",
+ "corridor": "The same law as a chart. Lines cleared stay between 0.4 n and 0.4 n minus 20; one real game of fifteen bags climbs inside the band.",
+ "graph": "The whole strategy at three depths. Wide: every board in five clusters by the last digit of its cell count, each dot standing for about a thousand boards. Then one unbroken move into a single dot, the empty board. Close: that board as a node; each edge carries the bag, in order, that leads along it, and one edge ends in an ellipsis for the rest. The view walks five real bags, once round the ring. Counts, boards and moves are real; the layout of dots is drawn for clarity and the slide says so. The one slide where the camera moves.",
+ "sequence": "Twenty-two seconds that join a title, the subject, a row clearing, a change of ground and a recap."
+}

@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "compilerOptions": {"paths": {"@/*": ["./gallery/*"]}},
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./gallery" },
+    { "path": "./tsconfig.vite.json" }
+  ]
+}

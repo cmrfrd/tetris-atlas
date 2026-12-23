@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every scene</title>
+<style>
+  @font-face { font-family: "STIX Two Text"; src: url("studio/node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-normal.woff2"); }
+  @font-face { font-family: "STIX Two Text"; font-style: italic; src: url("studio/node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-italic.woff2"); }
+  html { background: #D8ECF7; color: #2B2B48; font: 400 19px/1.55 "STIX Two Text", serif; scroll-behavior: smooth; }
+  body { margin: 0 auto; padding: 48px 24px 96px; max-width: 1560px; }
+  h1 { font-size: 40px; font-weight: 400; margin: 0 0 8px; }
+  h2 { font-size: 27px; font-weight: 400; margin: 72px 0 8px; }
+  h3 { font-size: 21px; font-weight: 400; font-style: italic; margin: 36px 0 0; }
+  p { max-width: 72ch; margin: 0 0 14px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 20px 0 0; font-size: 21px; }
+  video { display: block; width: 100%; height: auto; border: 4px solid #2B2B48; border-radius: 8px; box-sizing: border-box; cursor: pointer; background: #2B2B48; }
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 16px; margin-top: 16px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 8px; font-size: 16px; color: #55557A; }
+  figcaption b { font-weight: 400; font-size: 19px; display: block; color: #2B2B48; }
+  table { border-collapse: collapse; margin: 8px 0 0; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 24px 6px 0; border-bottom: 2px solid #2B2B4833; }
+  th { font-weight: 400; font-style: italic; }
+  li { max-width: 72ch; }
+  a { color: inherit; }
+  a:focus-visible, video:focus-visible { outline: 4px solid #2B2B48; outline-offset: 4px; border-radius: 8px; }
+  @media (max-width: 1200px) { .frames { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 800px) { .frames { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Every scene</h1>
+<p>All the video made so far, on one page, in the house style. Point at a clip and press play; nothing loads until you do.</p>
+<nav><a href="#seven-bag">How we built a strategy that plays forever</a><a href="#parity">How many cells can a Tetris board hold?</a><a href="#markov-state">What does a perfect Tetris player need to remember?</a><a href="#census-bounds">How many Tetris boards can a real game reach?</a><a href="#board-set">BoardSet: from cells to exact membership</a><a href="#uniform">Why random pieces always lose</a><a href="#slides">Slides</a><a href="#motifs">Proposed motifs</a></nav>
+<h2 id="seven-bag">How we built a strategy that plays forever</h2>
+<p>All 16 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/seven-bag.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>18:09</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/01.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/01.png" preload="none" tabindex="0" aria-label="01  Would you leave this hole?"></video>
+    <figcaption><b>01  Would you leave this hole?</b>0:29 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/02.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/02.png" preload="none" tabindex="0" aria-label="02  The rules"></video>
+    <figcaption><b>02  The rules</b>0:46 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/03.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/03.png" preload="none" tabindex="0" aria-label="03  One decision at a time"></video>
+    <figcaption><b>03  One decision at a time</b>0:37 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/04.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/04.png" preload="none" tabindex="0" aria-label="04  Two ways to clear the same row"></video>
+    <figcaption><b>04  Two ways to clear the same row</b>0:55 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/05.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/05.png" preload="none" tabindex="0" aria-label="05  Why we changed the target"></video>
+    <figcaption><b>05  Why we changed the target</b>1:02 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/06.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/06.png" preload="none" tabindex="0" aria-label="06  The one-bag test"></video>
+    <figcaption><b>06  The one-bag test</b>1:09 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/07.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/07.png" preload="none" tabindex="0" aria-label="07  Searching backwards"></video>
+    <figcaption><b>07  Searching backwards</b>1:14 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/08.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/08.png" preload="none" tabindex="0" aria-label="08  What to keep between bags"></video>
+    <figcaption><b>08  What to keep between bags</b>1:06 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/09.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/09.png" preload="none" tabindex="0" aria-label="09  Counting the candidates"></video>
+    <figcaption><b>09  Counting the candidates</b>1:43 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/10.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/10.png" preload="none" tabindex="0" aria-label="10  The height-six breakthrough"></video>
+    <figcaption><b>10  The height-six breakthrough</b>2:40 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/11.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/11.png" preload="none" tabindex="0" aria-label="11  Recording the replies"></video>
+    <figcaption><b>11  Recording the replies</b>1:08 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/12.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/12.png" preload="none" tabindex="0" aria-label="12  Mirror pairs"></video>
+    <figcaption><b>12  Mirror pairs</b>0:42 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/13.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/13.png" preload="none" tabindex="0" aria-label="13  Playing the second bag"></video>
+    <figcaption><b>13  Playing the second bag</b>0:44 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/14.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/14.png" preload="none" tabindex="0" aria-label="14  Checking the certificate"></video>
+    <figcaption><b>14  Checking the certificate</b>1:31 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/15.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/15.png" preload="none" tabindex="0" aria-label="15  From seven moves to forever"></video>
+    <figcaption><b>15  From seven moves to forever</b>0:48 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/seven-bag/chapters/16.mp4" poster="../../artifacts/output/videos/studio/seven-bag/chapters/16.png" preload="none" tabindex="0" aria-label="16  What is proved?"></video>
+    <figcaption><b>16  What is proved?</b>1:26 long</figcaption></figure>
+</div>
+<h2 id="parity">How many cells can a Tetris board hold?</h2>
+<p>All 7 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/parity/parity.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>4:30</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/01.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/01.png" preload="none" tabindex="0" aria-label="01  A simple question"></video>
+    <figcaption><b>01  A simple question</b>0:36 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/02.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/02.png" preload="none" tabindex="0" aria-label="02  Every piece adds four"></video>
+    <figcaption><b>02  Every piece adds four</b>0:28 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/03.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/03.png" preload="none" tabindex="0" aria-label="03  Always even"></video>
+    <figcaption><b>03  Always even</b>0:34 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/04.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/04.png" preload="none" tabindex="0" aria-label="04  Four n minus ten k"></video>
+    <figcaption><b>04  Four n minus ten k</b>0:50 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/05.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/05.png" preload="none" tabindex="0" aria-label="05  At most one hundred eighty"></video>
+    <figcaption><b>05  At most one hundred eighty</b>0:31 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/06.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/06.png" preload="none" tabindex="0" aria-label="06  Two games reach every count"></video>
+    <figcaption><b>06  Two games reach every count</b>0:36 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/parity/chapters/07.mp4" poster="../../artifacts/output/videos/studio/parity/chapters/07.png" preload="none" tabindex="0" aria-label="07  The exact answer"></video>
+    <figcaption><b>07  The exact answer</b>0:53 long</figcaption></figure>
+</div>
+<h2 id="markov-state">What does a perfect Tetris player need to remember?</h2>
+<p>All 8 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/markov-state.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>6:13</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/01.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/01.png" preload="none" tabindex="0" aria-label="01  What to remember"></video>
+    <figcaption><b>01  What to remember</b>0:27 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/02.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/02.png" preload="none" tabindex="0" aria-label="02  The rules"></video>
+    <figcaption><b>02  The rules</b>0:29 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/03.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/03.png" preload="none" tabindex="0" aria-label="03  Board and bag"></video>
+    <figcaption><b>03  Board and bag</b>1:14 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/04.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/04.png" preload="none" tabindex="0" aria-label="04  Why the bag matters"></video>
+    <figcaption><b>04  Why the bag matters</b>0:39 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/05.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/05.png" preload="none" tabindex="0" aria-label="05  Two hundred seven bits"></video>
+    <figcaption><b>05  Two hundred seven bits</b>0:44 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/06.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/06.png" preload="none" tabindex="0" aria-label="06  Memory never helps"></video>
+    <figcaption><b>06  Memory never helps</b>1:31 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/07.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/07.png" preload="none" tabindex="0" aria-label="07  Chance and the engine"></video>
+    <figcaption><b>07  Chance and the engine</b>0:34 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/markov-state/chapters/08.mp4" poster="../../artifacts/output/videos/studio/markov-state/chapters/08.png" preload="none" tabindex="0" aria-label="08  What is proved"></video>
+    <figcaption><b>08  What is proved</b>0:30 long</figcaption></figure>
+</div>
+<h2 id="census-bounds">How many Tetris boards can a real game reach?</h2>
+<p>All 5 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/census-bounds.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>7:21</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/chapters/01.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/01.png" preload="none" tabindex="0" aria-label="01  Trapping the count"></video>
+    <figcaption><b>01  Trapping the count</b>0:45 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/chapters/02.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/02.png" preload="none" tabindex="0" aria-label="02  The big jumps"></video>
+    <figcaption><b>02  The big jumps</b>2:13 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/chapters/03.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/03.png" preload="none" tabindex="0" aria-label="03  Under two bits"></video>
+    <figcaption><b>03  Under two bits</b>1:40 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/chapters/04.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/04.png" preload="none" tabindex="0" aria-label="04  The last bits"></video>
+    <figcaption><b>04  The last bits</b>1:57 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/census-bounds/chapters/05.mp4" poster="../../artifacts/output/videos/studio/census-bounds/chapters/05.png" preload="none" tabindex="0" aria-label="05  Where it stands"></video>
+    <figcaption><b>05  Where it stands</b>0:43 long</figcaption></figure>
+</div>
+<h2 id="board-set">BoardSet: from cells to exact membership</h2>
+<p>All 9 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/board-set/board-set.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>3:18</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/01.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/01.png" preload="none" tabindex="0" aria-label="01  Cells become column integers"></video>
+    <figcaption><b>01  Cells become column integers</b>0:20 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/02.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/02.png" preload="none" tabindex="0" aria-label="02  The exact set contract"></video>
+    <figcaption><b>02  The exact set contract</b>0:21 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/03.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/03.png" preload="none" tabindex="0" aria-label="03  Omit leading zero bytes"></video>
+    <figcaption><b>03  Omit leading zero bytes</b>0:20 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/04.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/04.png" preload="none" tabindex="0" aria-label="04  Recover boundaries with a width header"></video>
+    <figcaption><b>04  Recover boundaries with a width header</b>0:21 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/05.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/05.png" preload="none" tabindex="0" aria-label="05  Pack small values into nibbles"></video>
+    <figcaption><b>05  Pack small values into nibbles</b>0:23 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/06.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/06.png" preload="none" tabindex="0" aria-label="06  Index records with a hash directory"></video>
+    <figcaption><b>06  Index records with a hash directory</b>0:20 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/07.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/07.png" preload="none" tabindex="0" aria-label="07  Resolve collisions by exact comparison"></video>
+    <figcaption><b>07  Resolve collisions by exact comparison</b>0:23 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/08.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/08.png" preload="none" tabindex="0" aria-label="08  Compose search and insertion"></video>
+    <figcaption><b>08  Compose search and insertion</b>0:21 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/board-set/chapters/09.mp4" poster="../../artifacts/output/videos/studio/board-set/chapters/09.png" preload="none" tabindex="0" aria-label="09  The complete mental model"></video>
+    <figcaption><b>09  The complete mental model</b>0:27 long</figcaption></figure>
+</div>
+<h2 id="uniform">Why random pieces always lose</h2>
+<p>All 6 chapters, timed to the scratch voice. The first player is those chapters joined, with chapter marks and subtitles.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/uniform/uniform.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/01.png" preload="none" tabindex="0" aria-label="The whole film"></video>
+    <figcaption><b>The whole film</b>3:50</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/01.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/01.png" preload="none" tabindex="0" aria-label="01  A fresh draw"></video>
+    <figcaption><b>01  A fresh draw</b>0:24 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/02.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/02.png" preload="none" tabindex="0" aria-label="02  A sequence nobody survives"></video>
+    <figcaption><b>02  A sequence nobody survives</b>0:30 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/03.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/03.png" preload="none" tabindex="0" aria-label="03  The five lanes"></video>
+    <figcaption><b>03  The five lanes</b>0:46 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/04.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/04.png" preload="none" tabindex="0" aria-label="04  The claim in Lean"></video>
+    <figcaption><b>04  The claim in Lean</b>0:38 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/05.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/05.png" preload="none" tabindex="0" aria-label="05  Why the run arrives"></video>
+    <figcaption><b>05  Why the run arrives</b>0:49 long</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/uniform/chapters/06.mp4" poster="../../artifacts/output/videos/studio/uniform/chapters/06.png" preload="none" tabindex="0" aria-label="06  What the bag changes"></video>
+    <figcaption><b>06  What the bag changes</b>0:40 long</figcaption></figure>
+</div>
+<h2 id="slides">Slides in the house style</h2>
+<p>17 short animations in the soft and outlined look, made with the animation tool at 1920 by 1080 and 60 frames a second. The still shown for each is its last frame.</p>
+<h3>Opening, dividing and closing</h3>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/slides/title.mp4" poster="../../artifacts/output/videos/studio/slides/title.png" preload="none" tabindex="0" aria-label="Title"></video>
+    <figcaption><b>Title</b>6 seconds. The name of the video, one line under it, and one picture from the subject. The pieces come down from above, each with a note.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/chapter.mp4" poster="../../artifacts/output/videos/studio/slides/chapter.png" preload="none" tabindex="0" aria-label="Chapter"></video>
+    <figcaption><b>Chapter</b>5 seconds. Where the video is in its sequence. The square for the current part fills.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/number.mp4" poster="../../artifacts/output/videos/studio/slides/number.png" preload="none" tabindex="0" aria-label="Number"></video>
+    <figcaption><b>Number</b>6 seconds. One number given the whole frame. It counts down from where the search began to where it ended.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/end.mp4" poster="../../artifacts/output/videos/studio/slides/end.png" preload="none" tabindex="0" aria-label="End"></video>
+    <figcaption><b>End</b>4 seconds. Dashed slots mark where YouTube puts its own end-screen elements.</figcaption></figure>
+</div>
+<h3>The subject</h3>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/slides/subject.mp4" poster="../../artifacts/output/videos/studio/slides/subject.png" preload="none" tabindex="0" aria-label="Subject"></video>
+    <figcaption><b>Subject</b>8 seconds. The usual slide. Each piece is at full strength while it falls and steps back once it has landed; its tile in the bag loses its fill.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/compare.mp4" poster="../../artifacts/output/videos/studio/slides/compare.png" preload="none" tabindex="0" aria-label="Compare"></video>
+    <figcaption><b>Compare</b>10 seconds. Two things that differ in one respect. Each side is the subject while it is built; both stand in full at the end.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/pause.mp4" poster="../../artifacts/output/videos/studio/slides/pause.png" preload="none" tabindex="0" aria-label="Pause"></video>
+    <figcaption><b>Pause</b>5 seconds. A question to try before the video answers it. (They cannot: on a chessboard colouring, six pieces cover two of each colour and the T covers three and one.)</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/recap.mp4" poster="../../artifacts/output/videos/studio/slides/recap.png" preload="none" tabindex="0" aria-label="Recap"></video>
+    <figcaption><b>Recap</b>8 seconds. One line at a time. Each line steps back when the next is spoken, and all return at the end.</figcaption></figure>
+</div>
+<h3>Explaining</h3>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/slides/tree.mp4" poster="../../artifacts/output/videos/studio/slides/tree.png" preload="none" tabindex="0" aria-label="Tree"></video>
+    <figcaption><b>Tree</b>16 seconds. Every order of one bag: seven choices, then six, down to one. All 13,699 branches are drawn; by the fifth piece they are closer than a pixel and read as a band. Then the tree steps back and one order is followed from top to bottom.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/statement.mp4" poster="../../artifacts/output/videos/studio/slides/statement.png" preload="none" tabindex="0" aria-label="Statement"></video>
+    <figcaption><b>Statement</b>9 seconds. The formula, the same thing in words, and what each symbol stands for. Each symbol is the subject while it is explained.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/code.mp4" poster="../../artifacts/output/videos/studio/slides/code.png" preload="none" tabindex="0" aria-label="Code"></video>
+    <figcaption><b>Code</b>8 seconds. Real source with its real line numbers. Each coloured band arrives with its meaning, and its line is the subject while it does.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/chart.mp4" poster="../../artifacts/output/videos/studio/slides/chart.png" preload="none" tabindex="0" aria-label="Chart"></video>
+    <figcaption><b>Chart</b>9 seconds. Drawn by the chart rules below. The line is drawn from the first pass to the last; each dot lands as the line reaches it.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/sets.mp4" poster="../../artifacts/output/videos/studio/slides/sets.png" preload="none" tabindex="0" aria-label="Sets"></video>
+    <figcaption><b>Sets</b>7 seconds. After Morphocular: ovals with part transparent fills, the label above the set, members as dots, a lot of empty ground. The arrow is drawn from one board to the next.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/flow.mp4" poster="../../artifacts/output/videos/studio/slides/flow.png" preload="none" tabindex="0" aria-label="Flow"></video>
+    <figcaption><b>Flow</b>11 seconds. Steps and what passes between them. Each step is the subject while it is introduced. A dashed outline marks what is still open.</figcaption></figure>
+</div>
+<h3>The argument and the whole picture</h3>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/slides/rate.mp4" poster="../../artifacts/output/videos/studio/slides/rate.png" preload="none" tabindex="0" aria-label="Rate"></video>
+    <figcaption><b>Rate</b>20 seconds. Why any player that never loses clears 0.4 lines per piece: each piece adds 4 cells, each line removes 10, and the board holds at most 200. Two real bags are played while the counters run.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/corridor.mp4" poster="../../artifacts/output/videos/studio/slides/corridor.png" preload="none" tabindex="0" aria-label="Corridor"></video>
+    <figcaption><b>Corridor</b>13 seconds. The same law as a chart. Lines cleared stay between 0.4 n and 0.4 n minus 20; one real game of fifteen bags climbs inside the band.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/slides/graph.mp4" poster="../../artifacts/output/videos/studio/slides/graph.png" preload="none" tabindex="0" aria-label="Graph"></video>
+    <figcaption><b>Graph</b>51 seconds. The whole strategy at three depths. Wide: every board in five clusters by the last digit of its cell count, each dot standing for about a thousand boards. Then one unbroken move into a single dot, the empty board. Close: that board as a node; each edge carries the bag, in order, that leads along it, and one edge ends in an ellipsis for the rest. The view walks five real bags, once round the ring. Counts, boards and moves are real; the layout of dots is drawn for clarity and the slide says so. The one slide where the camera moves.</figcaption></figure>
+</div>
+<h3>A longer sequence</h3>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/sequence.mp4" poster="../../artifacts/output/videos/studio/sequence.png" preload="none" tabindex="0" aria-label="Sequence"></video>
+    <figcaption><b>Sequence</b>22 seconds. Twenty-two seconds that join a title, the subject, a row clearing, a change of ground and a recap.</figcaption></figure>
+</div>
+<!-- A copy of the table in docs/design/style-brief.md, which is the authority. Change the brief first. -->
+<h3>Conventions the slides share</h3>
+<table>
+  <tr><th>Mark</th><th>Meaning</th></tr>
+  <tr><td>Fade in with a small slide upward</td><td>The ordinary way anything arrives.</td></tr>
+  <tr><td>Coming down from above</td><td>A Tetris piece arriving.</td></tr>
+  <tr><td>Drawn on from one end</td><td>A line, an axis, a wall or an arrow.</td></tr>
+  <tr><td>A soft pitched note</td><td>A piece has landed (it sounds as the piece stops), or the one thing on screen to notice has arrived. Nothing else makes a sound.</td></tr>
+  <tr><td>A row of seven lettered tiles above a board</td><td>That board's bag: the pieces still to come. The bag always sits above its board.</td></tr>
+  <tr><td>Full strength</td><td>What the narration is about right now.</td></tr>
+  <tr><td>Stepped back to 40 percent</td><td>On screen for context, but not the subject right now.</td></tr>
+  <tr><td>A tile or square with no fill</td><td>Spent, or not yet reached.</td></tr>
+  <tr><td>Dashed outline, no fill</td><td>Still open, or an empty slot.</td></tr>
+  <tr><td>A cross drawn over a part, which then leaves</td><td>Not in our game: something other games have, shown only to be taken away (the hold box, the next column).</td></tr>
+  <tr><td>Smaller text in a dark grey-violet</td><td>Secondary text that must still be read: a source, a subtitle, a file name.</td></tr>
+  <tr><td>A heavy outline, twice the usual weight</td><td>The board. Pieces inside it keep the usual weight.</td></tr>
+  <tr><td>A dotted line across a board's top, wall to wall</td><td>The top edge of the board: its open top, where pieces come in. Every board has one, whatever its height.</td></tr>
+  <tr><td>A small arrowhead, as wide as it is long</td><td>Every arrow, straight or curved.</td></tr>
+  <tr><td>Sky ground</td><td>Looking at the subject.</td></tr>
+  <tr><td>Lilac ground</td><td>Stepping back from the subject: recaps, formal statements, and the slides that divide or close the video.</td></tr>
+  <tr><td>A heading at the top left</td><td>A chart or a diagram. Title, chapter, number and statement slides are centred instead.</td></tr>
+  <tr><td>A coloured band behind a line of code</td><td>That line has the meaning the slide names beside the band. The code itself stays in ink.</td></tr>
+</table>
+
+<h3>Chart rules</h3>
+<ul>
+  <li>The title says what is shown, in words a viewer could repeat.</li>
+  <li>Both axes are named, with the unit in the name.</li>
+  <li>An axis that measures an amount starts at zero. Ticks sit at even steps.</li>
+  <li>Every kind of mark has a row in the legend. One series alone is labelled directly.</li>
+  <li>The values the narration depends on are written beside their points.</li>
+  <li>A mark is drawn only where a value was recorded. Anything drawn between records is named as such.</li>
+  <li>The source and its date are on the slide.</li>
+  <li>Numbers are written the same way everywhere, with thousands separators.</li>
+</ul>
+
+<h2 id="motifs">Proposed motifs</h2>
+<p>Examples only, for choosing: each takes a motif seen in recent Polylog and Morphocular videos and sets it in a scene from our films, with the films' own data. No film uses them yet. The note under each says where it would go.</p>
+<div class="frames">
+  <figure><video src="../../artifacts/output/videos/studio/motifs/tags.mp4" poster="../../artifacts/output/videos/studio/motifs/tags.png" preload="none" tabindex="0" aria-label="Status tags"></video>
+    <figcaption><b>Status tags</b>15 seconds. Each claim carries where it stands: proved (by the kernel), checked by programs, or open. Would go on every claim box: seven-bag 14 and 16, the Lean panels in Markov 6 and 8, parity 7, and each census bound.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/ruled-out.mp4" poster="../../artifacts/output/videos/studio/motifs/ruled-out.png" preload="none" tabindex="0" aria-label="Ruled out, and picture equations"></video>
+    <figcaption><b>Ruled out, and picture equations</b>10 seconds. Board = board, bag ≠ bag, then one drawn stroke rules the question out. One mark for every &#x27;wrong&#x27; in the films: parity 1 and 5, seven-bag 3, 5 and 9, Markov 4, census 1.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/ghost.mp4" poster="../../artifacts/output/videos/studio/motifs/ghost.png" preload="none" tabindex="0" aria-label="Ghost overlay"></video>
+    <figcaption><b>Ghost overlay</b>6 seconds. The board after a bag lifts off as an outline and lands on its match in the family: closure shown, not said. Seven-bag 5, 12, 13 and 15, Markov 3.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/spans.mp4" poster="../../artifacts/output/videos/studio/motifs/spans.png" preload="none" tabindex="0" aria-label="Span arrows and braces"></video>
+    <figcaption><b>Span arrows and braces</b>6 seconds. Sizes drawn as spans and braces on the picture in place of loose labels. Parity 2 and 5, Markov 2, seven-bag 5 and 15, the census gap.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/named.mp4" poster="../../artifacts/output/videos/studio/motifs/named.png" preload="none" tabindex="0" aria-label="A named formula, called back"></video>
+    <figcaption><b>A named formula, called back</b>10 seconds. The rule gets a name when it is first shown; later uses say &quot;by the bag balance&quot;. Also for cells = 4n − 10k (parity), the step (Markov) and n = 7q + r (seven-bag 15).</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/counter.mp4" poster="../../artifacts/output/videos/studio/motifs/counter.png" preload="none" tabindex="0" aria-label="A running counter with a status mark"></video>
+    <figcaption><b>A running counter with a status mark</b>13 seconds. Squares counted as each piece lands and each row clears, then a check when the board is back in the family. Seven-bag 4 and 13.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/breadcrumb.mp4" poster="../../artifacts/output/videos/studio/motifs/breadcrumb.png" preload="none" tabindex="0" aria-label="The chapter&#x27;s parts as a header"></video>
+    <figcaption><b>The chapter&#x27;s parts as a header</b>19 seconds. A long chapter&#x27;s ideas named under the heading, the one in play lit. Seven-bag 10 and census 2 to 4.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/scorecard.mp4" poster="../../artifacts/output/videos/studio/motifs/scorecard.png" preload="none" tabindex="0" aria-label="A scorecard built line by line"></video>
+    <figcaption><b>A scorecard built line by line</b>18 seconds. Two columns that each gain a line per point, with check and cross marks. Seven-bag 7 and 14; BoardSet 5 as a table.</figcaption></figure>
+  <figure><video src="../../artifacts/output/videos/studio/motifs/ground.mp4" poster="../../artifacts/output/videos/studio/motifs/ground.png" preload="none" tabindex="0" aria-label="The ground as the mode"></video>
+    <figcaption><b>The ground as the mode</b>14 seconds. Stepping back to state a claim turns the ground lilac, and the claim keeps its tag. Seven-bag 16, parity 7, Markov 6 and 8, census 5, BoardSet 9.</figcaption></figure>
+</div>
+<script>
+  // Editor links are available when Bun serves this page from the studio.
+  if (location.pathname === '/' && /^https?:$/.test(location.protocol)) {
+    const editorLink = (label, href) => {
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = href;
+      return link;
+    };
+    document.querySelector('nav').prepend(editorLink('Open studio editor', '/editor'));
+    for (const video of document.querySelectorAll('figure video')) {
+      const chapter = new URL(video.src).pathname.match(/\/studio\/([\w-]+)\/chapters\/(\d+)\.mp4$/);
+      if (chapter) {
+        const [, film, number] = chapter;
+        video.closest('figure').querySelector('figcaption').append(' · ',
+          editorLink('Edit chapter', '/src/films/' + film + '/' + film + '-' + number));
+      }
+    }
+  }
+  // The stills are shown clean. The player's controls appear when a clip is
+  // pointed at, focused or playing; a click or the space bar starts and stops it.
+  for (const video of document.querySelectorAll('video')) {
+    const idle = () => { if (video.paused && !video.matches(':hover') && document.activeElement !== video) video.controls = false; };
+    const toggle = () => (video.paused ? video.play() : video.pause());
+    video.addEventListener('pointerenter', () => { video.controls = true; });
+    video.addEventListener('pointerleave', idle);
+    video.addEventListener('focus', () => { video.controls = true; });
+    video.addEventListener('blur', idle);
+    video.addEventListener('pause', idle);
+    video.addEventListener('click', event => { if (!video.controls) { event.preventDefault(); toggle(); } });
+    video.addEventListener('keydown', event => { if (event.key === ' ' && !video.controls) { event.preventDefault(); toggle(); } });
+  }
+</script>
+</body>
+</html>

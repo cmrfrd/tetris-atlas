@@ -1,0 +1,205 @@
+{
+ "film": "How many cells can a Tetris board hold?",
+ "description": "Every tetromino adds four cells, and every cleared row removes ten. Those two numbers, together with two carefully chosen games, reveal exactly which cell counts a live board can hold.",
+ "voice": "am_michael",
+ "speed": 1.25,
+ "chapters": [
+  {
+   "number": 1,
+   "id": "Intro",
+   "title": "A simple question",
+   "lines": [
+    {
+     "key": "title",
+     "text": "How many cells can a Tetris board hold?"
+    },
+    {
+     "key": "falls",
+     "text": "Here's Tetris. Pieces fall, one at a time, onto a board ten cells wide and twenty tall."
+    },
+    {
+     "key": "clears",
+     "text": "When a row is completely full, it vanishes, and everything above it drops down."
+    },
+    {
+     "key": "over",
+     "text": "If the stack spills over the top, the game is over."
+    },
+    {
+     "key": "bag",
+     "text": "Pieces are dealt in bags. Each bag holds all seven shapes once, in some order, and when it runs out you get a new one."
+    },
+    {
+     "key": "question",
+     "text": "Now, a simple question. Could the board ever hold exactly seven filled cells?"
+    },
+    {
+     "key": "tease",
+     "text": "The answer is no. And by the end, we'll know exactly which counts are possible."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "id": "Pieces",
+   "title": "Every piece adds four",
+   "lines": [
+    {
+     "key": "four",
+     "text": "Let's start counting. Look at the seven pieces. Every one of them is made of exactly four cells."
+    },
+    {
+     "key": "add",
+     "text": "So each piece you drop adds exactly four to the count. Four. Then eight."
+    },
+    {
+     "key": "only",
+     "text": "There's only one other thing that ever changes the count: clearing a row."
+    },
+    {
+     "key": "full",
+     "text": "Drop this I piece here, and the bottom row is full. For a moment, there are twelve cells."
+    },
+    {
+     "key": "ten",
+     "text": "Next, the row vanishes, and it takes exactly ten cells with it, because the board is ten wide. Two cells are left."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "id": "Parity",
+   "title": "Always even",
+   "lines": [
+    {
+     "key": "rules",
+     "text": "So the whole game comes down to two kinds of moves. Add four. Or, for each full row, remove ten."
+    },
+    {
+     "key": "start",
+     "text": "Now ask whether the count is even or odd. The board starts empty. Zero cells, which is even."
+    },
+    {
+     "key": "steps",
+     "text": "Add four to an even number, and it stays even. Take away ten, and it stays even."
+    },
+    {
+     "key": "induction",
+     "text": "So if the count is even before a move, it's even after that move. It's true at the start, and every move preserves it. That's a proof by induction, and it covers every game anyone could ever play."
+    },
+    {
+     "key": "odd",
+     "text": "So seven is impossible. So is every other odd number."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "id": "Formula",
+   "title": "Four n minus ten k",
+   "lines": [
+    {
+     "key": "setup",
+     "text": "We can say this more precisely. Say n pieces have been placed, and k rows have been cleared in total."
+    },
+    {
+     "key": "build",
+     "text": "Each piece added four cells. Each row removed ten. Nothing else ever happens. So the number of cells is exactly four times n, minus ten times k."
+    },
+    {
+     "key": "example",
+     "text": "Our little game placed three pieces and cleared one row. Four times three, minus ten, is two."
+    },
+    {
+     "key": "total",
+     "text": "Notice that k is a running total. One piece can clear at most four rows at once, but over a long game, k keeps growing. And the limit of four changes nothing here, because each step is still even."
+    },
+    {
+     "key": "factor",
+     "text": "Pull out a two, and you can see the evenness inside the formula. But this also tells us its limit: two n minus five k can equal any whole number at all, so the formula allows every even number."
+    },
+    {
+     "key": "needs",
+     "text": "To rule out anything more, we need a new idea."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "id": "Ceiling",
+   "title": "At most one hundred eighty",
+   "lines": [
+    {
+     "key": "guess",
+     "text": "How high can the count go? The board has two hundred cells, so you might guess two hundred."
+    },
+    {
+     "key": "nine",
+     "text": "But a full row clears right away. Once a move has finished, no row is full, so every row holds nine cells at most."
+    },
+    {
+     "key": "times",
+     "text": "Twenty rows, with at most nine cells each. That's one hundred eighty."
+    },
+    {
+     "key": "strike",
+     "text": "So while the game is still alive, one eighty two through two hundred can never appear."
+    },
+    {
+     "key": "left",
+     "text": "That leaves ninety one candidates. But so far, we've only ruled things out. Nothing yet says that all of these can actually happen."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "id": "Games",
+   "title": "Two games reach every count",
+   "lines": [
+    {
+     "key": "need",
+     "text": "To show a count can happen, we have to play a real game that reaches it, following the bag rules."
+    },
+    {
+     "key": "fours",
+     "text": "Here's one. It keeps the left column empty, so no row ever fills, and it never clears anything. Forty five pieces, and it passes through every multiple of four, all the way up to one hundred eighty."
+    },
+    {
+     "key": "twos",
+     "text": "Here's a second game. It opens with L, J, and I, the same line clear we saw before, landing on two cells. Then it again adds four at a time. Two, six, ten, up to one hundred seventy eight."
+    },
+    {
+     "key": "all",
+     "text": "Between them, these two games hit every even number from zero to one hundred eighty. Every candidate is possible."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "id": "Result",
+   "title": "The exact answer",
+   "lines": [
+    {
+     "key": "exact",
+     "text": "So now we have the exact answer. While the game is alive, a count can occur if, and only if, it's even, and at most one hundred eighty. Ninety one numbers, no more and no fewer."
+    },
+    {
+     "key": "lean",
+     "text": "This is not just an argument on a whiteboard. It's a theorem in the Lean proof assistant, which checks every step of the logic and replays both games move by move."
+    },
+    {
+     "key": "boards",
+     "text": "One caution. This is about counts, not boards. Every reachable board has an even count and no full row, but the reverse isn't true. Two cells floating high above an empty board fit that description, and no game can ever produce them."
+    },
+    {
+     "key": "half",
+     "text": "Boards that fit those two rules are still about half of all two to the two hundred patterns. So this rules out roughly half of them, and leaves a huge set still to understand."
+    },
+    {
+     "key": "close",
+     "text": "Still, it's a nice thing to see. Two small numbers, four and ten, and we know every count a living Tetris board can have."
+    }
+   ]
+  }
+ ]
+}

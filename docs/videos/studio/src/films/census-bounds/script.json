@@ -1,0 +1,219 @@
+{
+ "film": "How many Tetris boards can a real game reach?",
+ "description": "A 10-by-20 grid has 200 cells, but many patterns can never arise in play. The film follows the constructions and counting arguments that narrow the gap between how many boards we can reach and how many could possibly be reachable.",
+ "voice": "am_michael",
+ "speed": 1.25,
+ "chapters": [
+  {
+   "number": 1,
+   "id": "Intro",
+   "title": "Trapping the count",
+   "lines": [
+    {
+     "key": "title",
+     "text": "How many different Tetris boards can a real game reach?"
+    },
+    {
+     "key": "patterns",
+     "text": "A board is ten cells wide and twenty tall. Two hundred cells, each filled or empty. That's two to the two hundred patterns."
+    },
+    {
+     "key": "reach",
+     "text": "But most of them can never appear. A board counts only if some legal game can build it, starting from empty, with pieces dealt from the seven bag and dropped straight down."
+    },
+    {
+     "key": "squeeze",
+     "text": "Nobody can list them all. So instead, we trap the answer between two bounds, each one a theorem in Lean. A lower bound says at least this many boards are reachable. An upper bound says at most this many."
+    },
+    {
+     "key": "bits",
+     "text": "Everything here is measured in bits, the power of two. One more bit means twice as many boards."
+    },
+    {
+     "key": "order",
+     "text": "We'll start with the biggest jumps, then zoom in as the gap gets smaller."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "id": "Big",
+   "title": "The big jumps",
+   "lines": [
+    {
+     "key": "u0",
+     "text": "The first upper bound is free. Two hundred cells, so two hundred bits."
+    },
+    {
+     "key": "u1",
+     "text": "From our last video, every reachable board has an even number of cells. That rules out half of all patterns. One bit, and the upper bound drops to one ninety nine."
+    },
+    {
+     "key": "l0",
+     "text": "The lower bound starts at zero bits. One board, the empty one, is certainly reachable."
+    },
+    {
+     "key": "l1_proof",
+     "text": "How do you prove that many boards are reachable? Every board you count needs a real game that builds it, and Lean has to check each of those games. So we need recipes."
+    },
+    {
+     "key": "l1_word",
+     "text": "The recipe is called a word. Here's a real one: fourteen moves, two full bags, played on top of a stack. It only touches one column of the stack, column four, its anchor."
+    },
+    {
+     "key": "l1_play",
+     "text": "Now watch it run. Rows fill up and clear five times, and when it's done, exactly one new row is left on top."
+    },
+    {
+     "key": "l1_any",
+     "text": "Since the word only rests on the anchor, and stays within three rows of room, it plays out the same way on top of any stack at all."
+    },
+    {
+     "key": "l1_chart",
+     "text": "Now count. Think of the board as twenty rows, and ask how many bits of choice each row holds. A row can be any of one thousand twenty two patterns that are neither empty nor full, so a row holds at most about ten bits."
+    },
+    {
+     "key": "l1_count",
+     "text": "The first table has words for two hundred two rows, so each of the bottom eighteen rows holds about seven and a half bits. The top two rows stay empty, because words need room above them. Add it up: one hundred thirty seven bits."
+    },
+    {
+     "key": "l2",
+     "text": "Step two. The new row no longer has to contain the anchor. A word can build rows, clear them, and leave any row behind, as long as the next word finds a column to rest on. So the board's state now remembers that column: four, two, or seven."
+    },
+    {
+     "key": "l2_count",
+     "text": "That takes the choices to about five hundred to six hundred rows per layer, just over nine bits a row. One sixty four bits."
+    },
+    {
+     "key": "l3",
+     "text": "Step three fills the top. There's no room above the last two rows, so instead we finish with a cap: a two row top that a word builds directly, checked by Lean. There are a hundred twenty eight thousand of them."
+    },
+    {
+     "key": "l3_count",
+     "text": "More words also push each layer to about nine hundred thirty rows. With fourteen bits from the caps, the total is one ninety two."
+    },
+    {
+     "key": "big_gap",
+     "text": "In three steps, the gap went from two hundred bits to about seven. Time to zoom in."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "id": "Medium",
+   "title": "Under two bits",
+   "lines": [
+    {
+     "key": "u3",
+     "text": "Two more rules come straight from play. No row is ever full, because full rows clear. And no empty row sits under a filled one, because pieces always land on something. Together they're worth only about a twentieth of a bit."
+    },
+    {
+     "key": "u5",
+     "text": "The real gain is at the ceiling. A cell in the top row can't just float. It belongs to a whole piece that rests on something, or it's a short leftover from the last line clear. That rule is worth almost a full bit. One ninety eight."
+    },
+    {
+     "key": "u5_note",
+     "text": "It only applies to boards that reach the top row. But those are nearly all of them."
+    },
+    {
+     "key": "l4",
+     "text": "Step four is a law about words. If a word never fills the bottom row, it only reads that row where pieces rest on it. Every other cell in that row just rides along, untouched."
+    },
+    {
+     "key": "l4_count",
+     "text": "So a word that adds two cells works on every row that already has the cells it rests on. Starting from a few seed rows and adding cells two at a time, words now reach about a thousand rows per layer, almost ten bits each. One ninety five."
+    },
+    {
+     "key": "l5",
+     "text": "Step five is a mirror. Flip a word left to right, swap S with Z and L with J, and it still works, because a full bag holds both. With mirrors, every column can be an anchor, and the layers reach about one thousand ten rows. Four tenths of a bit."
+    },
+    {
+     "key": "l6",
+     "text": "Step six rebuilds the caps. A flat piece lying across several columns lands at the same height if any one of those columns is filled. So a cap doesn't need one exact row beneath it. It only needs a few conditions, like some cell in these four columns."
+    },
+    {
+     "key": "l6_count",
+     "text": "Now each cap serves many last rows. The last row and its cap together hold about twenty seven bits, against thirty at most. One ninety six."
+    },
+    {
+     "key": "medium_gap",
+     "text": "The gap is now under two bits. Zoom in again."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "id": "Fine",
+   "title": "The last bits",
+   "lines": [
+    {
+     "key": "l7",
+     "text": "Step seven puts the new caps on the mirrored rows: one ninety six point six. Look at the chart. The bottom rows are nearly full. What's missing is mostly in the top three."
+    },
+    {
+     "key": "u6",
+     "text": "Now the ceiling rule, made precise. A leftover from a clear is at most three cells wide, and new pieces stay out of its columns. A tenth of a bit."
+    },
+    {
+     "key": "u7",
+     "text": "The budget law. A top cell with nothing under it must be a leftover, so that row was once full, and the pieces that filled it left cells in the row below. Those cells are still there. A lone top cell needs at least three cells in the second row."
+    },
+    {
+     "key": "u8",
+     "text": "Now for a different kind of proof. Look only at the top two rows, as a window. Find a table of row pairs that contains the empty pair, and that no move can ever leave. Then every reachable board's top two rows are in it. A computer finds the table, and Lean checks that it's closed. It keeps five hundred ninety two thousand of the million possible pairs."
+    },
+    {
+     "key": "u9",
+     "text": "Three rows deep, the closed table has four hundred forty eight million triples, out of a billion. About six hours of checking, and the upper bound falls to one ninety seven point five seven."
+    },
+    {
+     "key": "l8",
+     "text": "Step eight. Some last rows fail a cap word's conditions. On exactly those rows, a second word can build the same top. Because those rows failed the first word, no board gets counted twice. That's about seven percent more caps."
+    },
+    {
+     "key": "l9",
+     "text": "Step nine gives words four rows of room instead of three. Then words that need no anchor at all work on top of any row that isn't full. All one thousand twenty two rows become reachable, in seventeen layers. The bottom of the board is now as free as it can possibly be."
+    },
+    {
+     "key": "l10",
+     "text": "Step ten combines those rows with the two word caps."
+    },
+    {
+     "key": "l11",
+     "text": "Finally, step eleven. The caps were built for a last row that stays fixed. But a cap's final piece or two can fall past the cap into a hole in the last row, and fill it."
+    },
+    {
+     "key": "l11_count",
+     "text": "That gives the same tops over new last rows, about thirteen percent more. One ninety seven point zero two."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "id": "Result",
+   "title": "Where it stands",
+   "lines": [
+    {
+     "key": "result_gap",
+     "text": "So the true count is between two to the one ninety seven point zero two, and two to the one ninety seven point five seven. That's just over half a bit, a factor of less than one and a half."
+    },
+    {
+     "key": "share",
+     "text": "In other words, between about thirteen and nineteen percent of all patterns are reachable."
+    },
+    {
+     "key": "where",
+     "text": "And the chart shows where to look next. The bottom seventeen rows can't get any better, so every further gain for the lower bound has to come from the top three rows, right under the ceiling."
+    },
+    {
+     "key": "trust",
+     "text": "Every number here is a theorem. Search programs only suggest the words and tables, and Lean's kernel replays every one of them."
+    },
+    {
+     "key": "close",
+     "text": "From two to the two hundred, down to a factor of one and a half. Closing that last half bit is the next puzzle."
+    }
+   ]
+  }
+ ]
+}

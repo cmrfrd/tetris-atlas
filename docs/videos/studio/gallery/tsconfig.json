@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext", "DOM"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx",
+    "paths": {"@/*": ["./*"]},
+    "strict": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "../node_modules/.cache/gallery.tsbuildinfo"
+  },
+  "include": ["*.ts", "*.tsx", "components", "lib"],
+  "exclude": ["server.ts"]
+}

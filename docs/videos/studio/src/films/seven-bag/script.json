@@ -1,0 +1,512 @@
+{
+ "film": "How we built a strategy that plays forever",
+ "description": "Would you leave a hole on purpose? Follow a strategy that handles every possible bag order by returning to a familiar family of boards, then see which parts of its certificate were checked by programs and which were proved in Lean.",
+ "voice": "am_michael",
+ "speed": 1.1,
+ "chapters": [
+  {
+   "number": 1,
+   "id": "ColdOpen",
+   "title": "Would you leave this hole?",
+   "lines": [
+    {
+     "key": "hole",
+     "text": "Look at the empty square in the bottom left corner. The block above it stops any piece from falling into that space."
+    },
+    {
+     "key": "threat",
+     "text": "Only two shapes remain. Our opponent chooses which one comes next. Would you have left that hole?"
+    },
+    {
+     "key": "tease",
+     "text": "We did. This position comes from a strategy that keeps the game going forever, starting from an empty board."
+    },
+    {
+     "key": "promise",
+     "text": "How can a computer check a game that never ends? We found a way to break the problem into groups of seven moves."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "id": "Rules",
+   "title": "The rules",
+   "lines": [
+    {
+     "key": "field",
+     "text": "In our version of Tetris, you start with an empty board ten squares wide and twenty high. Each piece covers four squares."
+    },
+    {
+     "key": "fall",
+     "text": "Choose which way the piece faces. That's its rotation. Choose a column. The piece drops straight down until it hits another block or the floor. That's a hard drop."
+    },
+    {
+     "key": "clear",
+     "text": "Fill a row, and it disappears. Everything above it moves down. You lose if any blocks are still above the top after the rows clear."
+    },
+    {
+     "key": "deal",
+     "text": "We call these seven shapes a bag. Each appears once, in any order. When you've played all seven, a fresh bag begins."
+    },
+    {
+     "key": "enemy",
+     "text": "You see one piece at a time. You can't hold it for later or preview the next one. Your opponent can watch your move, then choose any shape left in the bag."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "id": "Decisions",
+   "title": "One decision at a time",
+   "lines": [
+    {
+     "key": "orders",
+     "text": "The opponent has seven choices for the first piece, six for the second, down to one for the last. Multiply those numbers together. There are five thousand forty possible orders."
+    },
+    {
+     "key": "trap",
+     "text": "Could we solve each order separately? Consider these two plans. Both start with the L piece. The plans put it in different places."
+    },
+    {
+     "key": "future",
+     "text": "To choose between these plans, we'd have to see the second piece before it arrives."
+    },
+    {
+     "key": "online",
+     "text": "Our strategy gives the same reply to the same opening. The paths split only when the pieces differ. That's what online means here. We decide as we play."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "id": "Fork",
+   "title": "Two ways to clear the same row",
+   "lines": [
+    {
+     "key": "rewind",
+     "text": "Watch five moves from the saved strategy. The first piece is an L. Number the columns from zero on the left. Its left edge lands in column five."
+    },
+    {
+     "key": "build",
+     "text": "The O goes on the right. The I stands upright. The Z leaves that hole on the left. Now the J drops into place."
+    },
+    {
+     "key": "two",
+     "text": "Count up from the floor. The second row has two missing squares. Fill both, and the block above the hole disappears with the row."
+    },
+    {
+     "key": "firstT",
+     "text": "Suppose we get the T first. Turn it on its side. It fills both gaps, the row clears, and the S finishes the bag."
+    },
+    {
+     "key": "firstS",
+     "text": "What if the opponent reverses the order? Start from exactly the same position. The S can stand upright and clear that same row. Now the T fits."
+    },
+    {
+     "key": "solid",
+     "text": "Both boards have eighteen squares. Each column is solid, with no empty space beneath a block. The outlines differ. Do we need both endings?"
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "id": "Return",
+   "title": "Why we changed the target",
+   "lines": [
+    {
+     "key": "reset",
+     "text": "If every bag ended with an empty board, we could repeat the opening forever. A count of the squares shows why that can't happen."
+    },
+    {
+     "key": "material",
+     "text": "Seven pieces add twenty eight squares. Each full row removes ten. Clear two rows and eight squares remain. Clearing a third would require thirty squares in total."
+    },
+    {
+     "key": "cycle",
+     "text": "Keep just the last digit of the number of squares. Every bag adds eight to that digit, and clearing rows never changes it. From zero we go to eight, six, four, two, and back to zero."
+    },
+    {
+     "key": "necessary",
+     "text": "Five bags give us the first chance to return to empty. We'd need fourteen clears. Counting tells us when that could happen. It doesn't give us the moves."
+    },
+    {
+     "key": "instead",
+     "text": "Allow several endings. We call this list our family of boards. Each ending must also work as a starting point for the next bag."
+    },
+    {
+     "key": "closed",
+     "text": "Start with the empty board in the family. From every member, we must survive any order and finish back in the family. That guarantee is called closure."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "id": "Test",
+   "title": "The one-bag test",
+   "lines": [
+    {
+     "key": "name",
+     "text": "Call our proposed list of boards K. To test it, go back to the position with two pieces left."
+    },
+    {
+     "key": "all",
+     "text": "Each branch shows a choice. The opponent can choose either piece, so we must handle both. For each piece, we pick where it lands. One successful placement is enough."
+    },
+    {
+     "key": "step",
+     "text": "Try a drop. Clear full rows. Discard the move if it loses. Remove the piece from the bag and ask the same question with one fewer piece."
+    },
+    {
+     "key": "leaf",
+     "text": "When the bag runs out, stop before refilling it. Is this exact board in our list? Here both answers are yes. Follow the answers back up, and this position passes."
+    },
+    {
+     "key": "recursion",
+     "text": "With a full bag, repeat that logic seven levels deep. If even one possible piece has no good reply, the position fails. Otherwise, save a good reply for each piece."
+    },
+    {
+     "key": "states",
+     "text": "Do we need a separate answer for each of the five thousand forty orders? No, the answer depends only on the board and on which pieces are left. There are only one hundred twenty seven possible sets of pieces left. When two orders reach the same board with the same pieces left, we answer once."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "id": "Search",
+   "title": "Searching backwards",
+   "lines": [
+    {
+     "key": "early",
+     "text": "Our first search grew outwards from empty. For nearly ten thousand starting boards, we knew how to survive a bag. Their endings left over a million more boards to check."
+    },
+    {
+     "key": "collapse",
+     "text": "Could we stay among those ten thousand boards? Only two could guarantee a return. Restrict the target to those two, and neither could guarantee a return. The unexplored boards might still help."
+    },
+    {
+     "key": "reverse",
+     "text": "Reverse the search. Start with a large pool of boards. Remove a board if the opponent can force a loss or force the bag to end outside the pool."
+    },
+    {
+     "key": "cascade",
+     "text": "The board on the left used the one we just removed. Check it again. If another strategy keeps every ending inside the pool, keep it. Otherwise, remove this board too."
+    },
+    {
+     "key": "sound",
+     "text": "Could we accidentally delete a solution? Imagine a closed family hiding inside our pool. Every member has a strategy that stays within that family at each refill. They all pass our test. No member can be the first deletion."
+    },
+    {
+     "key": "stop",
+     "text": "A pass checks the boards that remain. Every pass that removes a board shortens the list. Eventually a pass removes nothing. We call that a fixed point. Does it still contain the empty board?"
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "id": "Geometry",
+   "title": "What to keep between bags",
+   "lines": [
+    {
+     "key": "vast",
+     "text": "Which boards should go in the pool? Two hundred squares, each empty or filled, give two to the power of two hundred patterns. Most of those aren't even legal positions."
+    },
+    {
+     "key": "small",
+     "text": "We tested the method on a smaller game. With five kinds of pieces in four rows, we found a closed family of seven hundred ninety six boards."
+    },
+    {
+     "key": "scale",
+     "text": "We tried storing the choices as branches in a diagram. With seven pieces, even a version with fewer rows needed more memory than we had set aside. We needed a smaller way to describe a board."
+    },
+    {
+     "key": "heights",
+     "text": "At the end of a bag, require solid columns at most six squares high. A column of height three has its bottom three squares filled. Ten heights now describe the whole board."
+    },
+    {
+     "key": "inside",
+     "text": "During a bag we keep every square and allow all twenty rows. A rule against temporary holes would reject our opening before we could clear the blocked row."
+    },
+    {
+     "key": "often",
+     "text": "Holes like this are common. Of the five thousand forty opening orders, two thousand eight hundred eighty seven pass through a board with a hole."
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "id": "Count",
+   "title": "Counting the candidates",
+   "lines": [
+    {
+     "key": "choices",
+     "text": "Each height has seven choices, from zero through six. Ten columns give seven multiplied by itself ten times. That's over two hundred eighty two million patterns."
+    },
+    {
+     "key": "parity",
+     "text": "We can cross out every board with an odd number of squares. We start at zero, add four at a time, and subtract ten. The total stays even."
+    },
+    {
+     "key": "even",
+     "text": "How many have even totals? Assign a plus sign to each even height and a minus sign to each odd height. Multiply the signs. Pairs of minus signs cancel, so a positive result means an even total."
+    },
+    {
+     "key": "difference",
+     "text": "To count all patterns, multiply ten copies of the same sum. Each sum has four positive ones and three negative ones. Expanding the product picks one height per column. Every possible board contributes its sign exactly once."
+    },
+    {
+     "key": "balance",
+     "text": "Each sum equals one. The product is one. So even boards outnumber odd boards by one. Add one to the total and divide by two to count the even boards."
+    },
+    {
+     "key": "bottom",
+     "text": "If every column has a positive height, the bottom row is full. The game would have cleared it. Exactly half of these patterns have even totals. Each column has three even and three odd choices."
+    },
+    {
+     "key": "pool",
+     "text": "Subtract those patterns. That leaves just over one hundred eleven million candidates. Treat the ten heights as digits. Since each digit has seven choices, we call this base seven. Each pattern gets its own address in memory."
+    },
+    {
+     "key": "bits",
+     "text": "For each address the search stores four bits. They record whether the board is in the pool and whether it has survived so far. The whole table takes about one hundred forty megabytes."
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "id": "Pruning",
+   "title": "The height-six breakthrough",
+   "lines": [
+    {
+     "key": "speed",
+     "text": "We wrote the search in C. It tries the hardest pieces first. A single piece with no safe reply rules out a board. Counting squares can also rule out a move before we finish the bag."
+    },
+    {
+     "key": "memo",
+     "text": "The search also remembers each position it has settled, together with the pieces left. Two drops in separate columns can happen in either order and reach the same position. So the search tries the same replies both ways, and the second order finds its answer waiting. On a test sample, that saved a quarter of the time."
+    },
+    {
+     "key": "debt",
+     "text": "A hole is allowed, but it has a price. Pieces only fall straight down, so nothing can fill the hole while a block sits above it. Every row holding one of those blocks has to clear before the bag ends."
+    },
+    {
+     "key": "shortcut",
+     "text": "Take the hole on the left. The row blocking it must clear. Count the gaps in that row. If we have fewer squares left to place than gaps to fill, the move cannot work."
+    },
+    {
+     "key": "faster",
+     "text": "On a test sample, this one rule made the search fourteen times faster."
+    },
+    {
+     "key": "trials",
+     "text": "We varied the height limit between bags. With three rows, the pool emptied in four passes. With four rows, it took nine. With five, twenty eight. Each limit lasted about three times as long as the one before, and still emptied."
+    },
+    {
+     "key": "mirror",
+     "text": "One saving came from symmetry. A board and its mirror image win or lose together, so the search decided one of each pair. The first pass searched fifty five million boards, not one hundred eleven million."
+    },
+    {
+     "key": "six",
+     "text": "At six rows, the first pass left about seventeen million boards. By the fifth, just over five million remained. Each pass removed fewer boards."
+    },
+    {
+     "key": "pass",
+     "text": "From pass two to pass fourteen, a board that failed left the list at once, and the next test used the smaller list. So a pass measures progress in shrinking the list. It does not count bags."
+    },
+    {
+     "key": "reuse",
+     "text": "After fourteen passes we kept track of where each strategy landed. If none of its destinations disappeared, we could reuse the strategy. Only the affected starts needed another search."
+    },
+    {
+     "key": "zero",
+     "text": "Eighteen more passes. The next to last one removed two boards. The last one removed zero."
+    },
+    {
+     "key": "effort",
+     "text": "By then almost nothing needed checking again. The final pass searched only forty six boards. In all, the search ran for about twelve hours on ten processor threads."
+    },
+    {
+     "key": "survives",
+     "text": "Four million six hundred twenty eight thousand six hundred forty six boards remained. And the empty board was still in the set."
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "id": "Recording",
+   "title": "Recording the replies",
+   "lines": [
+    {
+     "key": "list",
+     "text": "The list tells us where to finish. We need the moves that get us there. We fixed the list in place and generated the winning moves again, saving each reply."
+    },
+    {
+     "key": "record",
+     "text": "A record holds the instructions for one bag from one starting board. From empty, seven branches give seven replies. The piece we see tells us which branch to follow."
+    },
+    {
+     "key": "byte",
+     "text": "At our fork, the move for the T is eight digits, each zero or one. Each digit is a bit. Eight bits make a byte. The first four select a rotation. The last four give the column."
+    },
+    {
+     "key": "decode",
+     "text": "The ones in the first group stand for two and one. They add to three. Count rotations from zero and we get this shape. The second group gives column two. Drop it and the row clears."
+    },
+    {
+     "key": "share",
+     "text": "The I and the J can arrive in either order. These two paths reach exactly the same board with the same pieces left. We store the remaining replies once."
+    },
+    {
+     "key": "size",
+     "text": "So the opening covers all five thousand forty orders with just over four thousand stored moves. Those paths finish on five hundred two distinct boards."
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "id": "Mirror",
+   "title": "Mirror pairs",
+   "lines": [
+    {
+     "key": "flip",
+     "text": "Reflect the board from left to right. A drop down the left wall becomes a drop down the right wall. A full row clears on both sides."
+    },
+    {
+     "key": "swap",
+     "text": "The L and the J trade places in the mirror. So do the S and the Z. Reflect the remaining bag. Then reflect each reply. One record now serves both boards."
+    },
+    {
+     "key": "pairs",
+     "text": "Six hundred sixty four boards are their own reflection. Give each of those a record. Group the rest into pairs, with one record per pair."
+    },
+    {
+     "key": "files",
+     "text": "That leaves just over two million records in forty seven files. The board list and the saved instructions form a certificate, evidence anyone can check without repeating the search."
+    }
+   ]
+  },
+  {
+   "number": 13,
+   "id": "Handoff",
+   "title": "Playing the second bag",
+   "lines": [
+    {
+     "key": "player",
+     "text": "The certificate player follows these instructions. Our first landing occurs in four hundred thirty seven opening orders."
+    },
+    {
+     "key": "lookup",
+     "text": "When the bag refills, the player looks up the board. Its record is in file number seven. The next piece can be any of the seven shapes."
+    },
+    {
+     "key": "next",
+     "text": "Let's follow one. The I clears a row immediately. The next two pieces clear another. Then the O, the S, and the T set up the finish."
+    },
+    {
+     "key": "double",
+     "text": "The last piece clears two rows at once. We started with eighteen squares, added twenty eight, and cleared forty. Six remain."
+    },
+    {
+     "key": "handoff",
+     "text": "This is one of seventy nine possible landings from that start. Each one needs a record of its own, or a record for its reflection."
+    }
+   ]
+  },
+  {
+   "number": 14,
+   "id": "Replay",
+   "title": "Checking the certificate",
+   "lines": [
+    {
+     "key": "danger",
+     "text": "Suppose every stored move is legal, but we forgot the record for one landing. The player could get there and have no instructions for the next bag."
+    },
+    {
+     "key": "local",
+     "text": "First, replay every branch. Does every available piece have a legal reply? Does each drop survive after clearing? Does the seventh move land in the list?"
+    },
+    {
+     "key": "global",
+     "text": "Second, check coverage. The program examines every possible sequence of ten heights. For each board on the list, it must find a record for that board or its mirror image. It also checks that the empty board is included."
+    },
+    {
+     "key": "checks",
+     "text": "Two programs checked the moves independently. Our game engine, written in Rust, played every stored move and its reflection. A second program, written in Bend, read the files and played the moves using its own rules for dropping and clearing."
+    },
+    {
+     "key": "digest",
+     "text": "After each move, each program updated a running number using the board, the pieces left and the rows cleared. A different result could change that number. All forty seven files matched on both the numbers and the counts."
+    },
+    {
+     "key": "negative",
+     "text": "Could the checks catch errors? We left out a move, changed a landing, and removed a required record in separate tests. The checks caught all twenty one deliberately introduced errors."
+    },
+    {
+     "key": "scaleCheck",
+     "text": "Multiply the number of boards by the orders per bag. The records cover over twenty three billion combinations. How does checking a finite number of cases establish survival forever?"
+    }
+   ]
+  },
+  {
+   "number": 15,
+   "id": "Induction",
+   "title": "From seven moves to forever",
+   "lines": [
+    {
+     "key": "lose",
+     "text": "Imagine someone claims they can make this strategy lose on draw number one hundred. Where would that draw be?"
+    },
+    {
+     "key": "hundred",
+     "text": "Fourteen complete bags take us through ninety eight pieces. Draw number one hundred is the second draw of the next bag."
+    },
+    {
+     "key": "induct",
+     "text": "We start inside the family. Each complete bag keeps us alive and puts us back inside. After fourteen bags we still have a record, and its first two moves are safe too."
+    },
+    {
+     "key": "any",
+     "text": "Replace a hundred with any draw number. Divide by seven to count complete bags. The remainder tells us how many more moves to follow in the next record."
+    },
+    {
+     "key": "forever",
+     "text": "The strategy never needs to know that number. If it ever lost, there would be a first losing draw. We've just ruled out every possible place for that draw."
+    }
+   ]
+  },
+  {
+   "number": 16,
+   "id": "Evidence",
+   "title": "What is proved?",
+   "lines": [
+    {
+     "key": "levels",
+     "text": "Under these rules, the strategy survives every legal sequence of bags. Two programs checked every branch of the strategy. The opponent can choose each piece after seeing our last move."
+    },
+    {
+     "key": "kernel",
+     "text": "A formal proof breaks an argument into steps that a small program called a kernel can check. The Bend kernel verified the general theorem. If the certificate passes the test, infinite play follows."
+    },
+    {
+     "key": "specific",
+     "text": "The proof checker also verified the actual opening and the next starting board in our example. Those are two records out of more than two million."
+    },
+    {
+     "key": "gap",
+     "text": "The proof checker still needs to establish that the entire certificate passes. For now, the full result relies on the programs that read and checked the files."
+    },
+    {
+     "key": "bridge",
+     "text": "We also have no general proof that the Rust and Bend games agree on every possible move. We tested their agreement on every move the strategy uses."
+    },
+    {
+     "key": "ledger",
+     "text": "So here is the full account. Proved by the kernel: the general theorem, and two records. Checked by running programs: every record, and the coverage. Still open: a kernel proof of that full check, and a proof that the two games always agree."
+    },
+    {
+     "key": "end",
+     "text": "So would we leave that hole? Yes. Whichever piece comes next, we can clear the row, finish the bag, and hand the next bag a board we already know how to play."
+    }
+   ]
+  }
+ ]
+}

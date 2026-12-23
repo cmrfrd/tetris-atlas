@@ -1,0 +1,160 @@
+{
+  "film": "Why random pieces always lose",
+  "description": "When every piece is drawn independently, a long run of alternating S and Z pieces can end any game. The film walks through Heidi Burgiel’s argument and shows why a seven-bag randomizer changes the question.",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "chapters": [
+    {
+      "number": 1,
+      "id": "usual",
+      "title": "A fresh draw",
+      "description": "Every new piece is one of the seven, each with chance 1/7, whatever came before. A real draw of 18 pieces from a named seed shows a piece coming twice in a row.",
+      "lines": [
+        {
+          "key": "fresh_draw",
+          "text": "Imagine drawing a piece, putting it back, and mixing again. Each of these seven shapes has exactly the same chance on the next draw."
+        },
+        {
+          "key": "sample",
+          "text": "Watch the row as it grows. A piece can appear twice in a row, because drawing it never takes it out of the pool."
+        },
+        {
+          "key": "repeat_draw",
+          "text": "Look at the matching pair. If a short pattern can repeat, how long a run could this game survive?"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "id": "paper",
+      "title": "A sequence nobody survives",
+      "description": "The real first page of the author's preprint beside its citation; a reading window scrolls the real pages to Theorem 1 and stops on it, the rest of the page stepping back and the statement marked in yellow.",
+      "lines": [
+        {
+          "key": "citation",
+          "text": "The paper on screen asks how to lose at Tetris. Its first theorem gives a deal that defeats every player."
+        },
+        {
+          "key": "theorem",
+          "text": "Follow the highlighted lines. The paper takes just two shapes and alternates them, over and over."
+        },
+        {
+          "key": "orientations",
+          "text": "These are mirror images. We call them the S piece and the Z piece."
+        },
+        {
+          "key": "limit",
+          "text": "On a board ten cells wide and twenty high, that deal ends the game in fewer than seventy thousand pieces, however you place them."
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "id": "lanes",
+      "title": "The five lanes",
+      "description": "The core of the proof on the standard board: upright S and Z fall into five lanes, like stacks on like, five lanes cannot be shared evenly, and after 105 pieces a Z has to go on an S stack and leaves a hole two cells deep. Real placements on the board model.",
+      "lines": [
+        {
+          "key": "lanes",
+          "text": "Stand the pieces upright. Each spans two columns, so the board has room for five lanes."
+        },
+        {
+          "key": "stacks",
+          "text": "Like stacks on like. An S fits neatly onto an S, and a Z fits onto a Z."
+        },
+        {
+          "key": "imbalance",
+          "text": "Now watch the heights. Three lanes take one shape and two take the other. Both shapes keep arriving equally often. The pair of lanes fills faster."
+        },
+        {
+          "key": "forced",
+          "text": "Watch the next piece fall. The Z stacks have no room. On an S stack, the new piece roofs over a hole two cells deep."
+        },
+        {
+          "key": "holes",
+          "text": "That hole survives play inside the lanes. The paper bounds how often a player can escape this pattern by turning a piece or crossing a lane boundary. Eventually the board runs out of room."
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "id": "lean",
+      "title": "The claim in Lean",
+      "description": "Our proofs library states the paper's key step for the standard board. The statement is quoted as written, with what it covers and what it does not. Optional: drop it if the run should stay with the paper alone.",
+      "lines": [
+        {
+          "key": "formal",
+          "text": "Our Lean library states a version of this alternating sequence result. Read the code as a claim about every legal choice of placements."
+        },
+        {
+          "key": "empty_board",
+          "text": "Start from the empty board and deal the two shapes in turn. Whatever the player does, some move loses."
+        },
+        {
+          "key": "bound",
+          "text": "The formal statement gives a looser upper bound, over twelve million pieces. The conclusion is still eventual loss."
+        },
+        {
+          "key": "scope",
+          "text": "This statement concerns one prescribed deal. It leaves two separate questions: how often that deal occurs, and how the formal rules correspond to our game engine."
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "id": "sooner",
+      "title": "Why the run arrives",
+      "description": "The probability step: the real lines of Theorem 2 with \"with probability one\" marked, the paper's run of 127,200 pieces, a one-line bound for why any fixed run turns up, and the caveat that not every game ends.",
+      "lines": [
+        {
+          "key": "probability",
+          "text": "Now the second theorem. With independent draws, almost every game eventually ends."
+        },
+        {
+          "key": "any_board",
+          "text": "The paper gives a long enough alternating run to force a loss from any starting board. That matters because the run might arrive late in the game."
+        },
+        {
+          "key": "blocks",
+          "text": "Divide the draws into blocks as long as that run. Each block has a tiny chance of matching it exactly. Each new block gives the same chance again."
+        },
+        {
+          "key": "zero",
+          "text": "As the number of blocks grows, the chance of missing every time tends to zero. The losing run eventually arrives with probability one."
+        },
+        {
+          "key": "exception",
+          "text": "There are exceptional infinite deals. A stream of square pieces can be played forever, but the probability of drawing only squares forever is zero."
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "id": "bag",
+      "title": "What the bag changes",
+      "description": "A seven-bag deals each piece once, so S and Z can come in turn for 4 pieces at most: the end of one bag and the start of the next. The run the argument needs is never dealt. The slide stops at the question and does not say the seven-bag game is solved.",
+      "lines": [
+        {
+          "key": "bag_rule",
+          "text": "Our game deals from a bag. Each shape appears exactly once before the bag is refilled. Watch the last two pieces here."
+        },
+        {
+          "key": "boundary",
+          "text": "Now open a fresh bag. Its first two pieces can continue the pattern."
+        },
+        {
+          "key": "four",
+          "text": "Count them across the boundary. Four in a row. Both shapes from the new bag are already spent, so the fifth piece must be different."
+        },
+        {
+          "key": "contrast",
+          "text": "The long alternating run that forces a loss in the independent game is impossible under these rules."
+        },
+        {
+          "key": "question",
+          "text": "That leaves the question at the heart of the Atlas. Can a player survive every legal sequence of bags, forever?"
+        }
+      ]
+    }
+  ]
+}

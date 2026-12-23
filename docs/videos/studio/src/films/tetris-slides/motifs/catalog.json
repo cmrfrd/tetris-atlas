@@ -1,0 +1,38 @@
+{
+ "tags": [
+  "Status tags",
+  "Each claim carries where it stands: proved (by the kernel), checked by programs, or open. Would go on every claim box: seven-bag 14 and 16, the Lean panels in Markov 6 and 8, parity 7, and each census bound."
+ ],
+ "ruled-out": [
+  "Ruled out, and picture equations",
+  "Board = board, bag ≠ bag, then one drawn stroke rules the question out. One mark for every 'wrong' in the films: parity 1 and 5, seven-bag 3, 5 and 9, Markov 4, census 1."
+ ],
+ "ghost": [
+  "Ghost overlay",
+  "The board after a bag lifts off as an outline and lands on its match in the family: closure shown, not said. Seven-bag 5, 12, 13 and 15, Markov 3."
+ ],
+ "spans": [
+  "Span arrows and braces",
+  "Sizes drawn as spans and braces on the picture in place of loose labels. Parity 2 and 5, Markov 2, seven-bag 5 and 15, the census gap."
+ ],
+ "named": [
+  "A named formula, called back",
+  "The rule gets a name when it is first shown; later uses say \"by the bag balance\". Also for cells = 4n − 10k (parity), the step (Markov) and n = 7q + r (seven-bag 15)."
+ ],
+ "counter": [
+  "A running counter with a status mark",
+  "Squares counted as each piece lands and each row clears, then a check when the board is back in the family. Seven-bag 4 and 13."
+ ],
+ "breadcrumb": [
+  "The chapter's parts as a header",
+  "A long chapter's ideas named under the heading, the one in play lit. Seven-bag 10 and census 2 to 4."
+ ],
+ "scorecard": [
+  "A scorecard built line by line",
+  "Two columns that each gain a line per point, with check and cross marks. Seven-bag 7 and 14; BoardSet 5 as a table."
+ ],
+ "ground": [
+  "The ground as the mode",
+  "Stepping back to state a claim turns the ground lilac, and the claim keeps its tag. Seven-bag 16, parity 7, Markov 6 and 8, census 5, BoardSet 9."
+ ]
+}

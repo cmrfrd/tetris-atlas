@@ -1,0 +1,29 @@
+/* Written by tools/font-extras.py: glyphs the Latin web subsets lack, from the full STIX Two fonts. */
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400;
+  src: url(./assets/fonts/stix-text-extra.woff2) format('woff2');
+  unicode-range: U+2070-2071, U+2074-208E, U+2100-2121, U+2123-214F;
+}
+@font-face {
+  font-family: 'Inconsolata';
+  font-style: normal;
+  font-weight: 400;
+  src: url(./assets/fonts/stix-text-extra.woff2) format('woff2');
+  unicode-range: U+2070-2071, U+2074-208E, U+2100-2121, U+2123-214F;
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400;
+  src: url(./assets/fonts/stix-math-extra.woff2) format('woff2');
+  unicode-range: U+2190-21EA, U+21F4-2211, U+2213-2214, U+2216-22FF, U+25A0-25FF;
+}
+@font-face {
+  font-family: 'Inconsolata';
+  font-style: normal;
+  font-weight: 400;
+  src: url(./assets/fonts/stix-math-extra.woff2) format('woff2');
+  unicode-range: U+2190, U+2192, U+2194-21EA, U+21F4-2211, U+2213-2214, U+2216-22FF, U+25A0-25FF;
+}

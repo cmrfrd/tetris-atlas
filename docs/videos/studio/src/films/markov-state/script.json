@@ -1,0 +1,236 @@
+{
+ "film": "What does a perfect Tetris player need to remember?",
+ "description": "Two games can show the same board and still offer different pieces next. See why the occupied cells and the pieces left in the bag capture everything a winning strategy would need to remember.",
+ "voice": "am_michael",
+ "speed": 1.25,
+ "chapters": [
+  {
+   "number": 1,
+   "id": "Intro",
+   "title": "What to remember",
+   "lines": [
+    {
+     "key": "title",
+     "text": "To play Tetris perfectly, what do you actually need to remember?"
+    },
+    {
+     "key": "history",
+     "text": "A game is a history: every piece that came, and where it went. After a thousand pieces, that's a long list, and it only gets longer."
+    },
+    {
+     "key": "question",
+     "text": "Does a perfect player need all of it? Or is what's in front of you enough? When the present is enough, the game is called Markov."
+    },
+    {
+     "key": "plan",
+     "text": "In this video, we'll find exactly what to keep, show that keeping less fails, and prove in Lean that remembering more never helps."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "id": "Rules",
+   "title": "The rules",
+   "lines": [
+    {
+     "key": "rules",
+     "text": "First, the rules we prove things about. The board is ten cells wide and twenty tall. A piece is announced. You pick its rotation and its column, and it drops straight down. Full rows clear."
+    },
+    {
+     "key": "bag",
+     "text": "Pieces come from a seven bag: all seven shapes, in some order. When the bag runs out, a fresh one starts."
+    },
+    {
+     "key": "view",
+     "text": "There's no hold and no preview. You see one piece at a time, and the bag may deal any piece still inside it."
+    },
+    {
+     "key": "lose",
+     "text": "If a piece ends up above the top, even after clearing, the game is lost."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "id": "State",
+   "title": "Board and bag",
+   "lines": [
+    {
+     "key": "keep",
+     "text": "So what should we keep? Just before each piece is dealt, keep two things. The board, every filled cell, holes included. And the set of pieces still left in the bag."
+    },
+    {
+     "key": "drop",
+     "text": "Not the list of moves. Not how many pieces have fallen, or how many lines were cleared. Not even the order the bag dealt them in."
+    },
+    {
+     "key": "step",
+     "text": "One move turns a state, plus a placement, into the next state. The piece drops, full rows clear, and that piece leaves the bag, which refills when it's empty. In Lean, this is called step."
+    },
+    {
+     "key": "endpoint",
+     "text": "A history is just a list of placements. Play it from the empty board with a full bag, and you land on one state: its endpoint."
+    },
+    {
+     "key": "define",
+     "text": "Here's the Markov property, precisely. Take any two histories with the same endpoint. Then the same moves are legal after both, and each move leads both to the same next state."
+    },
+    {
+     "key": "proof",
+     "text": "The proof is short. Playing one more move after a history gives step of its endpoint. If the two endpoints are equal, step gives equal results."
+    },
+    {
+     "key": "futures",
+     "text": "It goes beyond one move. Any whole sequence of future moves is legal after one history exactly when it's legal after the other, and both end in the same place. The two histories don't even need the same length."
+    },
+    {
+     "key": "capped",
+     "text": "Even a rule like never more than three holes carries over, because it only looks at states."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "id": "Bag",
+   "title": "Why the bag matters",
+   "lines": [
+    {
+     "key": "only_board",
+     "text": "Could we keep just the board, and forget the bag? Here are two short games that say no."
+    },
+    {
+     "key": "game1",
+     "text": "Game one plays an upright J in the corner, then an upright L beside it."
+    },
+    {
+     "key": "game2",
+     "text": "Game two plays a flat I, then an O on top."
+    },
+    {
+     "key": "same",
+     "text": "The boards are identical. Eight cells, the same heights, no holes. Both games are two moves long."
+    },
+    {
+     "key": "differ",
+     "text": "But game one has used a J and an L, so an I can still come next. Game two has already used its I. It can't come again until the bag refills."
+    },
+    {
+     "key": "lesson",
+     "text": "So one board can have two different futures. Lean replays both games and proves it. The board alone is not enough, and seven bits, one per piece, are exactly what's missing."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "id": "Size",
+   "title": "Two hundred seven bits",
+   "lines": [
+    {
+     "key": "bits",
+     "text": "How big is a state? Each cell is one bit, filled or empty. That's two hundred bits. The bag adds seven more, for two hundred seven."
+    },
+    {
+     "key": "lossless",
+     "text": "Lean proves this encoding loses nothing. Turn a state into bits and back, and you get the same state. Turn bits into a state and back, and you get the same bits. So there are exactly two to the two hundred seven states."
+    },
+    {
+     "key": "extra",
+     "text": "Add one state for game over, and three bits for the announced piece when it's time to choose. That's still at most two to the two hundred ten."
+    },
+    {
+     "key": "reach",
+     "text": "These count every pattern, reachable or not. From our last video, only about two to the one ninety seven boards can really happen."
+    },
+    {
+     "key": "fixed",
+     "text": "What matters is that the state is finite, and fixed in size. A history grows forever. The state never does."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "id": "Memory",
+   "title": "Memory never helps",
+   "lines": [
+    {
+     "key": "players",
+     "text": "Now the real question. A memoryless player looks only at the state, plus the announced piece. A history player may look at the whole past: every piece, every move. Can memory help?"
+    },
+    {
+     "key": "win",
+     "text": "Winning means surviving forever against every deal the bag allows. The player sees each piece only when it's announced, never the future."
+    },
+    {
+     "key": "theorem",
+     "text": "Here's the theorem. A history player that survives forever exists, if and only if a memoryless one does."
+    },
+    {
+     "key": "easy",
+     "text": "One direction is easy. A memoryless player is just a history player that ignores the past."
+    },
+    {
+     "key": "horizon",
+     "text": "For the other direction, think in horizons. Call a state safe for n moves if it isn't lost, and for every piece the bag can deal, some placement leads to a state that's safe for n minus one moves."
+    },
+    {
+     "key": "induction",
+     "text": "Suppose a history player survives n moves. By induction on n, the empty board is safe for n moves. The move the player picks is the placement we need, and by the Markov step, the history one move longer ends exactly at the next state."
+    },
+    {
+     "key": "compact",
+     "text": "Next, safe at every horizon means safe forever. Each state has only finitely many placements, so some placement works at every depth. This is K\u00f6nig's lemma, proved earlier in the library."
+    },
+    {
+     "key": "solver",
+     "text": "The safe states are the ones where every piece has a placement that stays safe. So the memoryless player is simple to describe: in a safe state, for each piece, play a placement that stays safe. It only ever looks at the state."
+    },
+    {
+     "key": "chain",
+     "text": "Put together: the history player wins every horizon, so the empty board is safe, so a memoryless player wins forever."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "id": "Engine",
+   "title": "Chance and the engine",
+   "lines": [
+    {
+     "key": "chance",
+     "text": "What about chance? If each bag is shuffled fairly, the next piece has probability one over the number left in the bag, and zero for pieces already used. That depends only on the state too."
+    },
+    {
+     "key": "rust",
+     "text": "The Rust engine stores more than our state. It keeps the bag's hidden order, plus its random seed. Those fix the exact next piece, but the player can't see them. Our game allows every legal deal, so surviving it covers every seed."
+    },
+    {
+     "key": "current",
+     "text": "The engine also takes the current piece out of the bag before you place it. Put it back, and the bags line up. Lean proves that bookkeeping step too."
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "id": "Result",
+   "title": "What is proved",
+   "lines": [
+    {
+     "key": "caveat",
+     "text": "What this does not prove: that a winning player exists. It says that if one exists, it can be a lookup table on these two hundred seven bit states."
+    },
+    {
+     "key": "atlas",
+     "text": "That's exactly the shape of the Atlas: for every state and every piece, the move that keeps you alive forever. History never needs to be stored."
+    },
+    {
+     "key": "trust",
+     "text": "Every result here is checked by Lean, using only the standard axioms, with no skipped proofs and no shortcuts."
+    },
+    {
+     "key": "close",
+     "text": "So what do you need to remember? The board, and the bag. Nothing else."
+    }
+   ]
+  }
+ ]
+}

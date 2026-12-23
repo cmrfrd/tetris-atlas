@@ -1,0 +1,107 @@
+{
+ "film": "BoardSet: from cells to exact membership",
+ "description": "How do you tell whether a search has already seen a board? Follow one board from a grid of cells to a compact record, then see how BoardSet checks for an exact match even when two boards have the same hash.",
+ "voice": "am_michael",
+ "speed": 1.0,
+ "chapters": [
+  {
+   "number": 1,
+   "id": "cells",
+   "title": "Cells become column integers",
+   "lines": [
+    {
+     "key": "cells",
+     "text": "Start with a board. Each cell is either empty or occupied, so one bit represents one cell. The engine stores one column in a thirty two bit integer. Here, the bottom two cells are occupied: one plus two equals three. The next column is also three. All other columns are zero."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "id": "set",
+   "title": "The exact set contract",
+   "lines": [
+    {
+     "key": "set",
+     "text": "That gives us a key: ten column integers, forty bytes. A set answers one question: have we stored this exact key before? Insert this board once: new. Insert the same board again: duplicate. Change even one cell: a different key. BoardSet implements this exact membership contract."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "id": "zeros",
+   "title": "Omit leading zero bytes",
+   "lines": [
+    {
+     "key": "zeros",
+     "text": "Why a special implementation? Storing many forty byte keys costs memory. Look at one column: its value is three, but its four bytes are three, zero, zero, zero. Those leading zeros need not be stored. For an entirely empty column, we can omit every payload byte."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "id": "header",
+   "title": "Recover boundaries with a width header",
+   "lines": [
+    {
+     "key": "header",
+     "text": "But removing bytes creates a problem: how do we know which column each value belongs to? Store a width for every column. Width zero means reconstruct zero. Otherwise, read that many units. The width header and the payload together reconstruct the original key, including its empty columns."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "id": "pack",
+   "title": "Pack small values into nibbles",
+   "lines": [
+    {
+     "key": "pack",
+     "text": "We can go smaller here. The value three fits in four bits, called a nibble. Pack both column values into one byte. The actual encoder chooses two header bytes plus that one payload byte: three bytes total for this example. Larger column values need wider payloads. Packing is chosen only when the whole record gets smaller."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "id": "address",
+   "title": "Index records with a hash directory",
+   "lines": [
+    {
+     "key": "address",
+     "text": "Now we can store boards compactly. Append each encoded board to a byte buffer: the arena. But scanning every record would make membership slow. Add a hash directory. Hash the query to choose a starting slot. That slot stores a short tag and a byte offset pointing to a candidate record."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "id": "collision",
+   "title": "Resolve collisions by exact comparison",
+   "lines": [
+    {
+     "key": "collision",
+     "text": "A hash is not identity. Two different boards can reach the same slot, or have the same tag. A tag mismatch skips the candidate. A tag match follows its offset and compares decoded columns. Here one cell differs, so continue to the next slot. Only a complete match means present. Reaching an empty slot means absent."
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "id": "insert",
+   "title": "Compose search and insertion",
+   "lines": [
+    {
+     "key": "insert",
+     "text": "Insertion uses that same search. A match returns false without adding a record. An absent key is encoded and appended; its tag and offset are published in the vacant slot. If the directory must grow, rebuild its entries and find a new slot first. Existing records stay in the arena."
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "id": "recap",
+   "title": "The complete mental model",
+   "lines": [
+    {
+     "key": "recap",
+     "text": "So BoardSet separates two jobs: a compact directory finds candidates; lossless records establish exact equality. Common directory slots use four bytes, separately from record storage. Compression saves space at the cost of encoding, decoding, and probing. Bag state is outside the key: this is a board membership structure, not a complete game state or move policy."
+    }
+   ]
+  }
+ ]
+}
