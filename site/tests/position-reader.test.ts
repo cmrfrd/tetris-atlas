@@ -145,6 +145,7 @@ test('a preview, directory, corrupt bundle and its replacement share one deadlin
   expect(signals[1]).not.toBe(signals[0]);
   expect(signals[2]).toBe(signals[1]);
   expect(signals[3]).toBe(signals[1]);
+  expect(request.mock.calls[3]![1].cache).toBe('reload');
 });
 
 test('a late bundle cannot extend the directory deadline or populate the cache', async () => {

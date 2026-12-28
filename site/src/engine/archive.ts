@@ -54,6 +54,7 @@ export type ReadBytes = (
   offset: number,
   size: number,
   request: GraphRequest,
+  cache: RequestCache,
 ) => Promise<Uint8Array>;
 
 function hex(bytes: Uint8Array) {
@@ -194,6 +195,7 @@ export class Archive {
   private readonly bundled: boolean;
 
   private cache = new Map<string, Uint8Array>();
+  private readonly damaged = new Set<string>();
   private bytes = 0;
 
   constructor(
@@ -221,12 +223,25 @@ export class Archive {
     if (size < 1 || size > GRAPH_READ_BYTES) throw new Error('Graph read outside budget');
     request.signal?.throwIfAborted();
     const cached = this.cache.get(digest);
-    const data = cached ?? (await this.read(name, offset, size, request));
-    request.signal?.throwIfAborted();
     // A digest authenticates the bytes, but the expected length belongs to the run.
-    if (data.length !== size || (!cached && sha256Hex(data) !== digest))
-      throw new CorruptPage('Incorrect graph page');
-    if (cached) return cached;
+    if (cached) {
+      if (cached.length !== size) throw new Error('Incorrect graph page');
+      return cached;
+    }
+    // Immutable HTTP responses can outlive a failed decode. Bypass the browser
+    // cache for this file until it supplies verified bytes, even on a later click.
+    let data: Uint8Array;
+    try {
+      const cache = this.damaged.has(name) ? 'reload' : 'default';
+      data = await this.read(name, offset, size, request, cache);
+      request.signal?.throwIfAborted();
+      if (data.length !== size || sha256Hex(data) !== digest)
+        throw new CorruptPage('Incorrect graph page');
+      this.damaged.delete(name);
+    } catch (error) {
+      if (error instanceof CorruptPage) this.damaged.add(name);
+      throw error;
+    }
     if (!this.cache.has(digest)) {
       while (this.bytes + size > CACHE_BYTES) {
         const first = this.cache.keys().next().value!;
@@ -347,7 +362,9 @@ async function readBounded(
 export async function openArchive(signal: AbortSignal): Promise<Archive | undefined> {
   if (!/^https?:$/.test(location.protocol)) return;
   const base = new URL('atlas/', location.href);
-  const index = await new GraphRequest(signal).fetch(new URL('index.json', base));
+  const index = await new GraphRequest(signal).fetch(new URL('index.json', base), {
+    cache: 'no-cache',
+  });
   // Only an explicit no-content response opts an HTTP viewer into standalone play.
   if (index.status === 204) return;
   if (!index.ok || !index.headers.get('content-type')?.includes('application/json')) {
@@ -361,8 +378,8 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
     new TextDecoder().decode(await readBounded(index.body, GRAPH_READ_BYTES)),
   );
   if (manifest.storage === 'gzip-bundles') {
-    return new Archive(manifest, async (name, offset, size, request) => {
-      const response = await request.fetch(new URL(name, base));
+    return new Archive(manifest, async (name, offset, size, request, cache) => {
+      const response = await request.fetch(new URL(name, base), { cache });
       if (response.status !== 200 || !response.body) {
         await response.body?.cancel();
         throw new Error('Missing static graph file');
@@ -383,17 +400,18 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
         bytes = await readBounded(stream, GRAPH_READ_BYTES);
       } catch (error) {
         request.signal?.throwIfAborted();
-        if (error instanceof TypeError) throw new CorruptPage('Invalid graph bundle', { cause: error });
+        if (error instanceof TypeError)
+          throw new CorruptPage('Invalid graph bundle', { cause: error });
         throw error;
       }
       // Retain only the selected page in the cache.
       return bytes.slice(offset, offset + size);
     });
   }
-  return new Archive(manifest, async (name, offset, size, request) => {
+  return new Archive(manifest, async (name, offset, size, request, cache) => {
     const end = offset + size - 1;
     const headers = { Range: `bytes=${offset}-${end}` };
-    const result = await request.fetch(new URL(name, base), headers);
+    const result = await request.fetch(new URL(name, base), { headers, cache });
     const length = result.headers.get('content-length');
     if (
       result.status !== 206 ||

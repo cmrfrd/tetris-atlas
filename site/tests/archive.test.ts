@@ -6,7 +6,7 @@ import { Archive, openArchive, physicalKey, vertex, type ReadBytes } from '../sr
 import { GRAPH_READ_BYTES, KEY_BYTES, PAGE_ENTRY, PAGE_ROWS } from '../src/engine/archive-format';
 import { cellCount, initState } from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
-import { Family, sha256Hex } from '../src/engine/family';
+import * as familyCodec from '../src/engine/family';
 import {
   classAfter,
   classOf,
@@ -19,6 +19,7 @@ import { FULL_BAG, PIECES, rustDegrees } from '../src/engine/pieces';
 import { reply } from '../src/engine/player';
 import { RETURN_TO_EMPTY, loadGame, readGaps } from './fixture';
 
+const { Family, sha256Hex } = familyCodec;
 const root = graphRoot();
 const directory = Bun.file(root + '/index.json');
 const manifest = (await directory.exists()) ? await directory.json() : undefined;
@@ -187,12 +188,16 @@ test('a valid page digest cannot excuse a board with the wrong residue for its l
   await expect(archive.at(126, 0)).rejects.toThrow('Mismatched Atlas position');
 });
 
-test('a short final page is addressed relative to its run and can be reused', async () => {
+function twoPageRun() {
   const { manifest } = singlePosition();
-  // A depth-one row after J has six remaining moves. Only the last page is read.
+  // Each page starts with a depth-one J landing. The rest is padding for offset tests.
   const row = Uint8Array.fromHex('0310000100000000000000000000003f00091a2b4d5e');
   expect(vertex(row).state).toEqual(vertex(first).edges.find((edge) => edge.piece === 'J')!.after);
   const table = new Uint8Array(2 * PAGE_ENTRY);
+  const full = new Uint8Array(row.length * PAGE_ROWS);
+  full.set(Uint8Array.fromHex('0740000000000000000000000000003f00091a2b4d5e'));
+  table.set(full.subarray(0, KEY_BYTES));
+  table.set(Uint8Array.fromHex(sha256Hex(full)), KEY_BYTES);
   table.set(row.subarray(0, KEY_BYTES), PAGE_ENTRY);
   table.set(Uint8Array.fromHex(sha256Hex(row)), PAGE_ENTRY + KEY_BYTES);
   const group = partition(row[KEY_BYTES - 1]! - 1, classAfter(1));
@@ -201,15 +206,41 @@ test('a short final page is addressed relative to its run and can be reused', as
   manifest.hashes.push(sha256Hex(table));
   manifest.nodes += count;
   manifest.edges += count * cycle[group]!.edges.length;
+  return { manifest, group, table, full, row };
+}
 
+test('a short final page is addressed relative to its run and can be reused', async () => {
+  const { manifest, group, table, row } = twoPageRun();
   const read = vi.fn<ReadBytes>(async (name) => (name === 'pages' ? table : row));
   const archive = new Archive(manifest, read);
+  using hash = vi.spyOn(familyCodec, 'sha256Hex');
   const last = await archive.at(group, PAGE_ROWS);
   expect(last.index).toBe(PAGE_ROWS);
   expect(await archive.find(last.state)).toEqual(last);
+  expect(hash).toHaveBeenCalledTimes(2); // One directory, one page, no rehashing on reuse.
   expect(read.mock.calls.map(([file, offset, size]) => [file, offset, size])).toEqual([
     ['pages', PAGE_ENTRY, table.length],
     ['layer-1', row.length * PAGE_ROWS, row.length],
+  ]);
+});
+
+test('a verified replacement restores normal caching for other pages in the bundle', async () => {
+  const { manifest, group, table, full, row } = twoPageRun();
+  const read = vi
+    .fn<ReadBytes>()
+    .mockResolvedValueOnce(table)
+    .mockResolvedValueOnce(new Uint8Array(row.length))
+    .mockResolvedValueOnce(row)
+    .mockResolvedValueOnce(full);
+  const archive = new Archive({ ...manifest, storage: 'gzip-bundles' }, read);
+  await expect(archive.at(group, PAGE_ROWS)).rejects.toThrow('Incorrect graph page');
+  expect((await archive.at(group, PAGE_ROWS)).index).toBe(PAGE_ROWS);
+  expect((await archive.at(group, 0)).index).toBe(0);
+  const bundle = read.mock.calls[1]![0];
+  expect(read.mock.calls.slice(1).map(([name, , , , cache]) => [name, cache])).toEqual([
+    [bundle, 'default'],
+    [bundle, 'reload'],
+    [bundle, 'default'],
   ]);
 });
 
@@ -316,6 +347,7 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   expect(request.mock.calls.slice(2).map(([, init]) => init.cache)).toEqual(['default', 'default']);
   request.mockResolvedValueOnce(new Response('not gzip'));
   await expect(archive.find(initState())).rejects.toThrow('Invalid graph bundle');
+  expect(request.mock.calls.at(-1)![1].cache).toBe('default'); // 404 did not corrupt the file.
   // Use valid gzip streams so a decoder error cannot mask either size check.
   const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
   oversized.set(first);
@@ -356,6 +388,28 @@ test('cancellation wins over a late decompression error and discards the bundle'
   );
   expect(archive.cachedBytes).toBe(pages.length);
   expect(request).toHaveBeenCalledTimes(3);
+});
+
+test('manual Retry reloads only the damaged file, even if its HTTP response was immutable', async () => {
+  const { manifest, pages } = singlePosition();
+  const request = vi.fn(async (url: URL, options: RequestInit) => {
+    if (url.pathname.endsWith('/index.json'))
+      return Response.json({ ...manifest, storage: 'gzip-bundles' });
+    if (url.pathname.includes('/pages-')) return new Response(pages);
+    // A normal fetch keeps returning the bad HTTP cache entry.
+    return new Response(options.cache === 'reload' ? Bun.gzipSync(first) : 'corrupt');
+  });
+  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
+  const archive = (await openArchive(new AbortController().signal))!;
+  await expect(archive.find(initState())).rejects.toThrow('Invalid graph bundle');
+  expect((await archive.find(initState()))?.id).toBe('3Z');
+  expect((await archive.find(initState()))?.id).toBe('3Z');
+  expect(request.mock.calls.map(([, options]) => options.cache)).toEqual([
+    'no-cache',
+    'default',
+    'default',
+    'reload',
+  ]);
 });
 
 test('the reader bounds streamed manifests and refuses incorrect byte ranges', async () => {

@@ -427,7 +427,9 @@ like the playback control. The selector returns in the same space and the
 browser highlights the current board once its position is known. This
 keeps the diagram steady and avoids reading an archive page on every move.
 The browser verifies both digests and caps the raw cache at 1 MiB. It checks
-the expected length of each directory and page even on cache hits. One row page
+the expected length of each directory and page even on cache hits. If a file
+fails decoding or verification, the next read of that file bypasses the
+browser's HTTP cache until a valid response replaces it. One row page
 is at most 23,552 bytes. Finding an exact successor may check several
 layers. Equality uses the complete key. The digests detect inconsistent
 files relative to the manifest. Distribution still requires a trusted

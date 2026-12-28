@@ -22,7 +22,7 @@ export class GraphRequest {
     return true;
   }
 
-  async fetch(url: URL, headers?: HeadersInit) {
+  async fetch(url: URL, options: Pick<RequestInit, 'headers' | 'cache'> = {}) {
     // In-memory hits and native file reads need no network timer.
     if (!this.deadline) {
       const timeout = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
@@ -30,12 +30,7 @@ export class GraphRequest {
     }
     const signal = this.deadline;
     signal.throwIfAborted();
-    const send = () =>
-      fetch(url, {
-        signal,
-        headers,
-        cache: url.pathname.endsWith('/index.json') ? 'no-cache' : 'default',
-      });
+    const send = () => fetch(url, { ...options, signal });
     let response: Response;
     try {
       response = await send();

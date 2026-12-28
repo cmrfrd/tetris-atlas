@@ -457,19 +457,27 @@ test('truncated data never replaces the last confirmed position and retry opens 
   await button(page, 'Next board in group').click();
   await expect(rank(page)).toHaveValue('2');
   const last = await checkIndexedBoard(page);
-  await page.route(
-    layers,
-    async (route) => {
-      // Fetch independently of Playwright's HTTPS client and verify we start
-      // with a complete bundle before simulating an interrupted transfer.
-      const response = await fetch(route.request().url());
-      expect(response.status).toBe(200);
-      const bytes = Buffer.from(await response.arrayBuffer());
-      expect(Bun.gunzipSync(bytes).length).toBeGreaterThan(0);
-      await route.fulfill({ status: 200, body: bytes.subarray(0, bytes.length >> 1) });
-    },
-    { times: 1 },
-  );
+  // Playwright routing disables the HTTP cache. Simulate an immutable,
+  // truncated entry that persists until the viewer explicitly reloads it.
+  await page.evaluate(() => {
+    let damaged: { url: string; bytes: ArrayBuffer } | undefined;
+    window.fetch = new Proxy(window.fetch, {
+      async apply(fetch, receiver, args) {
+        const request = new Request(args[0], args[1]);
+        const send = () => Reflect.apply(fetch, receiver, args);
+        if (!request.url.includes('/atlas/layer-')) return send();
+        if (!damaged) {
+          const response = await send();
+          const bytes = await response.arrayBuffer();
+          if (!response.ok || !bytes.byteLength) throw new Error('Expected a valid bundle');
+          damaged = { url: request.url, bytes: bytes.slice(0, bytes.byteLength / 2) };
+        }
+        if (request.url === damaged.url && request.cache !== 'reload')
+          return new Response(damaged.bytes);
+        return send();
+      },
+    });
+  });
   await jump(page, '150000');
   await expect(page.getByText('Couldn’t open that position.')).toBeVisible();
   await expect(button(page, 'Play')).toBeEnabled();
