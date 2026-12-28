@@ -200,6 +200,7 @@ in 8. Zoom closer to see the boards you can reach with the next draw.
   is one board and the purple dot marks your selection. Hover for a preview
   or select a dot to inspect its moves. The number in the middle is the
   board’s place in this list. Type a position and press Enter to jump there.
+  Press Escape or leave the field to discard an edit.
   Use **−** and **+** to move one position. A full page holds four rows of 50
   boards. **Previous page** and **Next page** move 200 positions, stopping
   at the last board if the page is short.

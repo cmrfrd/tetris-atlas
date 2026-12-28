@@ -156,8 +156,8 @@ function PositionGuide() {
         </p>
         <p>
           Use − or + to step one position. The arrows turn pages of {POSITIONS_PER_PAGE} boards.
-          Enter a position number to jump within this family. Use the magnifier to find a State ID
-          across all bags and cell classes.
+          Type a position and press Enter to jump or Escape to cancel. Use the magnifier to find a
+          State ID across all bags and cell classes.
         </p>
       </Help>
     </div>
@@ -198,6 +198,12 @@ function PositionEntry() {
           aria-label="Position in group"
           disabled={loading}
           defaultValue={index === undefined ? '' : index + 1}
+          onBlur={(event) => event.currentTarget.form?.reset()}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.currentTarget.blur();
+          }}
         />
       </form>
       <span className="total">of {group.count.toLocaleString('en-US')}</span>

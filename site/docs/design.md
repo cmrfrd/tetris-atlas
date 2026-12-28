@@ -168,7 +168,9 @@ shorten to icons and the camera moves below the strip.
   The selected position determines the page, including after an ID search
   or a step back in history. The dots need no per-board fetch until preview
   or selection. Index storage pages are independent of this interface.
-  The ordinal field addresses any position directly. The magnifier opens
+  Enter submits a position number. Leaving the field or pressing Escape
+  discards the draft. The confirmed number stays visible until the requested
+  board arrives, including if the read fails. The magnifier opens
   a separate field for a State ID. A match opens the corresponding family
   and page together. Only an exact indexed match changes the selection.
   Escape cancels the search and restores focus to the magnifier.

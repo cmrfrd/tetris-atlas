@@ -381,6 +381,46 @@ test('State ID search retains the query and current board across a connection lo
   expect(await checkIndexedBoard(page)).toBe('297X');
 });
 
+test('position drafts only commit on Enter and cancel without leaving Interactive', async ({
+  page,
+}) => {
+  await open(page);
+  const field = rank(page);
+  const dots = page.locator('.shelf canvas');
+  await expect(field).toHaveValue('1');
+  await field.fill('201');
+  await field.press('Tab');
+  await expect(field).toHaveValue('1');
+  await expect(dots).toHaveAccessibleName('Positions 1 through 200');
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await field.fill('201');
+  await field.press('Escape');
+  await expect(field).toHaveValue('1');
+  await expect(field).not.toBeFocused();
+  for (const invalid of ['', '0', '2.5', '210006']) {
+    await field.fill(invalid);
+    await field.press('Enter');
+    await expect(field).toHaveValue(invalid);
+    await expect(field).toBeFocused();
+    await field.press('Tab');
+    await expect(field).toHaveValue('1');
+    expect(await checkIndexedBoard(page)).toBe('3Z');
+  }
+  await field.fill('201');
+  await button(page, 'Next board in group').click();
+  await expect(field).toHaveValue('2');
+  expect(await checkIndexedBoard(page)).toBe('CQZ');
+  await jump(page, '201');
+  await expect(field).toHaveValue('201');
+  await expect(dots).toHaveAccessibleName('Positions 201 through 400');
+  expect(await checkIndexedBoard(page)).not.toBe('CQZ');
+  await field.fill('3');
+  await field.press('Escape');
+  await expect(field).toHaveValue('201');
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Interactive')).toBeVisible();
+});
+
 test('a cached directory with the wrong length cannot substitute the empty board for position 2', async ({
   page,
 }) => {
@@ -462,7 +502,10 @@ test('a stalled selection times out and a late response cannot undo the next mov
   try {
     await jump(page, '150000');
     await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#ordinal')).toBeDisabled();
+    await expect(page.locator('#ordinal')).toHaveValue('1');
     await expect(button(page, 'Play')).toBeEnabled({ timeout: 15_000 });
+    await expect(rank(page)).toHaveValue('1');
     await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
     await button(page, 'Play O').click();
     await expect(page.locator('.choice')).toHaveCount(6);
