@@ -3,6 +3,7 @@ import { first, singlePosition } from './graph-fixture';
 import { browserGlobals } from './globals';
 import { graphRoot } from '../server/graph/source';
 import { Archive, openArchive, physicalKey, vertex, type ReadBytes } from '../src/engine/archive';
+import { GRAPH_READ_BYTES } from '../src/engine/archive-format';
 import { cellCount, initState } from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
 import { Family, sha256Hex } from '../src/engine/family';
@@ -238,9 +239,14 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   request.mockResolvedValueOnce(new Response(pages));
   request.mockResolvedValueOnce(new Response(null, { status: 404 }));
   await expect(archive.find(initState())).rejects.toThrow('Missing static graph file');
-  const oversized = new Uint8Array(2 ** 20 + 1);
+  // Use valid gzip streams so a decoder error cannot mask either size check.
+  const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
   oversized.set(first);
-  for (const bytes of [oversized, Bun.gzipSync(oversized)]) {
+  const overWire = Bun.gzipSync(oversized.subarray(0, GRAPH_READ_BYTES), { level: 0 });
+  const overDecoded = Bun.gzipSync(oversized);
+  expect(overWire.byteLength).toBeGreaterThan(GRAPH_READ_BYTES);
+  expect(overDecoded.byteLength).toBeLessThan(GRAPH_READ_BYTES);
+  for (const bytes of [overWire, overDecoded]) {
     request.mockResolvedValueOnce(new Response(bytes));
     await expect(archive.find(initState())).rejects.toThrow('Oversized graph response');
     expect(archive.cachedBytes).toBe(pages.length);
