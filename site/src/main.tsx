@@ -6,12 +6,16 @@ import { ActionHint } from './ui/action';
 import { BUG_REPORT_URL, Header } from './ui/header';
 import { Explorer } from './ui/explorer';
 import { Figure, Game } from './ui/scene';
-import { applyTokens } from './ui/tokens';
+import { Theme } from './ui/theme';
+
+class Global extends Component {
+  game = new Explorer();
+  theme = new Theme();
+}
 
 function App() {
   return (
-    <Component
-      for={Explorer}
+    <Global
       fallback={
         <p role="alert">
           The explorer couldn’t start. Please reload the page or{' '}
@@ -25,9 +29,8 @@ function App() {
         <Figure />
         <ActionHint />
       </main>
-    </Component>
+    </Global>
   );
 }
 
-applyTokens(document.documentElement);
 createRoot(document.querySelector('#root')!).render(<App />);

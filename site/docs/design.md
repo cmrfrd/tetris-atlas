@@ -33,7 +33,7 @@ is a single filled SVG path. Its endpoints use the intersections of the
 line between board centers with the two thumbnail rectangles, leaving
 room for the tip even on diagonal branches or tall stacks.
 
-Each thumbnail shows the landing before compaction. Translucent light gray
+Each thumbnail shows the landing before compaction. Translucent gray
 bands mark the rows in the move’s clear mask. The game keeps the
 landing ghost, and Network thumbnails show settled destinations.
 During autoplay and single drops, Interactive emphasizes only the first
@@ -241,6 +241,13 @@ not be equally likely. The worker knows the colors of all the pieces
 on this path.
 
 ## Runtime
+
+[Theme](../src/ui/theme.tsx) owns the appearance preference separately from the
+game. The HTML head restores the saved choice before the app starts. Without
+an override it follows the device. The same [palette](../src/ui/tokens.ts)
+drives the page, SVG and the three canvases. The graph's five bag colors
+adapt to the background. The seven piece colors stay fixed. Changing theme
+repaints the current frame without starting a game or reading another page.
 
 [Explorer](../src/ui/explorer.ts) owns the game, playback clock, worker and
 selection across views. The Expressive component tree gives shorter-lived

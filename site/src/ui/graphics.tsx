@@ -21,7 +21,7 @@ export const PieceIcon = memo(function PieceIcon({ piece }: { piece: Piece }) {
     <svg viewBox="0 0 44 24" className="piece-icon" aria-hidden="true">
       <g transform={`translate(${22 - columns.length * 5} ${piece === 'I' ? 7 : 2}) scale(10)`}>
         <path fill={PIECE_COLOR[piece]} d={fill(cells)} />
-        <path stroke="currentColor" d={outline(cells)} strokeWidth=".16" strokeLinecap="round" />
+        <path stroke="var(--ink)" d={outline(cells)} strokeWidth=".16" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -69,7 +69,7 @@ export const Silhouette = memo(function Silhouette(props: Preview & { size: numb
           <path
             d={outline(placed.cells)}
             fill="none"
-            stroke="var(--graphite)"
+            stroke="var(--ink)"
             strokeWidth=".18"
             strokeLinecap="round"
           />

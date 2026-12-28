@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { COLOR } from './tokens';
+import { Theme } from './theme';
 
 // A visible page is independent of how records are packed on disk.
 const ROWS = 4;
@@ -16,6 +16,7 @@ interface Props {
 
 /** Each dot addresses one board. Leave unused slots on the last page blank. */
 export function Cloud({ start, count, index, onChoose, onHover }: Props) {
+  const { palette } = Theme.get();
   const canvas = useRef<HTMLCanvasElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const locate = useRef<(x: number, y: number) => number | undefined>(() => undefined);
@@ -56,12 +57,12 @@ export function Cloud({ start, count, index, onChoose, onHover }: Props) {
       };
       context.beginPath();
       for (let i = 0; i < count; i++) mark(i, radius);
-      context.fillStyle = COLOR.rule;
+      context.fillStyle = palette.dots;
       context.fill();
       if (index !== undefined) {
         context.beginPath();
         mark(index - start, selectedRadius);
-        context.fillStyle = COLOR.live;
+        context.fillStyle = palette.live;
         context.fill();
       }
 
@@ -77,7 +78,7 @@ export function Cloud({ start, count, index, onChoose, onHover }: Props) {
     observer.observe(target);
     paint();
     return () => observer.disconnect();
-  }, [index, count, start, onHover]);
+  }, [index, count, start, onHover, palette]);
 
   return (
     <>

@@ -150,7 +150,7 @@ const Choice = memo(function Choice({
       <g
         transform={`translate(${parent.x + dx * marker} ${parent.y + dy * marker}) scale(${scale})`}
       >
-        <circle r={badge} fill={color} stroke="var(--graphite)" />
+        <circle r={badge} fill={color} stroke="var(--ink)" />
         <text textAnchor="middle" dy=".34em" fontSize={Math.min(playing ? 18 : 15, badge * 1.5)}>
           {piece}
         </text>

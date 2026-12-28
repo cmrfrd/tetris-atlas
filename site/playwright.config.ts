@@ -1,7 +1,8 @@
 import { defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { ARTIFACTS, SITE_URL } from './server/site';
 
-const published = ['**/production.e2e.ts', '**/prefetch.e2e.ts'];
+const theme = '**/theme.e2e.ts';
+const published = ['**/production.e2e.ts', '**/prefetch.e2e.ts', theme];
 const benchmarks = ['**/performance.e2e.ts'];
 const viewer = './tests/browser/viewer.ts';
 
@@ -16,7 +17,7 @@ function server(command: string) {
 
 const targets = {
   local: {
-    testMatch: '**/explorer.e2e.ts',
+    testMatch: ['**/explorer.e2e.ts', theme],
     webServer: server('bun run preview --host 127.0.0.1 --port 0'),
   },
   viewer: { testMatch: published, globalSetup: viewer },

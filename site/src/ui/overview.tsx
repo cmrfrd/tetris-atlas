@@ -5,7 +5,7 @@ import { NetworkFocus } from './network-focus';
 import { Action } from './action';
 import { CycleGuide } from './network-key';
 import { diagram } from './network-layout';
-import { COLOR } from './tokens';
+import { Theme } from './theme';
 
 // Keep the current group visible while zoomed in or comparing another
 // position. A single background bitmap covers all groups and arcs.
@@ -15,6 +15,7 @@ export function Overview() {
     game: { inspected, closeInspection },
   } = NetworkFocus.get();
   const { adjust } = Camera.get();
+  const { palette } = Theme.get();
   const ref = useRef<HTMLCanvasElement>(null);
   const size = diagram.size;
   const half = size / 2;
@@ -23,10 +24,10 @@ export function Overview() {
     const scale = ctx.canvas.width / size;
     ctx.setTransform(scale, 0, 0, scale, half * scale, half * scale);
     ctx.clearRect(-half, -half, size, size);
-    ctx.strokeStyle = COLOR.rule;
+    ctx.strokeStyle = palette.rule;
     ctx.lineWidth = 2;
     for (const edge of diagram.links) ctx.stroke(new Path2D(edge.d));
-    ctx.fillStyle = COLOR.muted;
+    ctx.fillStyle = palette.muted;
     ctx.beginPath();
     for (const { x, y, refill } of diagram.dots) {
       const r = refill ? 13 : 6;
@@ -34,7 +35,7 @@ export function Overview() {
       ctx.arc(x, y, r, 0, 2 * Math.PI);
     }
     ctx.fill();
-  }, [half, size]);
+  }, [half, size, palette]);
   const at = diagram.dots[active]!;
   const id = inspected && projectPartition(inspected.current.state);
   const other = id === undefined || id === active ? undefined : diagram.dots[id];

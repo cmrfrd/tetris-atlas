@@ -124,13 +124,18 @@ check the metadata, image and sitemap locally. After publishing, use
 
 ## Explore
 
+Use **Theme** beside the bug icon to choose **Light**, **Dark** or **System**.
+System follows your device, including changes while the game is running.
+The viewer remembers an override in this browser when storage is available.
+Switching themes keeps your position, playback and camera intact.
+
 The explorer opens in **Interactive**. The center board matches the game
 on the left. Each colored arrow shows where one possible draw leads.
 The game starts playing unless you prefer reduced motion. In Interactive,
 the highlighted bag letter, bold arrow and tinted landing mark the piece
 in play. While paused, hovering over a bag piece highlights the same
 arrow and landing as hovering over its board. Select either to play that draw.
-Each preview shows the piece where it lands. A light gray band marks each
+Each preview shows the piece where it lands. A shaded band marks each
 row that will clear. The game board keeps its landing ghost.
 
 **Draw depth** adds up to three rings of possible draws. Start at the

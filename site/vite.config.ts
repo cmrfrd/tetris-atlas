@@ -1,5 +1,6 @@
 import { serveGraph } from './server/graph/serve.ts';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from './server/site.ts';
+import { PALETTES, THEME_KEY } from './src/ui/tokens.ts';
 import react from '@vitejs/plugin-react';
 import expressive from '@expressive/react/vite';
 import { defineConfig } from 'vite';
@@ -12,6 +13,9 @@ export default defineConfig({
   publicDir: false,
   // Vite replaces the matching HTML tokens before inlining the viewer.
   define: {
+    'import.meta.env.THEME_KEY': JSON.stringify(THEME_KEY),
+    'import.meta.env.LIGHT_PAPER': JSON.stringify(PALETTES.light.paper),
+    'import.meta.env.DARK_PAPER': JSON.stringify(PALETTES.dark.paper),
     'import.meta.env.SITE_URL': JSON.stringify(SITE_URL),
     'import.meta.env.PAGE_TITLE': JSON.stringify(sharing.title),
     'import.meta.env.PAGE_DESCRIPTION': JSON.stringify(sharing.description),

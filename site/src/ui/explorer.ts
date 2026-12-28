@@ -489,7 +489,7 @@ export class Explorer extends Model {
   private key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat)
       return;
-    if (document.querySelector('[role="dialog"]')) return;
+    if (document.querySelector('[role="dialog"], [role="menu"]')) return;
     if (event.key === 'Escape' && this.inspection) {
       this.closeInspection();
       event.preventDefault();

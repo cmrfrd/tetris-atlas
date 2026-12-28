@@ -5,10 +5,12 @@ import { boardView } from './board-view';
 import { Draws, NewGame, Transport } from './controls';
 import { Explorer } from './explorer';
 import { Network } from './network';
+import { Theme } from './theme';
 
 /** Measure the well on resize and subscribe only the live canvas to the clock. */
 class Board extends Component {
   game = get(Explorer);
+  theme = get(Theme);
   width = 0;
   canvas = ref<HTMLCanvasElement>((element) => {
     const observer = new ResizeObserver(([entry]) => (this.width = entry!.contentRect.width));
@@ -18,11 +20,12 @@ class Board extends Component {
   });
 
   protected new() {
-    this.get(({ width, canvas, game: { scene, inspected, listen } }) => {
+    this.get(({ width, canvas, theme: { palette }, game: { scene, inspected, listen } }) => {
       const stack = inspected?.stack ?? scene?.snapshot.stack;
       if (!canvas.current || !width || !stack) return;
+
       const edge = (inspected ?? scene)?.selected;
-      const paint = boardView(canvas.current, width, stack, edge);
+      const paint = boardView(canvas.current, width, palette, stack, edge);
       if (!inspected && edge) return listen(paint);
       paint(0);
     });

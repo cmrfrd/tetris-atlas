@@ -671,8 +671,10 @@ test('camera zoom, pan, fit, keyboard and speed limits', async ({ page }) => {
 
 test('Interactive opens on the empty board with one action per legal draw', async ({ page }) => {
   await open(page);
-  await expect(page.locator('header button')).toHaveCount(1);
-  await expect(button(page, 'About Tetris Atlas')).toBeVisible();
+  const header = page.locator('header');
+  await expect(header.getByRole('button')).toHaveCount(2);
+  await expect(header.getByRole('button', { name: 'Theme' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'About Tetris Atlas' })).toBeVisible();
   await expect(page.locator('header nav, .decisions, .origin, .menu')).toHaveCount(0);
   await expect(page.getByText('Starting position')).toHaveCount(0);
   await expect(button(page, 'Network view')).toBeVisible();
@@ -693,13 +695,14 @@ test('Interactive opens on the empty board with one action per legal draw', asyn
   await expect(pile(page)).toBeVisible();
 });
 
-test('the author credit fits beside or below the title without covering either control', async ({
+test('the author credit fits beside or below the title without covering header controls', async ({
   page,
 }) => {
   await open(page);
   const header = page.locator('header');
   const title = header.getByRole('heading', { name: 'Tetris Atlas', exact: true });
   const contact = header.getByRole('link', { name: 'alex@taoa.io' });
+  const theme = button(page, 'Theme');
   const report = header.getByRole('link', { name: 'Report a bug' });
   await expect(header.getByRole('img', { name: 'love' })).toBeVisible();
   await expect(header.getByRole('img', { name: 'robots' })).toBeVisible();
@@ -725,7 +728,10 @@ test('the author credit fits beside or below the title without covering either c
       expect(credit.x).toBeGreaterThan(name.x + name.width);
       expect(credit.y + credit.height / 2).toBeCloseTo(name.y + name.height / 2, 0);
     }
-    expect(credit.x + credit.width).toBeLessThan((await report.boundingBox())!.x);
+    const switcher = (await theme.boundingBox())!;
+    expect(credit.x + credit.width).toBeLessThan(switcher.x);
+    expect(switcher.x + switcher.width).toBeLessThanOrEqual((await report.boundingBox())!.x);
+    await expect(theme).toBeInViewport({ ratio: 0.99 });
     expect(link.height).toBeGreaterThanOrEqual(24);
     expect(link.y + link.height).toBeLessThanOrEqual(bar.y + bar.height);
     await expect(contact).toBeInViewport();

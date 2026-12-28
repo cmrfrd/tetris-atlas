@@ -25,7 +25,7 @@ function LegendSymbol({ item }: { item: LegendItem }) {
         <>
           <circle r="11" fill="var(--live)" opacity=".16" />
           <circle r="8" fill="var(--live)" stroke="var(--paper)" strokeWidth="1.5" />
-          <circle r="2.6" fill="var(--flash)" />
+          <circle r="2.6" fill="var(--paper)" />
         </>
       );
     case 'family':
@@ -37,7 +37,7 @@ function LegendSymbol({ item }: { item: LegendItem }) {
         <path
           d="M-11 3Q-6 -3 3 -3L2 -6L11 -1L2 4L3 1Q-4 1 -9 6Z"
           fill={PIECE_COLOR.J}
-          stroke="var(--graphite)"
+          stroke="var(--ink)"
           strokeLinejoin="round"
         />
       );
@@ -58,7 +58,7 @@ function LegendSymbol({ item }: { item: LegendItem }) {
             y="0"
             textAnchor="middle"
             dominantBaseline="central"
-            fill="var(--flash)"
+            fill="var(--paper)"
             fontWeight="600"
           >
             4

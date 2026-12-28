@@ -205,7 +205,7 @@ function Choices() {
                   <Silhouette size={13} placement={edge} phase="settled" />
                 ) : (
                   <text
-                    fill="var(--graphite)"
+                    fill="var(--ink)"
                     textAnchor="middle"
                     dominantBaseline="central"
                     fontSize="9"

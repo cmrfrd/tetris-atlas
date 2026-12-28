@@ -8,11 +8,10 @@ const HUB = 260;
 const BAND_WIDTH = 140;
 const LABEL_RADIUS = 880;
 const GAP = 0.055; // Fraction of a draw on each side of a sector boundary.
-const BAG_COLORS = ['#4943ae', '#05786e', '#a75732', '#8c476e', '#33669b'];
 
 // A color tracks one bag, even though the cell class changes on each draw.
 export function sectorColor(bag: number) {
-  return BAG_COLORS[bag]!;
+  return `var(--bag${bag})`;
 }
 
 function point(draw: number, radius: number) {

@@ -2,6 +2,7 @@ import { Bot, Bug, Heart } from 'lucide-react';
 import mark from '../../assets/atlas-mark.svg?inline';
 import { Hint } from './action';
 import { Help } from './help';
+import { ThemeMenu } from './theme';
 
 export const BUG_REPORT_URL = 'mailto:alex+atlas@taoa.io?subject=Tetris%20Atlas%20bug%20report';
 
@@ -22,6 +23,7 @@ export function Header() {
           <Bot role="img" aria-label="robots" />
         </span>
       </div>
+      <ThemeMenu />
       <Hint label="Report a bug">
         <a href={BUG_REPORT_URL} aria-label="Report a bug">
           <Bug aria-hidden="true" />

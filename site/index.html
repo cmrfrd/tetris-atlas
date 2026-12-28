@@ -7,6 +7,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      html { color-scheme: light dark; background: light-dark(%LIGHT_PAPER%, %DARK_PAPER%); }
+      html[data-theme="light"] { color-scheme: light; }
+      html[data-theme="dark"] { color-scheme: dark; }
+    </style>
+    <script>
+      // Restore the override before the inline viewer and fonts finish loading.
+      try {
+        const theme = localStorage.getItem('%THEME_KEY%');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Storage can be unavailable when opening the standalone file.
+      }
+    </script>
     <title>%PAGE_TITLE%</title>
     <meta name="description" content="%PAGE_DESCRIPTION%" />
     <link rel="canonical" href="%SITE_URL%" />
