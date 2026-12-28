@@ -3,7 +3,7 @@ import { first, singlePosition } from './graph-fixture';
 import { browserGlobals } from './globals';
 import { graphRoot } from '../server/graph/source';
 import { Archive, openArchive, physicalKey, vertex, type ReadBytes } from '../src/engine/archive';
-import { GRAPH_READ_BYTES, PAGE_ROWS } from '../src/engine/archive-format';
+import { GRAPH_READ_BYTES, KEY_BYTES, PAGE_ENTRY, PAGE_ROWS } from '../src/engine/archive-format';
 import { cellCount, initState } from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
 import { Family, sha256Hex } from '../src/engine/family';
@@ -86,6 +86,7 @@ test('a single global position skips empty bags and rejects invalid ranks before
   const archive = new Archive(manifest, read);
   for (const rank of [-1, NaN, 0.5, 1, 2 ** 32])
     await expect(archive.atRank(rank)).rejects.toThrow('outside graph');
+  await expect(archive.atRank(0, AbortSignal.abort())).rejects.toHaveProperty('name', 'AbortError');
   expect(read).not.toHaveBeenCalled();
   const signal = new AbortController().signal;
   const only = await archive.atRank(0, signal);
@@ -186,6 +187,32 @@ test('a valid page digest cannot excuse a board with the wrong residue for its l
   await expect(archive.at(126, 0)).rejects.toThrow('Mismatched Atlas position');
 });
 
+test('a short final page is addressed relative to its run and can be reused', async () => {
+  const { manifest } = singlePosition();
+  // A depth-one row after J has six remaining moves. Only the last page is read.
+  const row = Uint8Array.fromHex('0310000100000000000000000000003f00091a2b4d5e');
+  expect(vertex(row).state).toEqual(vertex(first).edges.find((edge) => edge.piece === 'J')!.after);
+  const table = new Uint8Array(2 * PAGE_ENTRY);
+  table.set(row.subarray(0, KEY_BYTES), PAGE_ENTRY);
+  table.set(Uint8Array.fromHex(sha256Hex(row)), PAGE_ENTRY + KEY_BYTES);
+  const group = partition(row[KEY_BYTES - 1]! - 1, classAfter(1));
+  const count = PAGE_ROWS + 1;
+  manifest.runs.push([group, 1, 0, count, 1]);
+  manifest.hashes.push(sha256Hex(table));
+  manifest.nodes += count;
+  manifest.edges += count * cycle[group]!.edges.length;
+
+  const read = vi.fn<ReadBytes>(async (name) => (name === 'pages' ? table : row));
+  const archive = new Archive(manifest, read);
+  const last = await archive.at(group, PAGE_ROWS);
+  expect(last.index).toBe(PAGE_ROWS);
+  expect(await archive.find(last.state)).toEqual(last);
+  expect(read.mock.calls.map(([file, offset, size]) => [file, offset, size])).toEqual([
+    ['pages', PAGE_ENTRY, table.length],
+    ['layer-1', row.length * PAGE_ROWS, row.length],
+  ]);
+});
+
 test('ID lookup ignores unencodable and impossible boards without reading any graph pages', async () => {
   const read = vi.fn<ReadBytes>();
   const archive = new Archive(singlePosition().manifest, read);
@@ -283,6 +310,12 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   request.mockResolvedValueOnce(new Response(pages));
   request.mockResolvedValueOnce(new Response(null, { status: 404 }));
   await expect(archive.find(initState())).rejects.toThrow('Missing static graph file');
+  const [url, options] = request.mock.calls[1]!;
+  expect(url.href).toBe('https://example.test/atlas/index.json');
+  expect(options.cache).toBe('no-cache');
+  expect(request.mock.calls.slice(2).map(([, init]) => init.cache)).toEqual(['default', 'default']);
+  request.mockResolvedValueOnce(new Response('not gzip'));
+  await expect(archive.find(initState())).rejects.toThrow('Invalid graph bundle');
   // Use valid gzip streams so a decoder error cannot mask either size check.
   const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
   oversized.set(first);
@@ -302,6 +335,27 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   request.mockResolvedValueOnce(new Response(Bun.gzipSync(first)));
   expect((await archive.find(initState()))?.id).toBe('3Z');
   expect(archive.cachedBytes).toBe(first.length + pages.length);
+});
+
+test('cancellation wins over a late decompression error and discards the bundle', async () => {
+  const { manifest, pages } = singlePosition();
+  const selection = new AbortController();
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }))
+    .mockResolvedValueOnce(new Response(pages))
+    .mockImplementationOnce(() => {
+      selection.abort();
+      return new Response('bad gzip');
+    });
+  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
+  const archive = (await openArchive(new AbortController().signal))!;
+  await expect(archive.find(initState(), selection.signal)).rejects.toHaveProperty(
+    'name',
+    'AbortError',
+  );
+  expect(archive.cachedBytes).toBe(pages.length);
+  expect(request).toHaveBeenCalledTimes(3);
 });
 
 test('the reader bounds streamed manifests and refuses incorrect byte ranges', async () => {

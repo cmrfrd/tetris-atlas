@@ -175,6 +175,25 @@ test('a late bundle cannot extend the directory deadline or populate the cache',
   }
 });
 
+test('gateway recovery leaves no retry for a corrupt adopted bundle', async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(directory))
+    .mockResolvedValueOnce(new Response('bad gzip'))
+    .mockImplementation(() => new Response(Bun.gzipSync(root)));
+  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
+  const signal = new AbortController().signal;
+  const archive = (await openArchive(signal))!;
+  const reader = new PositionReader(archive);
+  void reader.prefetch(address);
+  await expect(reader.open(address, signal)).rejects.toThrow('Invalid graph bundle');
+  expect(request).toHaveBeenCalledTimes(4);
+  expect(archive.cachedBytes).toBe(directory.length);
+  expect((await reader.open(address, signal))?.id).toBe('3Z');
+});
+
 test('cancelling during corruption recovery also cancels the replacement read', async () => {
   const { read, archive, reader } = fixture();
   const selection = new AbortController();
