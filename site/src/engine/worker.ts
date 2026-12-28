@@ -2,7 +2,7 @@
 // URL, so the page makes no request for it.
 import gapsUrl from '../family/leaf.gaps?inline';
 import { createHost } from './host';
-import type { FromWorker, ToWorker } from './protocol';
+import type { ToWorker } from './protocol';
 
 function embeddedBytes(): Uint8Array {
   const text = atob(gapsUrl.slice(gapsUrl.indexOf(',') + 1));
@@ -14,6 +14,6 @@ function embeddedBytes(): Uint8Array {
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const handle = createHost({
   bytes: embeddedBytes,
-  post: (message: FromWorker, transfer: Transferable[] = []) => scope.postMessage(message, transfer),
+  post: (message) => scope.postMessage(message),
 });
 scope.onmessage = (event: MessageEvent<ToWorker>) => handle(event.data);

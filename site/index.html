@@ -1,47 +1,19 @@
 <!doctype html>
 <html lang="en">
+  <!--
+    For Eden, the love of my life and my little lizard. 🦎
+    None of this would be possible without your love and support.
+  -->
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tetris Atlas</title>
+    <meta name="description" content="Follow a seven-bag Tetris strategy one placement at a time. Choose a draw and see how different paths return to the Atlas." />
+    <title>Tetris Atlas — Explore the strategy</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/atlas-mark.svg?inline" />
   </head>
   <body>
-    <main class="piece">
-      <h1>Tetris Atlas</h1>
-      <section class="game" aria-label="The game">
-        <div class="well">
-          <canvas id="board" role="img" aria-label="A game of Tetris being played without end"></canvas>
-        </div>
-        <div class="status" id="status"></div>
-      </section>
-      <section class="atlas" aria-label="The map">
-        <div class="chart">
-          <canvas
-            id="map"
-            role="img"
-            aria-label="Every board the game can rest on between bags, with this game's path"
-          ></canvas>
-        </div>
-        <div class="key">
-          <p class="legend">
-            <span>
-              <svg viewBox="0 0 2 2" aria-hidden="true"><circle class="ring" cx="1" cy="1" r="1" /></svg>
-              empty board
-            </span>
-            <span>
-              <svg viewBox="0 0 2 2" aria-hidden="true"><circle class="disc" cx="1" cy="1" r="1" /></svg>
-              last rest
-            </span>
-          </p>
-          <dl class="counts">
-            <dt>resting boards</dt>
-            <dd id="resting"></dd>
-            <dt>visited this game</dt>
-            <dd id="visited"></dd>
-          </dl>
-        </div>
-      </section>
-    </main>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <noscript>This interactive Atlas needs JavaScript to compute placements on your device.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

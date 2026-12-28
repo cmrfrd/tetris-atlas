@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
-import { draw, initState, play } from '../src/engine/board';
-import { EVERY_MOVE, actions, rustDegrees } from '../src/engine/pieces';
+import { expect, test } from 'bun:test';
+import { cellCount, COLUMNS, draw, initState, play } from '../src/engine/board';
+import { stateFromId, stateId } from '../src/engine/state-id';
+import { EVERY_MOVE, FULL_BAG, actions, rustDegrees } from '../src/engine/pieces';
 import { loadGame } from './fixture';
 
 test('fixture has 3,584 answers and starts with I', () => {
@@ -22,6 +23,11 @@ test('engine reproduces every board of the recorded game', () => {
     expect(out.lines).toBe(row.lines);
     expect(out.state.remaining).toBe(row.remaining);
     expect(Array.from(out.state.board)).toEqual(row.columns);
+    expect(stateFromId(stateId(out.state))).toEqual({
+      board: out.state.board,
+      remaining: out.state.remaining || FULL_BAG,
+    });
+    expect(cellCount(out.state.board)).toBe(cellCount(state.board) + 4 - COLUMNS * row.lines);
     state = out.state;
     lines += out.lines;
   }

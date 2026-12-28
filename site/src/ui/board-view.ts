@@ -1,49 +1,75 @@
-// The well: settled cells as one dark mass, the piece in play in chalk.
 import { COLUMNS, ROWS } from '../engine/board';
-import type { BoardFrame } from './timeline';
-import { COLOR } from './tokens';
+import type { Edge } from '../engine/routes';
+import { landing, settle, type Block } from '../engine/stack';
+import { fill, outline } from './outline';
+import { timeline } from './timeline';
+import { COLOR, PIECE_COLOR } from './tokens';
 
-export class BoardView {
-  private readonly context: CanvasRenderingContext2D;
-  private scale = 1;
+function paths({ cells, piece }: Block) {
+  return {
+    face: new Path2D(fill(cells)),
+    rim: new Path2D(outline(cells)),
+    color: piece ? PIECE_COLOR[piece] : COLOR.live,
+  };
+}
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('no 2D canvas');
-    this.context = context;
+/** Paint each placement as one outlined shape, even after a clear splits it. */
+export function boardView(canvas: HTMLCanvasElement, width: number, stack: Block[], edge?: Edge) {
+  const ctx = canvas.getContext('2d')!;
+  const px = Math.round(width * Math.min(devicePixelRatio, 2));
+  if (canvas.width !== px || canvas.height !== px * 2) {
+    canvas.width = px;
+    canvas.height = 2 * px;
+  }
+  const unit = px / COLUMNS;
+  const settled = stack.map(paths);
+  ctx.setTransform(unit, 0, 0, unit, 0, unit * ROWS);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, devicePixelRatio) / unit + 0.035;
+  ctx.strokeStyle = COLOR.graphite;
+
+  function paint(block: ReturnType<typeof paths>) {
+    ctx.fillStyle = block.color;
+    ctx.fill(block.face);
+    ctx.stroke(block.rim);
   }
 
-  /** `cell` is in CSS pixels; the backing store follows the device's density. */
-  resize(cell: number): void {
-    this.scale = cell * (window.devicePixelRatio || 1);
-    this.canvas.width = Math.round(COLUMNS * this.scale);
-    this.canvas.height = Math.round(ROWS * this.scale);
-  }
+  if (!edge)
+    return () => {
+      ctx.clearRect(0, -ROWS, COLUMNS, ROWS);
+      settled.forEach(paint);
+    };
 
-  draw(frame: BoardFrame): void {
-    const { context, canvas } = this;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    for (let col = 0; col < COLUMNS; col++) {
-      const bits = frame.settled[col]!;
-      for (let row = 0; row < ROWS; row++) {
-        if (((bits >>> row) & 1) === 0) continue;
-        this.cell(col, row, ((frame.flashRows >>> row) & 1) !== 0 ? COLOR.chalk : COLOR.graphite);
-      }
+  const live = paths(landing(edge));
+  const frame = timeline(edge);
+  // A preview never reaches row compaction. Defer those paths until the
+  // flash finishes and reuse them for the rest of the animation.
+  let after: ReturnType<typeof paths>[] | undefined;
+  return (time: number) => {
+    ctx.clearRect(0, -ROWS, COLUMNS, ROWS);
+    const moment = frame(time);
+    if (moment.settled && edge.fullRows) {
+      after ??= settle(stack, edge).map(paths);
+      return after.forEach(paint);
     }
-    if (frame.live) {
-      for (const [col, row] of frame.live.cells) {
-        this.cell(col, row + frame.live.offsetRows, COLOR.chalk);
-      }
+    settled.forEach(paint);
+    if (moment.offset > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      paint(live);
+      ctx.restore();
     }
-  }
-
-  // Edges are rounded to device pixels so neighbouring cells meet without a seam.
-  private cell(col: number, row: number, colour: string): void {
-    const left = Math.round(col * this.scale);
-    const right = Math.round((col + 1) * this.scale);
-    const top = Math.round((ROWS - 1 - row) * this.scale);
-    const bottom = Math.round((ROWS - row) * this.scale);
-    this.context.fillStyle = colour;
-    this.context.fillRect(left, top, right - left, bottom - top);
-  }
+    ctx.save();
+    ctx.translate(0, -moment.offset);
+    paint(live);
+    ctx.restore();
+    if (moment.flash) {
+      ctx.fillStyle = COLOR.flash;
+      for (let row = 0; row < ROWS; row++)
+        if ((edge.fullRows >>> row) & 1) {
+          ctx.fillRect(0, -row - 1, COLUMNS, 1);
+          ctx.strokeRect(0, -row - 1, COLUMNS, 1);
+        }
+    }
+  };
 }

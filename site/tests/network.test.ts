@@ -1,0 +1,176 @@
+import { expect, test } from 'bun:test';
+import { initState } from '../src/engine/board';
+import {
+  classOf,
+  cycle,
+  GROUPS,
+  network,
+  partition,
+  project,
+  projectPartition,
+  routeTo,
+} from '../src/engine/network';
+import { FULL_BAG, pieceMask, PIECES } from '../src/engine/pieces';
+import { diagram, networkFrame, phase, RIM } from '../src/ui/network-layout';
+
+test('each spoke starts at its first dot and covers one bag size and class', () => {
+  const counts = [1, 7, 21, 35, 35, 21, 7];
+  expect(diagram.spokes).toHaveLength(35);
+  for (const [draw, spoke] of diagram.spokes.entries()) {
+    const { start, left, residue, bag } = spoke;
+    expect(spoke.draw).toBe(draw);
+    expect(bag).toBe(Math.floor(draw / 7));
+    expect(left).toBe(7 - (draw % 7));
+    expect(residue).toBe((4 * draw) % 10);
+    const dots = diagram.dots.filter((d) => phase(d.id).draw === draw);
+    expect(dots).toHaveLength(counts[draw % 7]!);
+    const radii = dots.map((d) => Math.hypot(d.x, d.y));
+    expect(Math.hypot(start.x, start.y)).toBeCloseTo(Math.min(...radii));
+    expect(Math.max(...radii)).toBeLessThan(RIM);
+    for (const dot of dots) {
+      expect(start.x * dot.y - start.y * dot.x).toBeCloseTo(0);
+      expect(start.x * dot.x + start.y * dot.y).toBeGreaterThan(0);
+    }
+  }
+});
+import { loadGame } from './fixture';
+
+test('Cycle partitions the wheel into five clockwise bags sharing the same spoke order', () => {
+  expect(diagram.dots).toHaveLength(635);
+  expect(diagram.links).toHaveLength(2240);
+  const full = diagram.dots
+    .filter((d) => d.refill)
+    .sort((a, b) => phase(a.id).draw - phase(b.id).draw);
+  expect(full.map((d) => classOf(d.id))).toEqual([0, 8, 6, 4, 2]);
+  const positions = new Set<string>();
+  const bags = Array.from({ length: 5 }, () => new Set<number>());
+  const radii = new Map<number, number>();
+  for (const dot of diagram.dots) {
+    positions.add(`${dot.x}:${dot.y}`);
+    const { draw, bag, left, residue } = phase(dot.id);
+    const group = network[dot.id % GROUPS]!;
+    bags[bag]!.add(group.id);
+    expect(bag).toBe(Math.floor(draw / 7));
+    expect(left).toBe(7 - (draw % 7));
+    expect(group.edges).toHaveLength(left);
+    expect(residue).toBe((4 * draw) % 10);
+    expect(dot.refill).toBe(group.remaining === FULL_BAG);
+    const radius = Math.hypot(dot.x, dot.y);
+    expect(radius).toBeCloseTo(radii.get(group.id) ?? radius);
+    radii.set(group.id, radius);
+    const angle = (2 * Math.PI * draw) / 35;
+    expect(dot.x).toBeCloseTo(radius * Math.sin(angle));
+    expect(dot.y).toBeCloseTo(-radius * Math.cos(angle));
+    expect(diagram.outgoing[dot.id]!.map((e) => e.piece)).toEqual(group.edges.map((e) => e.piece));
+    for (const { from, to, piece, d } of diagram.outgoing[dot.id]!) {
+      expect(from).toBe(dot.id);
+      expect(d).not.toMatch(/NaN|Infinity|undefined/);
+      expect(cycle[to]!.remaining).toBe(group.remaining ^ pieceMask(piece) || FULL_BAG);
+      expect(phase(to).draw).toBe((draw + 1) % 35);
+      expect(phase(to).bag).toBe(left === 1 ? (bag + 1) % 5 : bag);
+      expect((residue + 4) % 10).toBe(classOf(to));
+    }
+  }
+  expect(positions.size).toBe(diagram.dots.length);
+  expect(bags.map((sets) => sets.size)).toEqual([127, 127, 127, 127, 127]);
+});
+
+test('the network follows native placements through line clears and refills', () => {
+  const game = loadGame().slice(0, 70);
+  expect(game.length).toBeGreaterThanOrEqual(35);
+  let state = initState();
+  for (const [i, move] of game.entries()) {
+    const next = { board: Uint32Array.from(move.columns), remaining: move.remaining };
+    const part = projectPartition(state);
+    expect(phase(part).draw).toBe(i % 35);
+    expect(phase(part).residue).toBe(classOf(part));
+    const link = diagram.outgoing[part]!.find((edge) => edge.piece === move.piece);
+    expect(link?.to).toBe(projectPartition(next));
+    state = next;
+  }
+});
+
+test('a standalone route reaches the exact bag and cell class, including another full bag', () => {
+  const start = projectPartition(initState());
+  expect(routeTo(start, partition(126, 8))).toHaveLength(7);
+  expect(routeTo(start, partition(126, 2))).toHaveLength(28);
+  for (const { id } of cycle) {
+    let at = start;
+    const path = routeTo(start, id);
+    expect(path).toHaveLength(phase(id).draw);
+    for (const piece of path) at = cycle[at]!.edges.find((e) => e.piece === piece)!.to;
+    expect(at).toBe(id);
+  }
+});
+
+test('every group has precisely one directed link for each legal draw, including the refill', () => {
+  expect(GROUPS).toBe(127);
+  expect(new Set(network.map((node) => node.remaining)).size).toBe(GROUPS);
+  expect(network.flatMap((v) => v.edges)).toHaveLength(448);
+  for (const { id, remaining, edges } of network) {
+    for (const residue of [0, 2, 4, 6, 8]) {
+      const state = initState();
+      state.remaining = remaining;
+      state.board[0] = (1 << residue) - 1;
+      expect(project(state)).toBe(id);
+    }
+    const possible = PIECES.filter((p) => remaining & pieceMask(p));
+    expect(new Set(edges.map((e) => e.piece))).toEqual(new Set(possible));
+    expect(edges.length).toBe(possible.length);
+    for (const edge of edges) {
+      expect(edge.from).toBe(id);
+      expect(network[edge.to]!.remaining).toBe(remaining ^ pieceMask(edge.piece) || FULL_BAG);
+    }
+  }
+  expect(project(initState())).toBe(project({ ...initState(), remaining: 0 }));
+});
+
+test('every partition has a route home and every direct link takes one draw', () => {
+  const home = projectPartition(initState());
+  for (const { id, edges } of cycle) {
+    const path = routeTo(id, home);
+    expect(path).toHaveLength((35 - phase(id).draw) % 35);
+    let at = id;
+    for (const piece of path) at = cycle[at]!.edges.find((e) => e.piece === piece)!.to;
+    expect(at).toBe(home);
+    for (const { to, piece } of edges) expect(routeTo(id, to)).toEqual([piece]);
+  }
+});
+
+test('adjacent dots leave room for distinct pointer targets on every spoke', () => {
+  for (const a of diagram.dots) {
+    for (const b of diagram.dots.slice(a.id + 1)) {
+      const radii = (a.refill ? 13 : 10.4) + (b.refill ? 13 : 10.4);
+      if (Math.hypot(a.x - b.x, a.y - b.y) <= radii)
+        throw new Error(`Overlapping targets ${a.id} and ${b.id}`);
+    }
+  }
+});
+
+test('fitting the network keeps every group clear of the view switch and camera', () => {
+  for (const [w, h] of [
+    [320, 316],
+    [360, 362],
+    [390, 495],
+    [454, 421],
+    [540, 309],
+    [621, 621],
+    [922, 704],
+  ] as const) {
+    const { scale, centerY } = networkFrame(w, h);
+    for (const dot of diagram.dots) {
+      const x = w / 2 + dot.x * scale;
+      const y = centerY + dot.y * scale;
+      const radius = 13 * scale;
+      const clearance = Math.min(
+        x,
+        w - x,
+        y,
+        h - y,
+        Math.max(x - 138, y - 52),
+        Math.max(w - 172 - x, h - (h < 380 ? 36 : 54) - y),
+      );
+      if (clearance < radius) throw new Error(`Obscured group ${dot.id} at ${w} by ${h}`);
+    }
+  }
+});

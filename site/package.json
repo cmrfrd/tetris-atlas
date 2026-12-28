@@ -1,22 +1,41 @@
 {
   "name": "tetris-atlas-site",
   "private": true,
+  "packageManager": "bun@1.3.9",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "dev": "bun --bun vite",
+    "preview": "bun --bun vite preview",
+    "build": "bun --bun vite build",
+    "typecheck": "bun --bun tsc --noEmit",
+    "test": "bun test",
+    "test:fuzz": "bun test ./tests/fuzz.test.ts",
+    "test:mutate": "bun tests/mutate.ts",
+    "test:browser": "bun run build && bun --bun playwright test"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.5.0",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^4.1.12"
+    "vite-plugin-singlefile": "^2.3.4"
   },
   "dependencies": {
-    "@fontsource/stix-two-text": "^5.3.1"
+    "@base-ui/react": "^1.10.0",
+    "@expressive/mvc": "^0.100.0",
+    "@expressive/react": "^0.96.2",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/stix-two-text": "^5.3.1",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

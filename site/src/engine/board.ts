@@ -1,7 +1,7 @@
 // The fixed game: 10 columns by 20 rows, hard drop, no hold, no preview.
 // A board is ten column masks, left to right, with bit 0 at the floor.
 // Ported from proofs-bend/Tetris/Game.bend.
-import { FULL_BAG, pieceMask, shape, type Move, type Piece } from './pieces';
+import { FULL_BAG, pieceMask, shape, type Move, type Piece } from './pieces.ts';
 
 export const COLUMNS = 10;
 export const ROWS = 20;
@@ -20,7 +20,7 @@ export interface Turn {
   current: Piece;
 }
 
-export type Outcome =
+type Outcome =
   | { kind: 'invalid' }
   | { kind: 'topout' }
   | {
@@ -39,6 +39,12 @@ const CELLS = 0xf0000000;
 
 export function initState(): State {
   return { board: new Uint32Array(COLUMNS), remaining: FULL_BAG };
+}
+
+export function cellCount(board: Board): number {
+  let count = 0;
+  for (let bits of board) for (; bits; bits &= bits - 1) count++;
+  return count;
 }
 
 /** Null rejects a piece already taken from this bag. */
@@ -120,7 +126,18 @@ export function play(turn: Turn, move: Move): Outcome {
   };
 }
 
+/** IDs describe cell occupancy even before checking the graph's clear rule. */
+export function inBounds({ board, remaining }: State): boolean {
+  return (
+    board.length === COLUMNS &&
+    Number.isInteger(remaining) &&
+    remaining >= 0 &&
+    remaining <= FULL_BAG &&
+    !isLost(board)
+  );
+}
+
 /** No full row, nothing at row 20 or above, and a well-formed bag mask. */
 export function nodeValid(state: State): boolean {
-  return fullRows(state.board) === 0 && !isLost(state.board) && state.remaining >>> 7 === 0;
+  return inBounds(state) && fullRows(state.board) === 0;
 }

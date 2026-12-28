@@ -1,209 +1,441 @@
-# Tetris Atlas site — design
+# Exploring the Atlas
 
-Agreed in conversation on 2026-12-18. Items marked *(call)* were decided by
-the author of this document and not discussed; correct them freely.
+## What a position means
 
-## Intent
+A position is the full 10-column board after line clearing and the set of
+pieces available before the next draw. An empty remainder normalizes to a
+fresh seven-piece bag. Two paths merge exactly when occupancy and the
+normalized bag agree. Piece color records the history of the game on the
+left. The same occupancy can arise from different placements, so a board
+miniature colors just the incoming placement where the edge is known.
 
-An art piece that exhibits the solution to Tetris. One game plays without
-end against every draw, computed live in the visitor's browser. Supporting
-visualizations are readings taken from that same game. Nothing on the page
-is illustrative: every mark comes from the real strategy and the real set
-of boards.
+For each available piece the player picks the first placement in its
+catalog that can answer every ordering through the end of this bag and
+return to the specified family. The player sees the board, remaining bag
+and current draw. Choosing a branch changes the draw. The placement still
+comes from the player. The game uses hard drops, ten columns, twenty
+playable rows, no hold and no lookahead.
 
-## What this increment builds
+The [five-bag loop](../README.md#follow-a-loop) was found by tracing
+predecessors from the empty board through the first 35 layers. The player
+computes each placement as the visitor supplies the draws. The final O
+clears two lines and returns to the exact root.
 
-```text
-      ┐                    ┌    ┌────────────────────────────────────────┐
-      │        ░░          │    │  ·    ░▒░        ·          ░▒▓▒░     ·│
-      │        ░░░░        │    │      ▒▓█▓▒           ╭────────●        │
-      │                    │    │                      │                 │
-      │      ██          ██│    │        ╭─────────────╯                 │
-      │████  ████    ██████│    │  ○─────╯  ░▒▓▒░                        │
-      └────────────────────┘    └────────────────────────────────────────┘
+## Interactive and Network
 
-       I  J  L  O  S  T  Z       ○ empty board                ● last rest
-       ─     ░     ─  ─
+The header’s **ⓘ** explains the game, how the strategy was built and what
+survival from the empty board means. The **?** beside the view switch
+explains the active diagram. Both work with hover, keyboard focus or touch.
 
-       pieces        48,213      resting boards                 1,045,374
-       bags           6,888      visited this game                  6,214
-       lines         19,283
-```
+**Interactive** opens on the empty board. The center matches the well.
+One arrow leads to a successor for each piece still available. The arrow
+is a single filled SVG path. Its endpoints use the intersections of the
+line between board centers with the two thumbnail rectangles, leaving
+room for the tip even on diagonal branches or tall stacks.
 
-- **The board.** 10 columns by 20 rows, two walls and a floor, no grid and
-  no annotation. Settled cells are one dark mass. The live piece is the only
-  light thing: it appears above its column, holds, drops and darkens.
-- **Under the board,** in a column exactly as wide as the board: the bag as
-  seven letters (played ones struck through, the current one lit), then
-  three counters with labels on the left edge and digits on the right.
-- **The map,** to the right, a square as tall as the board. Every board the
-  game can rest on between bags is a point. The marker moves only when a bag
-  ends, and a line joins consecutive rests.
-- **Under the map,** a block mirroring the one under the board: a legend and
-  two counts.
+Each thumbnail shows the landing before compaction. Translucent light gray
+bands mark the rows in the move’s clear mask. The game keeps the
+landing ghost, and Network thumbnails show settled destinations.
+During autoplay and single drops, Interactive emphasizes only the first
+arrow for the piece in play, with a bold letter and a tinted landing.
+The same letter lights up in **Remaining bag** so the draw stays legible
+even when the diagram is small. Later rings remain possible continuations.
 
-## Goals
+[Draw depth](../src/ui/draw-layout.ts) allocates one angular sector per
+draw prefix. With a full bag there are 7, 42 and 210 paths of lengths
+one, two and three. A prefix can cross a refill. On demand the worker
+expands each settled State ID once per request using the same player as
+the live session. It never supplies future draws to the placement rule.
+Separate paths to one state retain their different landing previews.
+Hover or focus highlights the paths that meet there. Selecting a path
+in a live game records every draw for undo. When browsing, the destination
+opens as one inspection and Back restores the previous inspected board.
+Only the active root and depth can receive replies. Changing depth leaves
+playback running. At depth two or three the worker sends each new board
+and its rings in one update. Neither view needs archive pages for playback.
 
-- The game shown is the real online strategy, reproducing the native
-  `rule-player-ready` move for move.
-- It runs indefinitely in a browser tab without stalling the page.
-- It is one static file with no server behind it.
-- The page reads as one composed object on a desktop screen and stays whole
-  on a phone.
+The top-left button switches between Interactive and Network. Opening
+Interactive from Network pauses playback. The network stays mounted
+and inert during inspection, preserving pan and zoom. The back button
+under Playback retraces inspected positions. Leaving Interactive restores
+the suspended game unless a new game has already started.
 
-## Not in this increment
+**Network** shows a single five-bag cycle. Each dot groups boards with
+the same remaining pieces and cell class. There are 127 nonempty sets
+of pieces and five possible cell classes, giving 635 dots. Five hollow
+dots mark full bags, one for each class.
 
-- The "every answer" panel, the height strip, and letting the visitor force
-  a draw.
-- Zooming the map.
-- Any written account of the proof, or any claim about it. The page carries
-  a title and labels only.
-- Hosting it anywhere. The build needs no host.
+Each piece belongs to 64 sets. Across five classes this gives
+7 × 64 × 5 = 2,240 directed links. Drawing a piece removes it from
+the set, and the last draw restores the full bag. Each placement adds
+four occupied cells modulo ten, even across a line clear. These two
+rules determine the destination dot for each draw. The exact placement
+and resulting board still depend on the source board.
 
-## What would make it a failure
+Each indexed position contributes to one dot and one move per outgoing
+link. Adding up the dot counts gives the number of positions, and
+adding up the link counts gives the number of moves. Bag size and cell
+class determine one of 35 spokes.
 
-- A recorded or looping game presented as live.
-- Any drawn element that is not derived from the game or the board list.
-- A look borrowed from the arcade game: its piece colours, logo or frame.
+Each colored sector covers seven clockwise draws. Boundaries fall halfway
+between spokes so the full bag and its six smaller bag sizes share one
+sector. Dots, background links and rim numbers share the sector color.
+Live choices keep their piece colors. The active sector has a deeper tint
+and a bold bag number. The inset repeats the sectors without text.
 
-## Decisions
+Each spoke connects a row of dots to its cell class on the rim. The first
+bag reads 0, 4, 8, 2, 6, 0, 4 from the full bag down to one piece left.
+The filled number marks the current spoke. Hovering over a dot outlines
+only its own number. Hovering over a number, tapping it or tabbing to its class
+highlights all seven matching spokes across the five bags. Comparison
+uses the layout alone and leaves the game and camera in place.
 
-- **Which boards the map shows** *(call)*: the 1,045,374-board set that
-  `rule-player-ready` plays in, because the map must show where this game
-  can actually rest. The 4,628,646-board family needs a player sized for
-  its full list, which has not been built for the browser.
-- **Who draws the pieces:** a fair shuffle of each seven-piece bag, fresh on
-  every visit.
-- **Map addressing** *(call)*: the left five columns, read from the left
-  wall inward, give x. The right five, read from the right wall inward, give
-  y. Mirroring a board then swaps x and y, so the map is symmetric about its
-  diagonal and the game's left-right symmetry is visible. The empty board is
-  the bottom-left corner.
-- **The trail** *(call)*: the last 35 jumps are drawn as straight lines that
-  fade with age, each cased in paper so it reads across dense parts of the
-  map. Older rests are counted but not drawn: marked as points they could
-  not be told apart from the map's own ink.
-- **Pace** *(call)*: about 0.8 seconds per piece. With reduced motion
-  requested, pieces are placed without the drop or the flash.
-- **Title** *(call)*: `Tetris Atlas` at the top left, on the board's left
-  wall.
-- **Bags counter** *(call)*: bags opened, so it reads 1 during the first bag.
+The center shows the live cell class and next draw within the cycle,
+both derived from the position. An indexed board can enter anywhere on
+the wheel without a move history. The Network **?** includes a legend.
+Hover, focus or tap an entry to highlight the current position, board
+families, refills, draws, bags or cell classes.
 
-## Design system
+The [Cycle layout](../src/ui/network-layout.ts) uses the same radius for
+a given set of remaining pieces in all five bags. The main view, inset and
+camera share one set of coordinates. At closer zoom, each group shows the remaining
+pieces and cell class. The next zoom level uses the live successors as
+board thumbnails without fetching archive pages. The colored arrows
+and moving marker use the same curves. A target dot takes its draw, while
+other dots stay clickable above passing arrows. Previews open on pointer
+motion so a passing dot under a stationary pointer cannot trigger a lookup.
+On touchscreens the camera records the actual SVG target under the finger
+and uses it if the browser sends the click to a neighboring target.
+Panning and pinch zoom still use the normal gesture handlers.
+The marker previews the current vertex directly from the game, so the
+thumbnail and State ID match the position a click will open even without
+an index. Starting playback or changing the position dismisses that preview.
 
-Made with the frontend-design skill. Every screen, now and in later
-increments, is built from this section and nothing outside it.
+The bottom-right camera offers inspection, zoom out, zoom in and fit in
+each view. The camera stays put during playback. Interactive measures
+the viewport with the camera before first paint.
+The position browser uses the same three columns in both rows. The title
+and **Find by State ID** sit above the page arrows. The position number and
+dots share the center of the diagram. On smaller screens the controls
+shorten to icons and the camera moves below the strip.
 
-**Principles**
+### Reading a position
 
-- One unit. The board cell is the unit of the whole page. Every size,
-  gap and line height is a whole number of cells or a fixed fraction of one.
-- One "now" colour. Chalk marks what is happening at this instant and is
-  used for nothing else.
-- Nothing decorative. Every mark is the game, the board list, or a label
-  for one of them.
-- Only the game moves. No page-load animation, no hover effects.
+- **State ID** appears above the game and in the Interactive heading.
+  It identifies the occupied cells and the remaining bag before a draw.
+  Both help buttons show the same calculation using JavaScript BigInts.
 
-**Colour** — three colours and one tint
+  ```js
+  base32((pack(board) << 7n) | bag)
+  ```
 
-| Name | Value | Used for |
-| --- | --- | --- |
-| Paper | `#7E8B90` | the ground, everywhere |
-| Graphite | `#161C1F` | settled cells, map points, lines, all text |
-| Graphite soft | `#4A5458` | played bag letters, the older end of the trail |
-| Chalk | `#F6F4EE` | the live piece and its bag letter's cell, rows as they clear, the map marker |
+  The low seven bits mark the remaining pieces O, I, S, Z, T, L and J,
+  from low to high. An exhausted bag immediately refills to mask `127`.
+  The [encoder](../src/engine/state-id.ts) keeps every occupied cell,
+  including overhangs. Colors, draw history and hover previews do not
+  affect the ID. Computing and copying IDs work offline. The game keeps
+  the label, code, help and copy controls on one row. The Interactive
+  heading reserves two lines for longer codes.
+- **Remaining bag** and cell class identify a network dot. A State ID
+  identifies one position within it. An empty board with J, O, S and T
+  remaining has ID `2N`, so it belongs to a different dot from the initial
+  state `3Z` even though both boards are empty.
+- **Cell class** gives the count of occupied cells modulo ten.
+  For example, `24 ≡ 4 (mod 10)` means 24 occupied cells put the board in class 4.
+  Each placement adds four and each clear removes ten. From empty the
+  possible remainders are 0, 2, 4, 6 and 8. Within a bag, exact lookup
+  can skip every range belonging to the other four classes. The count
+  aligns on its ones digit so the ≡ sign and remainder keep
+  their positions when a leading digit appears or disappears.
+  Across successive fresh bags the classes cycle through
+  0 → 8 → 6 → 4 → 2 → 0, since seven pieces add 28 cells before
+  clears. Repeating both the bag size and the remainder takes a multiple
+  of 35 drops.
+- **Position** in the **Position browser** is a one-based ordinal within
+  one network dot (remaining pieces and cell class). The strip orders its
+  ranges by shortest distance from empty,
+  then by the archive’s packed column key within a distance. This ordering
+  is independent of the displayed State ID. Each dot denotes one board
+  in a grid of four rows by 50 columns, read left to right, then top to
+  bottom. A full page contains 200 positions.
+  The − and + controls step one board. Page arrows keep the same slot
+  on the adjacent page, clamping to the last board on a short final page.
+  The selected position determines the page, including after an ID search
+  or a step back in history. The dots need no per-board fetch until preview
+  or selection. Index storage pages are independent of this interface.
+  The ordinal field addresses any position directly. The magnifier opens
+  a separate field for a State ID. A match opens the corresponding family
+  and page together. Only an exact indexed match changes the selection.
+  Escape cancels the search and restores focus to the magnifier.
+  Pressing Escape again exits inspection.
+  With no index, selecting a network dot plays a route to the chosen piece set.
 
-Graphite on paper measures 4.9:1 and chalk on paper 3.19:1. Dark means
-settled, light means now, and both sit on the same mid-tone sheet. Pieces
-carry no colour of their own; shape identifies them.
+### How the short ID works
 
-**Type** — STIX Two Text, self-hosted, regular and italic only, no bold
+Decode the ten columns starting at the low end of the packed board,
+from left to right. For each column, read three bits.
 
-| Role | Size | Line |
-| --- | --- | --- |
-| Text: labels, counters, bag letters | 0.62 cell | 1 cell |
-| Title | 1.24 cell | 2 cells |
+- Values 0 through 6 give the height of a solid column.
+- Value 7 introduces the exact column mask. Read groups of four bits,
+  most significant group first. Each group's high bit means another
+  group follows. The other three bits are payload. If the payload
+  describes a solid column, restore seven omitted ones below it. For
+  example, payload zero means height seven. A column with holes stores
+  its full mask, so those two cases never overlap.
 
-Italic is reserved for piece letters, the way variables are set in a
-proof. Numbers use tabular lining figures. Sentence case throughout.
-Text is left-aligned; counter digits are right-aligned to their block.
+Column zero comes first on decode. Reading exactly ten columns recovers
+trailing empty columns even when the integer has no leading zeros.
+A horizontal I at the left of an empty floor packs as four heights of
+one, giving `585`. Its bag mask is `125`. The result is `75005` in
+decimal and `297X` on screen.
 
-**Space** — whole cells, with one exception
+The viewer uses the Crockford Base32 alphabet. Input ignores case and
+accepts O as 0 and I or L as 1. An otherwise digits-only code gets a
+leading `U` so it cannot collide with earlier decimal State IDs. Bare
+digits retain the earlier encoding, with cell (x, y) in bit 10y + x
+above the seven bag bits. The decoder checks the format and bounds,
+then lookup checks membership using the archive's separate column key.
 
-| Distance | Cells |
+Across the 638,824,629 states of the complete index described below,
+the display lengths in characters were
+
+| Encoding | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: |
+| Row-major decimal | 18 | 25 | 37 |
+| Row-major Base58 | 11 | 14 | 21 |
+| Packed decimal | 13 | 17 | 37 |
+| Packed Base58 | 7 | 10 | 21 |
+| Packed Base32 with numeric prefix when needed | 9 | 12 | 24 |
+
+Base32 allows case-insensitive entry. A global row number would also
+fit in nine decimal digits, but finding that number during live play
+would require index reads. These codes work directly from the state.
+
+### Playback and starting positions
+
+**Step forward** and the right arrow key sample uniformly from the outgoing
+edges of the displayed board. Each remaining piece has one edge. A preview
+or an undo never fixes the next draw. Choosing a specific piece or arrow
+follows that edge directly. After a manual drop, the well shows the settled
+board and the bag highlights the last draw. The next preview begins on
+hover, focus, undo or resumed play. Stepping during inspection stays in
+the inspected branch until **Play** starts a game there.
+
+**Restart** and **Random** start a paused game, reset undo and inspection history,
+and keep the current view and speed. **Restart** always starts with the
+empty board and full bag. **Random** waits for the index check to finish.
+
+With an index, every stored pair of board and remaining bag has equal
+probability. The [sampler](../src/engine/random.ts) rejects the incomplete
+tail of the 32-bit range before taking a remainder. The
+[archive](../src/engine/archive.ts) subtracts group sizes from that rank
+until it reaches the selected group.
+The remainder is the board’s zero-based index within the group. This needs
+at most a directory slice and a row page. The decoded position also supplies
+the position browser directly. A failed read leaves the previous game intact.
+Restart or a second Random cancels an outstanding read.
+
+Without an index, the worker plays 1 to 14 legal draws from empty and
+keeps only the endpoint. This samples short paths, so positions need
+not be equally likely. The worker knows the colors of all the pieces
+on this path.
+
+## Runtime
+
+[Explorer](../src/ui/explorer.ts) owns the game, playback clock, worker and
+selection across views. The Expressive component tree gives shorter-lived
+state to the view that uses it.
+
+- [Network](../src/ui/network.tsx) keeps its [camera](../src/ui/camera.tsx)
+  and [focus](../src/ui/network-focus.ts) mounted behind Interactive.
+  The marker, arrows, hover card and legend read the same focus.
+- [Interactive](../src/ui/atlas-view.tsx) owns a separate camera, the
+  [inspection](../src/ui/inspection.ts) and the
+  [draw tree](../src/ui/draw-tree.ts). Closing this view cancels its
+  pending reads and expansion without moving the network camera.
+- [Position browser](../src/ui/position-browser.tsx) shares one confirmed
+  ordinal between the strip, page buttons and number field. Help, clipboard
+  feedback, search and thumbnails live on their individual controls.
+
+The Expressive React adapter renders the controls and small SVGs. React
+layout effects synchronize canvas and SVG drawing with the mounted elements.
+Base UI handles help popovers and one shared tooltip for the buttons.
+Labels and controls
+use a shared type scale in IBM Plex Sans with tabular digits. STIX is
+reserved for the wordmark and popover titles. The author credit sits beside
+the title on wider screens and directly below it on phones, keeping the
+game and header controls in place.
+D3 controls the camera. The viewer computes the network coordinates
+from the bag and class. Canvas paints the gapless well, the overview
+inset and the position strip. Hovering moves a separate cursor over the
+strip without repainting the dots. Indexed previews in the strip and on
+other network dots share the archive’s bounded page cache. Hover starts a
+read keyed by group and position. Leaving a dot aborts that read and
+prevents late results from replacing the next preview.
+
+In paused Interactive, [prefetching](../src/ui/inspection.ts) waits for 80 ms of
+hover or keyboard focus on one destination. A branch uses the board **after**
+its last placement and clears, even at draw depth three. A bag piece targets
+its first move. A committed manual drop can start the read during its
+animation, including on touch screens. The step and page buttons use the
+destination's group and ordinal. The board, selection and history stay unchanged.
+Autoplay, hidden tabs, offline mode, Save-Data and reported slow connections
+skip speculative reads. The game and preview still work without the index.
+
+The [position reader](../src/engine/position-reader.ts) keeps one pending
+destination. A new target cancels the previous warmup. A click on the same
+board and normalized bag or the same group and ordinal takes over the read.
+The archive verifies the bytes before a result is usable. Failed speculation
+is silent. If a click takes over a corrupt read it retries with a fresh
+lookup. A timed-out read goes directly to the usual Retry control so the
+same click never waits through two request deadlines.
+The verified page cache is shared. There is no per-branch cache or recursive
+download of the visible tree.
+
+One clock drives the drop and marker. It uses animation frames during a
+drop, sleeps between draws and stops in a hidden tab. At 4× and 8× the
+clock shifts time from the pause into the drop. It jumps directly to the
+settled rows on landing.
+
+The worker returns the board and all current outgoing edges in one update
+for both views. Each snapshot carries a position token so an earlier turn
+cannot replace it.
+
+The inlined worker verifies the length and SHA-256 of the resting-board
+file before decoding it. Sorted half-keys are split into prefix offsets
+and paired 12-bit suffixes. The membership index takes 922,102 bytes. A
+bounded cache matches the full board and mask before reusing any search
+result. It stores at most 16,384 answers, with ten 32-bit columns and two
+one-byte fields per answer. A separate table determines whether the
+remaining pieces have enough horizontal reach to cover missing cells on
+rows that must clear. Counting stops as soon as the missing cells exceed
+the remaining material. The unpruned selector remains available if the
+fast search finds no placement.
+
+The worker also remembers up to 512 recent placements per family for
+undo, replay and repeated visits. The key includes all ten columns, the
+drawn piece and the remaining pieces. It saves just the catalog move,
+so the game still performs the drop and line clears on each visit.
+Old entries leave in insertion order. A miss runs the normal search.
+
+Both players try the current draw in a fixed catalog order. Only the
+recursive search for a continuation can try a recent winning placement
+for each shape first. Hints live for one search. They still have to pass
+the normal checks. An unsuccessful hint leaves all other candidates
+available. The Rust builder also tries the more restrictive draws first
+when checking whether every draw has a reply. Its per-worker cache holds
+32,768 full keys and Boolean answers. Neither optimization changes the
+placement tie-break or the order in the stored record.
+
+Undo retains at most 112 previous positions. With one piece left the
+worker can compute the next set of replies while the final piece is on
+screen, because the remaining draw is forced. Prepared replies are
+accepted only for the exact destination.
+The archive and Interactive view never supply future draws to the player.
+
+With an index, opening a different group pauses the game. Offline, the
+explorer follows a shortest sequence of legal draws to the selected bag
+and cell class. The normal player chooses
+each placement. The route specifies no particular board.
+Interactive keeps up to 32
+previous selections. Back restores the last board, its colors and the
+selected draw without a network request. The well, available pieces and
+graph use the same decoded record. A pending read leaves the last board
+visible and disables play and stepping. Stale responses are discarded.
+Existing cells in a board selected by number appear in indigo because
+the index stores no unique history. Following an edge carries known
+colors through line clears. Escape restores the suspended game.
+Play starts a new session with the selected occupancy, remaining bag
+and colored cells. The worker checks that every occupied cell is drawn
+exactly once and verifies family membership for a fresh bag. No earlier
+moves are inferred. The marker follows the remaining bag from the first draw.
+
+## Full graph on disk
+
+The [Rust builder](../graph/src/main.rs) starts at the empty board with
+all pieces available. Each row stores one legal placement per possible
+draw. Children are computed with `crates/tetris-game`, sorted, deduplicated
+and compared with earlier layers in their phase. The key keeps the
+physical orientation, cavities and bag. Reflection is used only for
+membership in the resting-board family. A layer is published by rename
+after its rows have been written. Resuming replays the finished layers.
+
+The checked archive for the pinned family and this placement order has
+63 layers, 638,824,629 distinct positions and 1,738,485,570 directed moves.
+It reaches 1,045,331 different refill boards, including the empty start.
+The other 43 family members do not occur under this policy from empty.
+The browser gets its totals from the loaded manifest.
+
+The `atlas/1` files are little-endian. A binary layer contains fixed-width
+rows with no per-file header.
+
+| Field | Layout |
 | --- | --- |
-| Page margin | 2 (1 when stacked) |
-| Title to board | 1 |
-| Board to map | 2 |
-| Board to bag row, bag row to counters | 1 |
-| Between bag letters | ½ |
+| Board | Ten 12-bit column masks, column zero in the low bits, bit zero at the floor |
+| Bag | One byte at offset 15, with a set bit for each available draw |
+| Replies | One byte per available piece in O, I, S, Z, T, L, J order |
+| Row size at depth d | 16 + 7 − (d mod 7) bytes |
 
-Seven one-cell bag letters with six half-cell gaps span the board's ten
-cells exactly. The letter of the piece in play sits on a chalk cell, the
-same square as on the board, with the letter in graphite so it stays
-readable. The whole composition is centred in the window.
+The builder rejects a column that does not fit the storage field. The
+12-bit packing is a checked property of what can be stored here. It does
+not change the physical loss rule. Each reply is an index into the Rust
+placement catalog. The two vertical J orientations are renamed when
+converting to the player's convention. The [reader](../src/engine/archive.ts)
+replays the drop and row compaction to derive the physical destination.
 
-**Line** — one stroke weight, `max(1px, cell / 14)`, in graphite, for the
-walls, the floor, the map frame, the trail, the ring and the strike-through.
-The keyboard focus ring is the same line doubled. A trail line is cased in
-paper three lines wide.
+- `layer-N` contains the positions first encountered at distance N.
+- `complete` records position, edge and layer counts after the frontier empties.
+- `pages` stores a 16-byte first key followed by a 32-byte SHA-256 digest
+  for each page of at most 1,024 rows. A page never crosses a bag or layer.
+- `index.json` records format, family identity, completeness, totals, page
+  size, ranges and their directory digests. A range holds partition, depth,
+  first row, row count and first directory entry. The overview needs only
+  this manifest.
 
-**Shape** — squares, plus one disc (the map marker) and one ring (the
-empty board), both a quarter cell in radius on the map and in its legend. No rounded corners, no shadows, no gradients, no cards.
+The partition number is `127 × (remainder / 2) + normalized bag mask − 1`.
+A complete index covers all 635 partitions. Each network dot uses one
+partition directly. The browser concatenates that partition’s runs in
+depth order, keeping a local offset for each run. Counts, browsing,
+previews and exact lookups use the same offsets. This grouping needs
+no archive regeneration.
 
-**Words** — the title `Tetris Atlas` and seven labels: `pieces`, `bags`,
-`lines`, `empty board`, `last rest`, `resting boards`, `visited this game`.
-Two notices replace the counters when something is wrong: `The board list
-didn't load. Reload the page to try again.` and `The game stopped. Reload
-the page to start again.`
+In development the browser reads a directory slice and the needed row page
+by byte range.
+Autoplay uses the worker for all outgoing arrows in both views. Interactive
+keeps the position browser in place with a muted grid. During playback,
+**Pause to browse** replaces the number selector. It pauses the game just
+like the playback control. The selector returns in the same space and the
+browser highlights the current board once its position is known. This
+keeps the diagram steady and avoids reading an archive page on every move.
+The browser verifies both digests and caps the raw cache at 1 MiB. One row page
+is at most 23,552 bytes. Finding an exact successor may check several
+layers. Equality uses the complete key. The digests detect inconsistent
+files relative to the manifest. Distribution still requires a trusted
+manifest and transport.
 
-**Review against the usual defaults.** The first proposal was checked
-against the looks the skill lists as generic, and two things changed:
+## Evidence and limits
 
-- The chalk-yellow line-clear accent was removed. Clearing rows now flash
-  in chalk, which keeps the rule that light means now and leaves one fewer
-  colour.
-- Paper was darkened from `#8A979B` to `#7E8B90`. On the lighter tone the
-  live piece measured 2.74:1 against the ground, below the 3:1 floor.
+The two inputs come from the native rule player.
 
-The thin lines and square corners stay because they are the well and the
-cells themselves, not page chrome.
+| File | Scope |
+| --- | --- |
+| [leaf.gaps](../src/family/leaf.gaps) | 568,391 bytes, 522,780 mirror representatives, 1,045,374 physical resting boards |
+| [ready-game.txt](../tests/fixtures/ready-game.txt) | 3,584 native answers including rotations, columns, clears, bag masks and all ten columns |
 
-**Keeping it consistent in code.** All of these values live in one tokens
-module and are published as CSS custom properties. A test fails the build
-if any other file contains a raw colour or a pixel font size.
+The fixture comparison tests agreement on that recording. The first-bag
+test compares all 7,616 outgoing choices from 4,069 positions and checks
+the 876 distinct refill destinations. The index tests also sample each
+group at each recorded depth and check the five-bag return to empty.
+The full membership test checks the
+compact index on all 7¹⁰ keys. These checks do not prove general equivalence
+of the JavaScript and Rust players.
 
-## Approaches
-
-How the game gets into the browser:
-
-1. **Port the player to TypeScript** — chosen. The online selector is small:
-   the hard-drop game, a base-7 board key, a membership set decoded from a
-   568,391-byte gap stream, and a seven-ply search with one pruning test.
-   A recorded 3,584-piece native game gives an exact move-for-move check.
-2. **Compile the native player to WebAssembly.** Rejected: the executable is
-   Bend-generated C driven through `fork`, pipes and a macOS digest call,
-   none of which exist in a browser.
-3. **Replay recorded games.** Rejected: a recording ends, and the piece is a
-   game that does not.
-
-## Constraints
-
-- **Purely static, no server.** The build is a single self-contained
-  `index.html` with the script, worker, styles, fonts and board list inlined.
-  It runs when opened from disk and makes no network request. Any static
-  host can serve the same file unchanged.
-- TypeScript, as requested. Vite, Vitest and no UI framework *(call)*.
-- The site lives in `site/` on branch `feat/atlas-site` and does not touch
-  the Rust workspace.
-- Two data files are committed with the site: the board list (568,391 bytes)
-  and the recorded game used as a test fixture (122,631 bytes). The project
-  guide forbids committing generated data unless asked, so approving this
-  design is that request.
-- The repository ignores `data/`, `*.bin` and `*.png`; site assets avoid
-  those names.
-
-## Left to the builder
-
-Canvas drawing details, the exact density-to-ink curve for map points, and
-the internal representation used inside the search.
+A complete directory requires a separate replay of every stored answer
+using the workspace game. The replay reconstructs the exact frontier from
+empty, checks each record against it, validates bag consumption, loss and
+refill membership, and requires the frontier to become empty with matching
+totals. This checks reachability and closure of the stored directed policy.
+It does not rerun the winning-move search. A different safe reply could
+also pass a closure check. This native computation is distinct from
+machine checking a proof in BendTT. A partial index makes no claim about
+coverage beyond its last completed layer.

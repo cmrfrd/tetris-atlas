@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'bun:test';
 import { draw, initState, play } from '../src/engine/board';
 import { Family } from '../src/engine/family';
 import { rustDegrees } from '../src/engine/pieces';
@@ -22,7 +22,39 @@ function replay(count: number): void {
 
 test('selector reproduces the first 50 bags of the recorded game', () => replay(350), 120_000);
 
-test.runIf(process.env.GOLDEN === 'full')(
+test('recent moves are bounded, isolated by family and safe to recompute after eviction', () => {
+  const rows = loadGame();
+  const turns = rows.flatMap((row, i) => {
+    if (row.remaining) return [];
+    const previous = rows[i - 1]!;
+    return [draw({ board: new Uint32Array(previous.columns), remaining: previous.remaining }, row.piece)!];
+  });
+  const local = Family.decode(readGaps());
+  const has = vi.spyOn(local, 'has');
+  const other = Family.decode(readGaps());
+  const otherHas = vi.spyOn(other, 'has');
+  const first = turns[0]!;
+  const move = choose(first, local);
+  expect(has).toHaveBeenCalled();
+  has.mockClear();
+  expect(choose({ ...first, board: first.board.slice() }, local)).toEqual(move);
+  expect(has).not.toHaveBeenCalled();
+  expect(choose(first, other)).toEqual(move);
+  expect(otherHas).toHaveBeenCalled();
+  // The 512 distinct last draws fill the cache. Another draw must evict
+  // the oldest entry. Use a different mask and piece from this recording.
+  for (const turn of turns.slice(1)) choose(turn, local);
+  has.mockClear();
+  expect(choose(first, local)).toEqual(move);
+  expect(has).not.toHaveBeenCalled();
+  const row = rows[4]!;
+  choose(draw({ board: new Uint32Array(row.columns), remaining: row.remaining }, rows[5]!.piece)!, local);
+  has.mockClear();
+  expect(choose(first, local)).toEqual(move);
+  expect(has).toHaveBeenCalled();
+});
+
+test.if(Bun.env.GOLDEN === 'full')(
   'selector reproduces all 3,584 moves',
   () => replay(3584),
   3_600_000,

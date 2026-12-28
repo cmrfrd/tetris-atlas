@@ -5,7 +5,7 @@ export const PIECES = ['O', 'I', 'S', 'Z', 'T', 'L', 'J'] as const;
 export type Piece = (typeof PIECES)[number];
 
 /** R0, R90, R180, R270 in the Bend naming. */
-export type Rotation = 0 | 1 | 2 | 3;
+type Rotation = 0 | 1 | 2 | 3;
 export const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
 
 export interface Move {
@@ -14,6 +14,11 @@ export interface Move {
 }
 
 export const FULL_BAG = 127;
+export const BAG_ORDER: readonly Piece[] = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+
+export function available(remaining: number): Piece[] {
+  return BAG_ORDER.filter((piece) => !remaining || (remaining & pieceMask(piece)) !== 0);
+}
 
 const MASKS: Record<Piece, number> = { O: 1, I: 2, S: 4, Z: 8, T: 16, L: 32, J: 64 };
 
@@ -33,7 +38,7 @@ const C1110 = 0xe0000001;
 const C0010 = 0x20000001;
 
 /** Shape columns left to right; the array length is the shape's width. */
-export type Shape = readonly number[];
+type Shape = readonly number[];
 
 const HORIZONTAL_I: Shape = [C1000, C1000, C1000, C1000];
 const VERTICAL_I: Shape = [C1111];
@@ -43,7 +48,12 @@ const Z_FLAT: Shape = [C1000, C1100, C0100];
 const Z_UP: Shape = [C0110, C1100];
 
 const SHAPES: Record<Piece, readonly [Shape, Shape, Shape, Shape]> = {
-  O: [[C1100, C1100], [C1100, C1100], [C1100, C1100], [C1100, C1100]],
+  O: [
+    [C1100, C1100],
+    [C1100, C1100],
+    [C1100, C1100],
+    [C1100, C1100],
+  ],
   I: [HORIZONTAL_I, VERTICAL_I, HORIZONTAL_I, VERTICAL_I],
   S: [S_FLAT, S_UP, S_FLAT, S_UP],
   Z: [Z_FLAT, Z_UP, Z_FLAT, Z_UP],

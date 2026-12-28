@@ -1,81 +1,106 @@
-// One game without end: shuffled seven-piece bags answered by the selector.
-import { draw, initState, play, type State } from './board';
-import { boardKey, type Family } from './family';
-import { PIECES, type Move, type Piece } from './pieces';
-import { choose } from './player';
+import { initState, nodeValid, type State } from './board';
+import { stateId } from './state-id';
+import type { Family } from './family';
+import { available, FULL_BAG, PIECES, type Piece } from './pieces';
+import { randomIndex } from './random';
+import { choices, reply } from './player';
+import type { Vertex } from './routes';
+import { matchesBoard, settle, type Block } from './stack';
 
-/** Everything the page needs to show one piece. Boards are ten column masks. */
-export interface Step {
-  /** Pieces played so far, counting this one; starts at 1. */
-  index: number;
-  piece: Piece;
-  move: Move;
-  /** The board the piece was dropped onto. */
-  before: number[];
-  /** The board with the piece resting, before any rows clear. */
-  landed: number[];
-  /** Rows of `landed` that cleared, as a mask. */
-  fullRows: number;
-  /** The board after clearing. */
-  after: number[];
-  lines: number;
-  /** Rows cleared in the whole game so far, counting this piece. */
-  totalLines: number;
-  /** Bag mask after this piece; 0 when the bag is exhausted. */
-  remaining: number;
-  /** The resting board's key when this piece ended a bag, otherwise null. */
-  restKey: number | null;
+export const HISTORY_LIMIT = 112;
+const RANDOM_WALK_DRAWS = 2 * PIECES.length;
+
+export interface IndexedStart {
+  state: State;
+  stack: Block[];
 }
 
-/** Fisher–Yates. `random` returns a float in [0, 1). */
-export function shuffledBag(random: () => number): Piece[] {
-  const bag: Piece[] = [...PIECES];
-  for (let i = bag.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [bag[i], bag[j]] = [bag[j]!, bag[i]!];
+interface Position extends IndexedStart {
+  lastDraw?: Piece;
+}
+
+export interface Snapshot extends Position {
+  canUndo: boolean;
+}
+
+/** The standalone file has no index. Walk a short legal prefix and keep
+ * only its endpoint, so undo stops at the board the visitor first sees. */
+function randomStart(family: Family): IndexedStart {
+  let state = initState();
+  let stack: Block[] = [];
+  const draws = 1 + randomIndex(RANDOM_WALK_DRAWS);
+  for (let i = 0; i < draws; i++) {
+    const bag = available(state.remaining);
+    const edge = reply(state, bag[randomIndex(bag.length)]!, family);
+    stack = settle(stack, edge);
+    state = edge.after;
   }
-  return bag;
-}
-
-export function cryptoRandom(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
+  return { state, stack };
 }
 
 export class Session {
-  private state: State = initState();
-  private queue: Piece[] = [];
-  private index = 0;
-  private totalLines = 0;
+  private readonly history: Position[];
+  private live?: Vertex;
+  private prepared?: Vertex;
 
   constructor(
     private readonly family: Family,
-    private readonly random: () => number,
-  ) {}
+    start?: IndexedStart | 'random',
+  ) {
+    if (start === 'random') {
+      this.history = [randomStart(family)];
+    } else if (start) {
+      const { board, remaining } = start.state;
+      if (!remaining || !nodeValid(start.state) || !matchesBoard(start.stack, board))
+        throw new Error('invalid indexed position');
+      if (remaining === FULL_BAG && !family.has(board)) throw new Error('unlisted indexed refill');
+      this.history = [start];
+    } else {
+      this.history = [{ state: initState(), stack: [] }];
+    }
+  }
 
-  next(): Step {
-    if (this.queue.length === 0) this.queue = shuffledBag(this.random);
-    const piece = this.queue.shift()!;
-    const turn = draw(this.state, piece);
-    if (!turn) throw new Error(`piece ${piece} is not in the bag`);
-    const move = choose(turn, this.family);
-    const outcome = play(turn, move);
-    if (outcome.kind !== 'played') throw new Error('the chosen move did not play');
-    const before = Array.from(this.state.board);
-    this.state = outcome.state;
-    this.index += 1;
-    this.totalLines += outcome.lines;
-    return {
-      index: this.index,
-      piece,
-      move,
-      before,
-      landed: Array.from(outcome.landed),
-      fullRows: outcome.fullRows,
-      after: Array.from(outcome.state.board),
-      lines: outcome.lines,
-      totalLines: this.totalLines,
-      remaining: outcome.state.remaining,
-      restKey: outcome.state.remaining === 0 ? boardKey(outcome.state.board) : null,
-    };
+  private get current(): Position {
+    return this.history.at(-1)!;
+  }
+
+  get snapshot(): Snapshot {
+    return { ...this.current, canUndo: this.history.length > 1 };
+  }
+
+  /** Both views use exactly the legal draws from the current position. */
+  choices(): Vertex {
+    const { state } = this.current;
+    const key = stateId(state);
+    if (this.live?.id !== key) {
+      this.live = this.prepared?.id === key ? this.prepared : choices(state, this.family);
+      this.prepared = undefined;
+    }
+    return this.live;
+  }
+
+  /** Prepare the forced refill's choices while the final piece is on screen. */
+  prepareRefill(): void {
+    const mask = this.current.state.remaining;
+    if (!mask || mask & (mask - 1)) return;
+    const edge = this.choices().edges[0]!;
+    if (this.prepared?.id !== edge.to) this.prepared = choices(edge.after, this.family);
+  }
+
+  advance(piece: Piece): void {
+    const edge = this.choices().edges.find((e) => e.piece === piece);
+    if (!edge) throw new Error('draw outside the current graph');
+    this.history.push({
+      stack: settle(this.current.stack, edge),
+      state: edge.after,
+      lastDraw: piece,
+    });
+    if (this.history.length > HISTORY_LIMIT + 1) this.history.shift();
+  }
+
+  back(count = 1): void {
+    if (!Number.isInteger(count) || count < 1 || count >= this.history.length)
+      throw new Error('outside the undo window');
+    this.history.length -= count;
   }
 }

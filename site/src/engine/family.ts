@@ -14,7 +14,7 @@ export const FAMILY_PIN = {
 } as const;
 
 /** 7^10: one key for every way to give ten columns a height from 0 to 6. */
-export const KEY_SPACE = 282475249;
+const KEY_SPACE = 282475249;
 
 /** Null unless every column is solid from the floor and at most six high. */
 export function boardKey(board: Board): number | null {
@@ -37,71 +37,102 @@ export function mirrorKey(key: number): number {
   return mirrored;
 }
 
+// Keys are even (7 and 1 have the same parity) and the file stores only the
+// smaller of each mirror pair. Split each half-key into a bucket and 12 low
+// bits. Two consecutive suffixes share three bytes, even across buckets.
+const LOW_BITS = 12;
+const BUCKET_SIZE = 1 << LOW_BITS;
+const BUCKETS = Math.ceil(KEY_SPACE / (2 * BUCKET_SIZE));
+
 export class Family {
-  // Every listed key is even, because a board's cell count is even and 7 is
-  // odd. One bit per even key.
   private constructor(
-    private readonly bits: Uint8Array,
+    private readonly offsets: Uint32Array,
+    private readonly suffixes: Uint8Array,
     readonly boards: number,
   ) {}
 
-  /**
-   * Decode the pinned gap stream: sorted keys, halved, stored as the gap to
-   * the previous entry in little-endian base-128 with a continuation bit.
-   * This inverts `emit` in proofs-bend/search-c/rule-player.c.
-   */
+  /** Decode the native player's sorted, gap-coded canonical half-keys. */
   static decode(gaps: Uint8Array): Family {
-    const bits = new Uint8Array(Math.ceil(KEY_SPACE / 16));
-    const set = (key: number): number => {
-      const half = key >>> 1;
-      const byte = half >>> 3;
-      const bit = 1 << (half & 7);
-      if ((bits[byte]! & bit) !== 0) return 0;
-      bits[byte] = bits[byte]! | bit;
-      return 1;
-    };
+    const offsets = new Uint32Array(BUCKETS + 1);
+    const suffixes = new Uint8Array(Math.ceil((FAMILY_PIN.stored * LOW_BITS) / 8));
     let position = 0;
-    let next = 0;
+    let half = -1;
     let boards = 0;
-    for (let entry = 0; entry < FAMILY_PIN.stored; entry++) {
-      let gap = 0;
+    let bucket = 0;
+
+    for (let i = 0; i < FAMILY_PIN.stored; i++) {
+      half++;
       for (let shift = 0; ; shift += 7) {
         if (position >= gaps.length || shift > 28) throw new Error('board list: bad entry');
         const byte = gaps[position++]!;
-        gap += (byte & 127) * 2 ** shift;
+        half += (byte & 127) * 2 ** shift;
         if (byte < 128) break;
       }
-      next += gap;
-      const key = 2 * next;
-      next += 1;
+      const key = 2 * half;
       if (key >= KEY_SPACE) throw new Error('board list: key out of range');
-      boards += set(key) + set(mirrorKey(key));
+      const mirror = mirrorKey(key);
+      if (mirror < key) throw new Error('board list: noncanonical key');
+      boards += mirror === key ? 1 : 2;
+
+      // Empty buckets share their end offset with the next bucket.
+      while (bucket < half >>> LOW_BITS) offsets[++bucket] = i;
+      const suffix = half & (BUCKET_SIZE - 1);
+      const at = (i * 3) >>> 1;
+      if (i & 1) {
+        suffixes[at] = suffixes[at]! | (suffix << 4);
+        suffixes[at + 1] = suffix >>> 4;
+      } else {
+        suffixes[at] = suffix;
+        suffixes[at + 1] = suffix >>> 8;
+      }
     }
     if (position !== gaps.length) throw new Error('board list: trailing bytes');
-    return new Family(bits, boards);
+    offsets.fill(FAMILY_PIN.stored, bucket + 1);
+    return new Family(offsets, suffixes, boards);
+  }
+
+  get indexBytes(): number {
+    return this.offsets.byteLength + this.suffixes.byteLength;
+  }
+
+  private suffix(i: number): number {
+    const at = (i * 3) >>> 1;
+    const pair = this.suffixes[at]! | (this.suffixes[at + 1]! << 8);
+    return i & 1 ? pair >>> 4 : pair & (BUCKET_SIZE - 1);
   }
 
   hasKey(key: number): boolean {
-    if ((key & 1) !== 0) return false;
-    const half = key >>> 1;
-    return (this.bits[half >>> 3]! & (1 << (half & 7))) !== 0;
+    if (!Number.isInteger(key) || key < 0 || key >= KEY_SPACE || key & 1) return false;
+    const mirror = mirrorKey(key);
+    const half = Math.min(key, mirror) >>> 1;
+    const bucket = half >>> LOW_BITS;
+    const target = half & (BUCKET_SIZE - 1);
+    let low = this.offsets[bucket]!;
+    let high = this.offsets[bucket + 1]!;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      const suffix = this.suffix(mid);
+      if (suffix === target) return true;
+      if (suffix < target) low = mid + 1;
+      else high = mid;
+    }
+    return false;
   }
 
-  /** True when the board, in either orientation, is a resting board. */
   has(board: Board): boolean {
     const key = boardKey(board);
     return key !== null && this.hasKey(key);
   }
 
-  /** Every listed key, both orientations, in ascending order. */
+  /** Visit each listed board once, including the other orientation if distinct. */
   forEachKey(visit: (key: number) => void): void {
-    const bits = this.bits;
-    for (let byte = 0; byte < bits.length; byte++) {
-      let value = bits[byte]!;
-      while (value !== 0) {
-        const low = value & -value;
-        visit((byte * 8 + (31 - Math.clz32(low))) * 2);
-        value ^= low;
+    for (let bucket = 0; bucket < BUCKETS; bucket++) {
+      const end = this.offsets[bucket + 1]!;
+      for (let i = this.offsets[bucket]!; i < end; i++) {
+        const key = 2 * (bucket * BUCKET_SIZE + this.suffix(i));
+        const mirror = mirrorKey(key);
+        visit(key);
+        if (mirror !== key) visit(mirror);
       }
     }
   }
@@ -145,18 +176,37 @@ export function sha256Hex(bytes: Uint8Array): string {
       w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) | 0;
     }
     let [a, b, c, d, e, f, g, hh] = h as unknown as [
-      number, number, number, number, number, number, number, number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
     ];
     for (let i = 0; i < 64; i++) {
       const s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
       const t1 = (hh + s1 + ((e & f) ^ (~e & g)) + K[i]! + w[i]!) | 0;
       const s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
       const t2 = (s0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-      hh = g; g = f; f = e; e = (d + t1) | 0;
-      d = c; c = b; b = a; a = (t1 + t2) | 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + t1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (t1 + t2) | 0;
     }
-    h[0] = h[0]! + a; h[1] = h[1]! + b; h[2] = h[2]! + c; h[3] = h[3]! + d;
-    h[4] = h[4]! + e; h[5] = h[5]! + f; h[6] = h[6]! + g; h[7] = h[7]! + hh;
+    h[0] = h[0]! + a;
+    h[1] = h[1]! + b;
+    h[2] = h[2]! + c;
+    h[3] = h[3]! + d;
+    h[4] = h[4]! + e;
+    h[5] = h[5]! + f;
+    h[6] = h[6]! + g;
+    h[7] = h[7]! + hh;
   }
   return Array.from(h, (word) => word.toString(16).padStart(8, '0')).join('');
 }

@@ -1,150 +1,237 @@
-// One turn of play. After seeing the current piece, pick the first placement
-// from which every possible order of the rest of the bag can still be played
-// through to a resting board. Nothing is stored between turns.
-// Ported from proofs-bend/Tetris/RefillPlayer.bend and RefillExact.bend.
-import { COLUMNS, clearRows, dropInto, fullRows, isLost, type Board, type State, type Turn } from './board';
+// The order of candidates matches the Bend player. Test every possible draw
+// before accepting a placement. Only the bag in hand enters the search.
+import {
+  COLUMNS,
+  clearRows,
+  draw,
+  dropInto,
+  fullRows,
+  isLost,
+  type Board,
+  type State,
+  type Turn,
+} from './board';
 import type { Family } from './family';
-import { EVERY_MOVE, PIECES, actions, pieceMask, type Move, type Piece } from './pieces';
+import {
+  EVERY_MOVE,
+  PIECES,
+  actions,
+  available,
+  pieceMask,
+  shapeWidth,
+  type Move,
+  type Piece,
+} from './pieces';
+import { DRAW_DEPTHS, placement, type DrawDepth, type Edge, type Vertex } from './routes';
+import { stateId } from './state-id';
 
-const I_BIT = pieceMask('I');
-const O_BIT = pieceMask('O');
+const CATALOG = PIECES.map((piece) => actions(piece));
+const SLOTS = 1 << 14;
+const RECENT_MOVES = 512;
+const PIECE_CELLS = 4;
+const SUBSETS = 1 << COLUMNS;
+const CACHE_MISS = 0;
+const LOSS = -1;
+const WIN = 1;
 
-// Cells above the lowest gap of a column: `c & (c + 1)` drops the solid run
-// at the bottom. A hard drop cannot fill a covered hole, so every row holding
-// such a cell must clear before the board can be hole-free again.
-function forcedRows(board: Board): number {
+// Cells above a covered hole must clear to reach a solid refill. Every empty
+// cell in such a row costs material, and the remaining pieces' spans must
+// cover all columns missing at least one of those cells.
+function required(board: Board, left: number) {
   let rows = 0;
   for (let i = 0; i < COLUMNS; i++) rows |= board[i]! & (board[i]! + 1);
-  return rows;
-}
-
-// One bit per column that lacks a cell on some forced row.
-function gapColumns(board: Board, rows: number): number {
-  let columns = 0;
-  for (let i = 0; i < COLUMNS; i++) if ((board[i]! & rows) !== rows) columns |= 1 << i;
-  return columns;
-}
-
-// Spend one piece of width `w` starting at the first uncovered column.
-function cover(gaps: number, w: number): number {
-  const first = gaps & -gaps;
-  return gaps & ~((first << w) - 1);
-}
-
-function possible(gaps: number, x: number, y: number): boolean {
-  return cover(cover(gaps, x), y) === 0 || cover(cover(gaps, y), x) === 0;
-}
-
-const widest = (bag: number): number => ((bag & I_BIT) === 0 ? 3 : 4);
-const narrowest = (bag: number): number => ((bag & O_BIT) === 0 ? 3 : 2);
-
-function two(gaps: number, bag: number): boolean {
-  return possible(gaps, widest(bag), narrowest(bag));
-}
-
-function three(gaps: number, bag: number): boolean {
-  const x = widest(bag);
-  const y = narrowest(bag);
-  return (
-    two(cover(gaps, 3), bag) || possible(cover(gaps, x), y, 3) || possible(cover(gaps, y), x, 3)
-  );
-}
-
-// Can the pieces still to come reach every column that needs a cell?
-function reachable(left: number, gaps: number, bag: number): boolean {
-  if (left === 1) return cover(gaps, bag === O_BIT ? 2 : widest(bag)) === 0;
-  if (left === 2) return two(gaps, bag);
-  if (left === 3) return three(gaps, bag);
-  return true;
-}
-
-// Every empty cell on a forced row costs one of the cells still to be placed.
-function affordable(board: Board, rows: number, left: number): boolean {
-  let cost = 0;
+  if (!rows) return 0;
+  let missing = 0;
+  let budget = PIECE_CELLS * left;
   for (let i = 0; i < COLUMNS; i++) {
-    let missing = rows & ~board[i]!;
-    while (missing !== 0) {
-      missing &= missing - 1;
-      cost++;
+    let bits = rows & ~board[i]!;
+    if (!bits) continue;
+    missing |= 1 << i;
+    for (; bits; bits &= bits - 1) {
+      if (--budget < 0) return -1;
     }
   }
-  return cost <= 4 * left;
+  return missing;
 }
 
-/**
- * A quick rejection: false only when `left` more pieces cannot possibly
- * leave a hole-free board. It never denies a move on its own; `choose`
- * falls back to an unpruned search when the pruned one finds nothing.
- */
-export function feasible(left: number, state: State): boolean {
-  const rows = forcedRows(state.board);
-  if (!reachable(left, gapColumns(state.board, rows), state.remaining)) return false;
-  return rows === 0 || affordable(state.board, rows, left);
+// Each piece has maximal width at rotation zero. Work up from the empty
+// bag, trying every shift of that width and ignoring vertical alignment.
+// Failure is conclusive. Success only permits a real placement test.
+function spans() {
+  const can = new Uint8Array((1 << PIECES.length) * SUBSETS);
+  can[0] = 1;
+  for (let mask = 1; mask < 1 << PIECES.length; mask++) {
+    const piece = PIECES[31 - Math.clz32(mask)]!;
+    const width = shapeWidth(piece, 0);
+    const rest = (mask ^ pieceMask(piece)) * SUBSETS;
+    for (let gaps = 0; gaps < SUBSETS; gaps++) {
+      for (let start = 0; start <= COLUMNS - width; start++) {
+        const span = ((1 << width) - 1) << start;
+        if (can[rest + (gaps & ~span)]) {
+          can[mask * SUBSETS + gaps] = 1;
+          break;
+        }
+      }
+    }
+  }
+  return can;
 }
 
-// One scratch board per ply, so the search allocates nothing.
-const scratch: Board[] = Array.from({ length: 9 }, () => new Uint32Array(COLUMNS));
+const cover = spans();
+const footprint = PIECES.map((p, i) =>
+  CATALOG[i]!.map((m) => ((1 << shapeWidth(p, m.rotation)) - 1) << m.column),
+);
 
-const CATALOG: readonly (readonly Move[])[] = PIECES.map((piece) => actions(piece));
+/** A bounded cache shared across the possible pieces and subsequent turns.
+ * A hash only selects a slot. All ten physical columns and the nonempty bag
+ * must match. An eviction changes the work needed, never the answer. */
+class Answers {
+  // Keep only the moves, so undo or restart can replay a recent choice
+  // without retaining its landed board, stack or descendant graph.
+  readonly moves = new Map<string, Move>();
+  private keys = new Uint32Array(SLOTS * COLUMNS);
+  private masks = new Uint8Array(SLOTS);
+  private results = new Int8Array(SLOTS);
 
-/**
- * `board` is a position reached with `left` pieces still in the bag `bag`.
- * True when every order of those pieces can be answered through to a
- * resting board.
- */
-function wins(family: Family, pruned: boolean, left: number, board: Board, bag: number): boolean {
+  get(slot: number, board: Board, bag: number) {
+    if (this.masks[slot] !== bag) return CACHE_MISS;
+    const base = slot * COLUMNS;
+    for (let i = 0; i < COLUMNS; i++) if (this.keys[base + i] !== board[i]) return CACHE_MISS;
+    return this.results[slot]!;
+  }
+
+  put(slot: number, board: Board, bag: number, answer: boolean) {
+    this.keys.set(board, slot * COLUMNS);
+    this.masks[slot] = bag;
+    this.results[slot] = answer ? WIN : LOSS;
+    return answer;
+  }
+}
+
+function index(board: Board, bag: number) {
+  let hash = bag;
+  for (let i = 0; i < COLUMNS; i++) hash = Math.imul(hash ^ board[i]!, 0x9e3779b1);
+  return (hash ^ (hash >>> 16)) & (SLOTS - 1);
+}
+
+const caches = new WeakMap<Family, Answers>();
+const scratch: Board[] = PIECES.map(() => new Uint32Array(COLUMNS));
+
+function wins(
+  family: Family,
+  memo: Answers | undefined,
+  left: number,
+  board: Board,
+  bag: number,
+  hints: Uint8Array,
+): boolean {
   if (left === 0) return bag === 0 && family.has(board);
-  if (pruned && !feasible(left, { board, remaining: bag })) return false;
-  const next = scratch[left]!;
+  const gaps = memo ? required(board, left) : 0;
+  if (memo && (gaps < 0 || !cover[bag * SUBSETS + gaps])) return false;
+  const slot = index(board, bag);
+  const saved = memo?.get(slot, board, bag);
+  if (saved) return saved === WIN;
+  const next = scratch[left - 1]!;
   for (let p = 0; p < PIECES.length; p++) {
     const bit = 1 << p;
     if ((bag & bit) === 0) continue;
     const piece = PIECES[p]!;
-    const moves = pruned ? CATALOG[p]! : EVERY_MOVE;
+    const moves = memo ? CATALOG[p]! : EVERY_MOVE;
+    const offset = (bag ^ bit) * SUBSETS;
+    const spans = footprint[p]!;
     let answered = false;
-    for (let m = 0; m < moves.length; m++) {
+    // Prefer the last success for this shape. A placement in the same
+    // columns may work after other draws. Check it as usual, then try
+    // every other catalog entry once in the original order.
+    const first = hints[p]!;
+    for (let i = 0; i < moves.length; i++) {
+      const m = i === 0 ? first : i <= first ? i - 1 : i;
+      if (gaps && !cover[offset + (gaps & ~spans[m]!)]) continue;
       if (!dropInto(board, piece, moves[m]!, next)) continue;
       clearRows(next, fullRows(next));
       if (isLost(next)) continue;
-      if (wins(family, pruned, left - 1, next, bag & ~bit)) {
+      if (wins(family, memo, left - 1, next, bag ^ bit, hints)) {
+        hints[p] = m;
         answered = true;
         break;
       }
     }
-    if (!answered) return false;
+    if (!answered) return memo ? memo.put(slot, board, bag, false) : false;
   }
-  return true;
+  return memo ? memo.put(slot, board, bag, true) : true;
 }
 
 function firstWinning(
   family: Family,
-  pruned: boolean,
+  memo: Answers | undefined,
   turn: Turn,
   left: number,
   moves: readonly Move[],
 ): Move | null {
-  const next = scratch[left + 1]!;
+  // Each search has its own hints. The visible answer must still be
+  // the first winning move in catalog order, even after an undo.
+  const hints = new Uint8Array(PIECES.length);
+  const next = scratch[left]!;
   for (const move of moves) {
     if (!dropInto(turn.board, turn.current, move, next)) continue;
     clearRows(next, fullRows(next));
     if (isLost(next)) continue;
-    if (wins(family, pruned, left, next, turn.remaining)) return move;
+    if (wins(family, memo, left, next, turn.remaining, hints)) return move;
   }
   return null;
 }
 
-function popcount(bits: number): number {
-  let count = 0;
-  for (; bits !== 0; bits &= bits - 1) count++;
-  return count;
+/** First legal answer that can return to the family for every bag order. */
+export function choose(turn: Turn, family: Family): Move {
+  let left = 0;
+  for (let mask = turn.remaining; mask; mask &= mask - 1) left++;
+  let memo = caches.get(family);
+  if (!memo) {
+    memo = new Answers();
+    caches.set(family, memo);
+  }
+  const key = turn.board.join('.') + '/' + turn.remaining + turn.current;
+  const known = memo.moves.get(key);
+  if (known) return known;
+  const move =
+    firstWinning(family, memo, turn, left, actions(turn.current)) ??
+    firstWinning(family, undefined, turn, left, EVERY_MOVE);
+  if (!move) throw new Error('no legal reply');
+  if (memo.moves.size === RECENT_MOVES) memo.moves.delete(memo.moves.keys().next().value!);
+  memo.moves.set(key, move);
+  return move;
 }
 
-/** The move to play. Throws when no placement keeps every order playable. */
-export function choose(turn: Turn, family: Family): Move {
-  const left = popcount(turn.remaining);
-  const move =
-    firstWinning(family, true, turn, left, actions(turn.current as Piece)) ??
-    firstWinning(family, false, turn, left, EVERY_MOVE);
-  if (!move) throw new Error('no legal reply');
-  return move;
+export function reply(state: State, piece: Piece, family: Family, from = stateId(state)): Edge {
+  const turn = draw(state, piece);
+  if (!turn) throw new Error('piece outside the bag');
+  const edge = placement(from, turn, choose(turn, family));
+  if (!edge.after.remaining && !family.has(edge.after.board)) throw new Error('unlisted refill');
+  return edge;
+}
+
+/** Every legal draw from this exact position, with one reply per draw. */
+export function choices(state: State, family: Family): Vertex {
+  const id = stateId(state);
+  const edges = available(state.remaining).map((p) => reply(state, p, family, id));
+  return { id, state, edges };
+}
+
+/** Expand settled states only once, even when several draw orders reach them.
+ * Keep the incoming edges separate because their landings can differ. */
+export function continuations(root: Vertex, depth: DrawDepth, family: Family) {
+  if (!DRAW_DEPTHS.includes(depth)) throw new RangeError('unsupported draw depth');
+  const replies = new Map<string, Edge[]>();
+  let frontier = root.edges;
+  for (let level = 1; level < depth; level++) {
+    const next: Edge[] = [];
+    for (const edge of frontier) {
+      if (replies.has(edge.to)) continue;
+      const { edges } = choices(edge.after, family);
+      replies.set(edge.to, edges);
+      next.push(...edges);
+    }
+    frontier = next;
+  }
+  return replies;
 }

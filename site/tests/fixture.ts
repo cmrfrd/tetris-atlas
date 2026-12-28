@@ -1,10 +1,12 @@
 // The recorded native game: "READY", then one answer per piece as produced by
 // `rule-player-ready`. Each answer is rotation in the Rust engine's degrees,
 // left column, lines cleared, remaining bag mask, then ten column masks.
-import { readFileSync } from 'node:fs';
 import { PIECES, pieceMask, type Piece } from '../src/engine/pieces';
 
-export interface RecordedMove {
+const game = await Bun.file(import.meta.dir + '/fixtures/ready-game.txt').text();
+const gaps = await Bun.file(import.meta.dir + '/../src/family/leaf.gaps').bytes();
+
+interface RecordedMove {
   piece: Piece;
   degrees: number;
   column: number;
@@ -14,7 +16,7 @@ export interface RecordedMove {
 }
 
 export function loadGame(): RecordedMove[] {
-  const rows = readFileSync('tests/fixtures/ready-game.txt', 'utf8').trim().split('\n');
+  const rows = game.trim().split('\n');
   if (rows[0] !== 'READY') throw new Error('fixture has no READY header');
   let previous = 0;
   return rows.slice(1).map((row) => {
@@ -30,5 +32,17 @@ export function loadGame(): RecordedMove[] {
 }
 
 export function readGaps(): Uint8Array {
-  return new Uint8Array(readFileSync('src/family/leaf.gaps'));
+  return gaps.slice();
 }
+
+// Starting empty, the last O clears both remaining rows. The available
+// pieces must also reset before we consider this a return to the root.
+export const RETURN_TO_EMPTY: readonly Piece[] = [
+  'LZTJSIO',
+  'JIOZLTS',
+  'LTJZSIO',
+  'TLSJZIO',
+  'LJSZTIO',
+]
+  .join('')
+  .split('') as Piece[];

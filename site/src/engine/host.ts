@@ -1,45 +1,68 @@
-// The worker's behaviour, kept apart from the worker entry so it can be
-// tested without a real worker or an inlined asset.
-import { densityRaster } from './address';
 import { FAMILY_PIN, Family, sha256Hex } from './family';
 import type { FromWorker, ToWorker } from './protocol';
-import { Session, cryptoRandom } from './session';
+import { continuations } from './player';
+import type { DrawDepth, Vertex } from './routes';
+import { Session } from './session';
 
-export interface HostDeps {
-  /** The embedded board list. */
+interface HostDeps {
   bytes(): Uint8Array;
-  post(message: FromWorker, transfer?: Transferable[]): void;
-  random?: () => number;
+  post(message: FromWorker): void;
+}
+
+// A preview failure must leave the validated move and session intact.
+function expand(root: Vertex, depth: DrawDepth, family: Family) {
+  try {
+    return continuations(root, depth, family);
+  } catch {
+    return undefined;
+  }
 }
 
 export function createHost(deps: HostDeps): (message: ToWorker) => void {
-  let session: Session | null = null;
-  let family: Family | null = null;
-
-  const load = (): void => {
-    try {
-      const bytes = deps.bytes();
-      if (bytes.length !== FAMILY_PIN.bytes || sha256Hex(bytes) !== FAMILY_PIN.sha256) {
-        throw new Error('board list does not match its pin');
-      }
-      const decoded = Family.decode(bytes);
-      if (decoded.boards !== FAMILY_PIN.boards) throw new Error('unexpected board count');
-      family = decoded;
-      session = new Session(decoded, deps.random ?? cryptoRandom);
-      deps.post({ type: 'ready', boards: decoded.boards });
-    } catch {
-      session = null;
-      family = null;
-      deps.post({ type: 'failed' });
-    }
-  };
-
+  let family: Family | undefined;
+  let session: Session | undefined;
   return (message) => {
-    if (message.type === 'load') load();
-    else if (message.type === 'next' && session) deps.post({ type: 'step', step: session.next() });
-    else if (message.type === 'raster' && family) {
-      const counts = densityRaster(family, message.size);
-      deps.post({ type: 'raster', size: message.size, counts }, [counts.buffer]);
+    try {
+      if (message.type === 'load') {
+        const bytes = deps.bytes();
+        if (bytes.length !== FAMILY_PIN.bytes || sha256Hex(bytes) !== FAMILY_PIN.sha256) {
+          throw new Error('board list does not match its pin');
+        }
+        family = Family.decode(bytes);
+        if (family.boards !== FAMILY_PIN.boards || !family.hasKey(0)) {
+          throw new Error('unexpected board family');
+        }
+        session = undefined;
+        deps.post({ type: 'ready', boards: family.boards });
+      } else if (message.type === 'expand') {
+        if (!family) return;
+        const replies = expand(message.root, message.depth, family);
+        deps.post({ type: 'branches', request: message.request, replies });
+      } else if (family) {
+        if (message.type === 'start') session = new Session(family, message.at);
+        else if (message.type === 'draw') {
+          for (const piece of message.pieces) session?.advance(piece);
+        } else session?.back();
+        if (!session) return;
+        const current = session.choices();
+        const { depth } = message;
+        // Send all requested rings with the new board so playback never
+        // paints a single ring between two fully expanded positions.
+        const expansion =
+          depth && depth > 1 ? { depth, replies: expand(current, depth, family) } : undefined;
+        deps.post({
+          type: 'scene',
+          token: message.token,
+          snapshot: session.snapshot,
+          current,
+          expansion,
+        });
+        session.prepareRefill();
+      }
+    } catch {
+      family = undefined;
+      session = undefined;
+      deps.post({ type: 'failed', reason: message.type === 'load' ? 'data' : 'play' });
     }
   };
 }

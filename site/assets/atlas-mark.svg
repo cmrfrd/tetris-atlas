@@ -1,0 +1,16 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="-.15 -.15 7.3 6.3"
+  stroke="#2B2B48"
+  stroke-width=".22"
+  stroke-linejoin="round"
+>
+  <title>Tetris Atlas</title>
+  <path id="L" fill="#7FD3CF" d="M2 0h3v1H3v1H2Z" />
+  <path id="T" fill="#FFE873" d="M1 1h1v1h1v1H0V2h1Z" />
+  <path id="Z" fill="#8FD6A0" d="M4 1h2v1h1v1H5V2H4Z" />
+  <path id="S" fill="#B5A4F0" d="M4 2h1v1h1v2H5V4H4Z" />
+  <path id="I" fill="#FF9CCB" d="M0 3h4v1H0Z" />
+  <path id="O" fill="#7DBDE8" d="M0 4h2v2H0Z" />
+  <path id="J" fill="#FF9E7D" d="M6 3h1v3H5V5h1Z" />
+</svg>
