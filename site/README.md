@@ -239,8 +239,14 @@ In standalone mode, it plays a short random sequence from empty and
 opens the resulting position. Both buttons pause on the new board,
 clear undo history and keep the current view and speed.
 
-Space toggles playback. Left arrow goes back and right arrow draws a random
-piece. A piece letter chooses that draw. Brackets adjust speed. Escape leaves inspection.
+Tab into the Interactive diagram once at any depth. Left and right cycle
+through possible draws from the same board. Up returns to the preceding
+draw and down previews the next one. Enter or Space follows the focused path.
+Tab or Shift+Tab leaves the diagram.
+
+Outside the diagram, Space toggles playback. Left arrow goes back and right arrow
+draws a random piece. A piece letter chooses that draw. Brackets adjust speed.
+Escape leaves inspection.
 Reduced-motion preferences start the game paused and skip animated drops.
 
 ### Follow a loop

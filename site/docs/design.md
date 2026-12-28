@@ -47,6 +47,11 @@ one, two and three. A prefix can cross a refill. On demand the worker
 expands each settled State ID once per request using the same player as
 the live session. It never supplies future draws to the placement rule.
 Separate paths to one state retain their different landing previews.
+The diagram has one Tab stop, identified by the draw path. Left and right
+cycle through siblings. Up visits the parent and down visits its first child.
+At the root or deepest ring, an arrow with no destination keeps focus in
+place. After reducing depth, Tab returns to the closest visible prefix.
+Enter or Space selects the focused path.
 Hover or focus highlights the paths that meet there. Selecting a path
 in a live game records every draw for undo. When browsing, the destination
 opens as one inspection and Back restores the previous inspected board.
@@ -217,7 +222,7 @@ would require index reads. These codes work directly from the state.
 
 ### Playback and starting positions
 
-**Step forward** and the right arrow key sample uniformly from the outgoing
+**Step forward** and the right arrow key outside the diagram sample uniformly from the outgoing
 edges of the displayed board. Each remaining piece has one edge. A preview
 or an undo never fixes the next draw. Choosing a specific piece or arrow
 follows that edge directly. After a manual drop, the well shows the settled

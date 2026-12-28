@@ -7,7 +7,7 @@ import { Action } from './action';
 import { arrow } from './arrows';
 import { GraphCamera } from './camera';
 import { Help } from './help';
-import type { Branch } from './draw-layout';
+import { adjacentBranch, type Branch } from './draw-layout';
 import { Explorer } from './explorer';
 import { DrawTree } from './draw-tree';
 import { Silhouette, thumbnail } from './graphics';
@@ -59,6 +59,7 @@ function rim(board: Board, size: number, angle: number) {
 
 interface ChoiceProps {
   branch: Branch;
+  tabIndex: 0 | -1;
   live: boolean;
   disabled: boolean;
   selected: boolean;
@@ -70,6 +71,7 @@ interface ChoiceProps {
 
 const Choice = memo(function Choice({
   branch,
+  tabIndex,
   live,
   disabled,
   selected,
@@ -79,6 +81,7 @@ const Choice = memo(function Choice({
   popup,
 }: ChoiceProps) {
   const {
+    is: tree,
     trace,
     inspector: {
       game: { preview, selectPath },
@@ -115,7 +118,7 @@ const Choice = memo(function Choice({
     <g
       className="choice"
       role="button"
-      tabIndex={0}
+      tabIndex={tabIndex}
       data-piece={piece}
       data-path={code}
       data-target={edge.to}
@@ -129,16 +132,28 @@ const Choice = memo(function Choice({
         if (e.pointerType !== 'touch' && !e.buttons) activate(e.currentTarget, e);
       }}
       onPointerLeave={() => trace()}
-      onFocus={(event) => activate(event.currentTarget)}
+      onFocus={(event) => {
+        tree.focusPath = code;
+        activate(event.currentTarget);
+      }}
       onBlur={() => trace()}
       onClick={(event) => {
         if (!event.defaultPrevented && !disabled) selectPath(path);
       }}
       onKeyDown={(e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
           if (!disabled) selectPath(path);
+          return;
         }
+        const next = adjacentBranch(tree.layout.branches, branch, e.key);
+        if (!next) return;
+        // Consume boundary arrows too, so they never trigger game shortcuts.
+        e.preventDefault();
+        e.currentTarget.ownerSVGElement
+          ?.querySelector<SVGGElement>(`.choice[data-path="${next.code}"]`)
+          ?.focus({ preventScroll: true });
       }}
     >
       <g
@@ -201,6 +216,7 @@ function PathPreview({
 
 export function Neighborhood() {
   const {
+    tabStop,
     trace,
     attach,
     active,
@@ -248,6 +264,7 @@ export function Neighborhood() {
                   <Choice
                     key={b.code}
                     branch={b}
+                    tabIndex={b === tabStop ? 0 : -1}
                     live={live}
                     disabled={disabled}
                     selected={main === b.edge || b === active}

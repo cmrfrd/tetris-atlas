@@ -18,6 +18,10 @@ function InteractiveGuide() {
         Draw depth shows up to three draws ahead. Pick a board to follow its path. Back undoes one
         draw at a time in a live game.
       </p>
+      <p>
+        Tab into the diagram. Use ← and → to switch pieces, ↑ to go back one level and ↓ to
+        preview the next draw. Press Enter or Space to follow the path.
+      </p>
       {archive && (
         <p>
           Pause to browse other boards. Indigo cells have no recorded color. Play starts from your
@@ -81,7 +85,9 @@ export function ViewControls() {
       </Action>
       <Help key={title} title={title} kind="view">
         {inspection ? <InteractiveGuide /> : <NetworkGuide />}
-        <p className="keys">Space · Play or pause &nbsp; ← · Back &nbsp; → · Draw a random piece</p>
+        {!inspection && (
+          <p className="keys">Space · Play or pause &nbsp; ← · Back &nbsp; → · Draw a random piece</p>
+        )}
       </Help>
     </div>
   );

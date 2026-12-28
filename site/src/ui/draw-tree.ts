@@ -31,6 +31,7 @@ export class DrawTree extends Model {
   inspector = get(Inspection);
   camera = get(Camera);
   hover?: Branch;
+  focusPath = '';
   private result?: Expansion & { root: Vertex };
   private _cursor?: Anchor;
   private _popup?: HTMLDivElement;
@@ -56,6 +57,16 @@ export class DrawTree extends Model {
   get disabled() {
     const { busy, moving, awaitingPosition } = this.inspector.game;
     return busy || moving || awaitingPosition;
+  }
+
+  /** When depth shrinks, keep the nearest visible draw in the same path. */
+  get tabStop() {
+    const { branches } = this.layout;
+    for (let code = this.focusPath; code; code = code.slice(0, -1)) {
+      const match = branches.find((branch) => branch.code === code);
+      if (match) return match;
+    }
+    return branches[0];
   }
 
   get aimed() {

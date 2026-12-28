@@ -16,6 +16,22 @@ export interface Branch extends Point {
   code: string;
 }
 
+/** Navigate by draw prefix. Distinct paths can reach the same board. */
+export function adjacentBranch(branches: Branch[], current: Branch, key: string) {
+  switch (key) {
+    case 'ArrowUp':
+      return branches.find((branch) => branch === current.parent) ?? current;
+    case 'ArrowDown':
+      return branches.find((branch) => branch.parent === current) ?? current;
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      const siblings = branches.filter((branch) => branch.parent === current.parent);
+      const step = key === 'ArrowLeft' ? -1 : 1;
+      return siblings.at((siblings.indexOf(current) + step) % siblings.length);
+    }
+  }
+}
+
 /** One sector per prefix. The children of a forced draw fan out instead of
  * wrapping around the center, including when that draw refills the bag. */
 export function drawLayout(

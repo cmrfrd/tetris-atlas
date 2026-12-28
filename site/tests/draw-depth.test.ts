@@ -8,7 +8,7 @@ import { choices, continuations } from '../src/engine/player';
 import type { DrawDepth } from '../src/engine/routes';
 import { Session } from '../src/engine/session';
 import { matchesBoard, settle } from '../src/engine/stack';
-import { drawLayout } from '../src/ui/draw-layout';
+import { adjacentBranch, drawLayout } from '../src/ui/draw-layout';
 import { readGaps, loadGame } from './fixture';
 
 const family = Family.decode(readGaps());
@@ -44,6 +44,33 @@ test('every landing is present in draw order even when two paths have one destin
     if (path.length < 3) {
       expect(replies.get(edge.to)!.map((e) => e.piece)).toEqual(available(edge.after.remaining));
     }
+  }
+});
+
+test('arrows reach every drawn path and never skip a forced draw or a bag refill', () => {
+  const game = new Session(family);
+  for (const { piece } of loadGame().slice(0, 7)) {
+    const node = game.choices();
+    const next = continuations(node, 3, family);
+    for (const depth of [1, 2, 3] as const) {
+      const { branches } = drawLayout(node, next, depth, 840, 540);
+      const byCode = new Map(branches.map((branch) => [branch.code, branch]));
+      for (const branch of branches) {
+        const { code, edge } = branch;
+        const parent = byCode.get(code.slice(0, -1));
+        const pieces = available((parent?.edge.after ?? node.state).remaining);
+        const i = pieces.indexOf(edge.piece);
+        const sibling = (step: number) =>
+          byCode.get(code.slice(0, -1) + pieces[(i + step + pieces.length) % pieces.length]);
+        const child = byCode.get(code + available(edge.after.remaining)[0]);
+        expect(adjacentBranch(branches, branch, 'ArrowUp')).toBe(parent ?? branch);
+        expect(adjacentBranch(branches, branch, 'ArrowDown')).toBe(child ?? branch);
+        expect(adjacentBranch(branches, branch, 'ArrowLeft')).toBe(sibling(-1));
+        expect(adjacentBranch(branches, branch, 'ArrowRight')).toBe(sibling(1));
+        expect(adjacentBranch(branches, branch, 'Tab')).toBeUndefined();
+      }
+    }
+    game.advance(piece);
   }
 });
 

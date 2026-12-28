@@ -1807,6 +1807,73 @@ test('deep previews follow the pointer, flip at the edge and anchor keyboard foc
   await expect(pile(page)).toHaveAttribute('data-state', start);
 });
 
+test('one Tab stop reaches the whole diagram, and arrows only preview paths inside it', async ({
+  page,
+}) => {
+  await open(page);
+  const depth = button(page, 'Show 3 draws');
+  const branch = (path: string) => pile(page).locator(`.choice[data-path="${path}"]`);
+  const stops = pile(page).locator('.choice[tabindex="0"]');
+  await depth.click();
+  await expect(pile(page).locator('.choice')).toHaveCount(259);
+  await expect(stops).toHaveCount(1);
+  await depth.focus();
+  for (const [key, path] of [
+    ['Tab', 'I'],
+    ['ArrowUp', 'I'],
+    ['ArrowLeft', 'Z'],
+    ['ArrowRight', 'I'],
+    ['ArrowRight', 'J'],
+    ['ArrowDown', 'JI'],
+    ['ArrowLeft', 'JZ'],
+    ['ArrowRight', 'JI'],
+    ['ArrowDown', 'JIL'],
+    ['ArrowDown', 'JIL'],
+    ['ArrowUp', 'JI'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(branch(path)).toBeFocused();
+    await expect(stops).toHaveAttribute('data-path', path);
+  }
+  await expect(page.locator('.path-preview')).toContainText('J → I');
+  await expect(pile(page)).toHaveAttribute('data-state', start);
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Return to graph')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(branch('JI')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(depth).toBeFocused();
+
+  await button(page, 'Show 1 draw').click();
+  await expect(stops).toHaveAttribute('data-path', 'J');
+  await depth.focus();
+  await page.keyboard.press('Tab');
+  await expect(branch('J')).toBeFocused();
+  const target = await branch('J').getAttribute('data-target');
+  await page.keyboard.press('Enter');
+  await expect(pile(page)).toHaveAttribute('data-state', target!);
+  await expect(stops).toHaveCount(1);
+  await button(page, 'Return to graph').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(pile(page)).toHaveAttribute('data-state', start);
+  await page.keyboard.press('ArrowRight');
+  await expect(pile(page)).not.toHaveAttribute('data-state', start);
+});
+
+test('Space follows the focused path even when another path has the same target', async ({ page }) => {
+  await open(page);
+  await button(page, 'Show 3 draws').click();
+  const path = pile(page).locator('.choice[data-path="ISO"]');
+  await path.focus();
+  const prior = await pile(page).locator('.choice[data-path="IS"]').getAttribute('data-target');
+  await page.keyboard.press('Space');
+  await expect(pile(page)).toHaveAttribute('data-state', 'KPKFR');
+  await expect(button(page, 'Play')).toBeEnabled();
+  await button(page, 'Back one piece').click();
+  await expect(pile(page)).toHaveAttribute('data-state', prior!);
+});
+
 test('draw depth traces convergent paths without playing them and undo visits each intermediate board', async ({
   page,
 }) => {
