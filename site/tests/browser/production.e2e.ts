@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
+import type { Manifest } from '../../src/engine/archive-format';
 import { checkIndexedBoard } from './board';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -378,6 +379,34 @@ test('State ID search retains the query and current board across a connection lo
   await field.press('Enter');
   await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
   expect(await checkIndexedBoard(page)).toBe('297X');
+});
+
+test('a cached directory with the wrong length cannot substitute the empty board for position 2', async ({
+  page,
+}) => {
+  await page.route(manifest, async (route) => {
+    const response = await route.fetch();
+    const index: Manifest = await response.json();
+    const rootGroup = index.runs[0]![0];
+    const later = index.runs.findIndex(([group, depth]) => group === rootGroup && depth > 0);
+    expect(later).toBeGreaterThan(0);
+    index.hashes[later] = index.hashes[0]!;
+    await route.fulfill({ json: index });
+  });
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await jump(page, '2');
+  await expect(button(page, 'Retry')).toBeVisible();
+  await expect(rank(page)).toHaveValue('1');
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+
+  await page.unroute(manifest);
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await jump(page, '2');
+  await expect(rank(page)).toHaveValue('2');
+  expect(await checkIndexedBoard(page)).toBe('CQZ');
 });
 
 test('truncated data never replaces the last confirmed position and retry opens the intended board', async ({

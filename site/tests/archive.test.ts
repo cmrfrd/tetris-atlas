@@ -3,7 +3,7 @@ import { first, singlePosition } from './graph-fixture';
 import { browserGlobals } from './globals';
 import { graphRoot } from '../server/graph/source';
 import { Archive, openArchive, physicalKey, vertex, type ReadBytes } from '../src/engine/archive';
-import { GRAPH_READ_BYTES } from '../src/engine/archive-format';
+import { GRAPH_READ_BYTES, PAGE_ROWS } from '../src/engine/archive-format';
 import { cellCount, initState } from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
 import { Family, sha256Hex } from '../src/engine/family';
@@ -144,6 +144,36 @@ test('the index rejects truncation, missing states and mismatched content', asyn
     await expect(bad.find(initState())).rejects.toThrow('Incorrect graph page');
   }
 });
+
+test.each([2, PAGE_ROWS + 1])(
+  'a reused digest cannot change the expected length of a run with %i rows',
+  async (count) => {
+    const { manifest, pages } = singlePosition();
+    // Reuse the root directory for a later run in the same group. Two rows
+    // give a longer data page. More than one page also needs a longer directory.
+    for (let depth = 1; depth <= RETURN_TO_EMPTY.length; depth++) {
+      const mask = FULL_BAG >> (depth % PIECES.length);
+      const group = partition(mask - 1, classAfter(depth));
+      const rows = depth === RETURN_TO_EMPTY.length ? count : 1;
+      manifest.runs.push([group, depth, 0, rows, depth]);
+      manifest.hashes.push(manifest.hashes[0]!);
+      manifest.nodes += rows;
+      manifest.edges += rows * cycle[group]!.edges.length;
+    }
+    const group = projectPartition(initState());
+    for (const warm of [false, true]) {
+      const read = vi.fn<ReadBytes>(async (name) => (name === 'pages' ? pages : first));
+      const archive = new Archive(manifest, read);
+      if (warm) expect((await archive.at(group, 0)).id).toBe('3Z');
+      await expect(archive.at(group, 1)).rejects.toThrow('Incorrect graph page');
+      if (warm) {
+        expect((await archive.at(group, 0)).id).toBe('3Z');
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(archive.cachedBytes).toBe(pages.length + first.length);
+      }
+    }
+  },
+);
 
 test('a valid page digest cannot excuse a board with the wrong residue for its layer', async () => {
   const { manifest, pages } = singlePosition();

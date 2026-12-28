@@ -221,10 +221,12 @@ export class Archive {
     if (size < 1 || size > GRAPH_READ_BYTES) throw new Error('Graph read outside budget');
     signal?.throwIfAborted();
     const cached = this.cache.get(digest);
-    if (cached) return cached;
-    const data = await this.read(name, offset, size, signal);
+    const data = cached ?? (await this.read(name, offset, size, signal));
     signal?.throwIfAborted();
-    if (data.length !== size || sha256Hex(data) !== digest) throw new Error('Incorrect graph page');
+    // A digest authenticates the bytes, but the expected length belongs to the run.
+    if (data.length !== size || (!cached && sha256Hex(data) !== digest))
+      throw new Error('Incorrect graph page');
+    if (cached) return cached;
     if (!this.cache.has(digest)) {
       while (this.bytes + size > CACHE_BYTES) {
         const first = this.cache.keys().next().value!;
