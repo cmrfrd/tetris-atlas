@@ -91,7 +91,7 @@ test('a single global position skips empty bags and rejects invalid ranks before
   const only = await archive.atRank(0, signal);
   expect(only).toMatchObject({ group: 126, index: 0, state: initState() });
   expect(read).toHaveBeenCalledTimes(2);
-  expect(read.mock.calls.every((call) => call[3] === signal)).toBe(true);
+  expect(read.mock.calls.every((call) => call[3].signal === signal)).toBe(true);
 });
 
 disk(

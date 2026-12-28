@@ -1,5 +1,6 @@
 import { physicalKey, type Archive, type RecordNode } from './archive';
 import type { State } from './board';
+import { CorruptPage, GraphRequest } from './graph-request';
 
 export type Position = State | { group: number; index: number };
 
@@ -14,15 +15,16 @@ export class PositionReader {
   private pending?: {
     key: bigint | string;
     controller: AbortController;
+    request: GraphRequest;
     result: Promise<RecordNode | undefined>;
   };
 
   constructor(private readonly archive: Archive) {}
 
-  private lookup(target: Position, signal: AbortSignal) {
+  private lookup(target: Position, request: GraphRequest) {
     return 'board' in target
-      ? this.archive.find(target, signal)
-      : this.archive.at(target.group, target.index, signal);
+      ? this.archive.find(target, request)
+      : this.archive.at(target.group, target.index, request);
   }
 
   cancel(target?: Position) {
@@ -37,7 +39,8 @@ export class PositionReader {
     if (this.pending?.key !== id) {
       this.cancel();
       const controller = new AbortController();
-      this.pending = { key: id, controller, result: this.lookup(target, controller.signal) };
+      const request = new GraphRequest(controller.signal);
+      this.pending = { key: id, controller, request, result: this.lookup(target, request) };
     }
     const pending = this.pending;
     try {
@@ -54,7 +57,7 @@ export class PositionReader {
     const pending = this.pending;
     if (!pending || pending.key !== key(target)) {
       this.cancel();
-      return this.lookup(target, signal);
+      return this.lookup(target, new GraphRequest(signal));
     }
     // Transfer ownership before awaiting. A later hover cannot cancel a click.
     this.pending = undefined;
@@ -66,14 +69,10 @@ export class PositionReader {
       return node;
     } catch (error) {
       signal.throwIfAborted();
-      // A stalled read already used the request deadline. Offer Retry immediately
-      // instead of making the user wait for a second full timeout.
-      if (
-        error instanceof DOMException &&
-        (error.name === 'TimeoutError' || error.name === 'AbortError')
-      )
-        throw error;
-      return this.lookup(target, signal);
+      // The transport owns transient failures. Only corrupt preview data
+      // warrants a fresh lookup, still within the original time and retry limit.
+      if (!(error instanceof CorruptPage) || !pending.request.takeRetry()) throw error;
+      return await this.lookup(target, pending.request);
     } finally {
       signal.removeEventListener('abort', abort);
     }

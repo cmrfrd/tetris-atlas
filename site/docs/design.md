@@ -298,9 +298,9 @@ The [position reader](../src/engine/position-reader.ts) keeps one pending
 destination. A new target cancels the previous warmup. A click on the same
 board and normalized bag or the same group and ordinal takes over the read.
 The archive verifies the bytes before a result is usable. Failed speculation
-is silent. If a click takes over a corrupt read it retries with a fresh
-lookup. A timed-out read goes directly to the usual Retry control so the
-same click never waits through two request deadlines.
+is silent. A click inherits the preview's deadline and retry allowance. If
+the preview returns corrupt bytes, the click can use that allowance to
+fetch and verify them again. A timeout goes directly to the Retry control.
 The verified page cache is shared. There is no per-branch cache or recursive
 download of the visible tree.
 
@@ -503,11 +503,13 @@ directory and page bytes. Active downloads and decoding use additional
 temporary memory.
 
 After the HTML loads, the inline game worker can play through a
-disconnect. An uncached position still needs a connection. Graph requests
-have an eight-second deadline. A connection failure or gateway response
-(502, 503 or 504) can be retried once within that deadline. Reconnecting
-retries a failed manifest. A failed position selection restores the last
-confirmed board and offers a retry. Leaving the selection cancels its read.
+disconnect. An uncached position still needs a connection. Each
+[lookup](../src/engine/graph-request.ts) gets eight seconds from the first
+network read for all its directories and bundles together. A connection
+failure or gateway response (502, 503 or 504) can consume its single retry.
+The manifest has its own budget. Reconnecting retries a failed manifest.
+A failed selection keeps the last confirmed board. **Retry** starts a new
+lookup with a fresh budget. Leaving the selection cancels its read.
 
 ## Production checks
 

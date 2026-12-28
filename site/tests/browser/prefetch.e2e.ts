@@ -214,6 +214,34 @@ test('clicking a position dot adopts the pending preview without fetching the sl
   expect(files).toHaveLength(2);
 });
 
+test('a persistent gateway failure gets just one retry when a click takes over a preview', async ({
+  page,
+}) => {
+  const files = await paused(page);
+  const gate = Promise.withResolvers<void>();
+  await page.route(bundles, async (route) => {
+    await gate.promise;
+    await route.fulfill({ status: 503 });
+  });
+  const next = button(page, 'Next page');
+  try {
+    const started = page.waitForRequest(bundles);
+    await next.hover();
+    await started;
+    await next.click();
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
+  } finally {
+    gate.resolve();
+  }
+  await expect(button(page, 'Retry')).toBeVisible();
+  expect(files.filter((path) => path.includes('/layer-'))).toHaveLength(2);
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await page.unroute(bundles);
+  await button(page, 'Retry').click();
+  await expect(rank(page)).toHaveValue('201');
+  expect(await checkIndexedBoard(page)).not.toBe('3Z');
+});
+
 test('one deadline covers a preview adopted by a click, then Retry starts a fresh read', async ({
   page,
 }) => {

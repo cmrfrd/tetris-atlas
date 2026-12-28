@@ -3,6 +3,7 @@
 import { draw, nodeValid, type State } from './board';
 import { stateId } from './state-id';
 import { FAMILY_PIN, sha256Hex } from './family';
+import { CorruptPage, GraphRequest } from './graph-request';
 import { classAfter, classOf, cycle, PARTITIONS, projectPartition } from './network';
 import { FULL_BAG, PIECES, actions, pieceMask, rustDegrees } from './pieces';
 import { placement, type Edge, type Vertex } from './routes';
@@ -19,7 +20,6 @@ import {
 } from './archive-format';
 
 const CACHE_BYTES = GRAPH_READ_BYTES;
-const REQUEST_TIMEOUT_MS = 8_000;
 const COLUMN_BITS = 12n;
 const COLUMN_MASK = (1n << COLUMN_BITS) - 1n;
 const CATALOG = PIECES.flatMap((piece) =>
@@ -53,7 +53,7 @@ export type ReadBytes = (
   name: string,
   offset: number,
   size: number,
-  signal?: AbortSignal,
+  request: GraphRequest,
 ) => Promise<Uint8Array>;
 
 function hex(bytes: Uint8Array) {
@@ -216,16 +216,16 @@ export class Archive {
     offset: number,
     size: number,
     digest: string,
-    signal?: AbortSignal,
+    request: GraphRequest,
   ) {
     if (size < 1 || size > GRAPH_READ_BYTES) throw new Error('Graph read outside budget');
-    signal?.throwIfAborted();
+    request.signal?.throwIfAborted();
     const cached = this.cache.get(digest);
-    const data = cached ?? (await this.read(name, offset, size, signal));
-    signal?.throwIfAborted();
+    const data = cached ?? (await this.read(name, offset, size, request));
+    request.signal?.throwIfAborted();
     // A digest authenticates the bytes, but the expected length belongs to the run.
     if (data.length !== size || (!cached && sha256Hex(data) !== digest))
-      throw new Error('Incorrect graph page');
+      throw new CorruptPage('Incorrect graph page');
     if (cached) return cached;
     if (!this.cache.has(digest)) {
       while (this.bytes + size > CACHE_BYTES) {
@@ -239,17 +239,17 @@ export class Archive {
     return data;
   }
 
-  private directory(run: Range, signal?: AbortSignal) {
+  private directory(run: Range, request: GraphRequest) {
     return this.load(
       this.bundled ? bundleName(run.digest) : 'pages',
       this.bundled ? 0 : run.page * PAGE_ENTRY,
       Math.ceil(run.count / PAGE_ROWS) * PAGE_ENTRY,
       run.digest,
-      signal,
+      request,
     );
   }
 
-  private async page(run: Range, table: Uint8Array, page: number, signal?: AbortSignal) {
+  private async page(run: Range, table: Uint8Array, page: number, request: GraphRequest) {
     const stride = recordBytes(run.depth);
     const start = page * PAGE_ROWS;
     const n = Math.min(PAGE_ROWS, run.count - start);
@@ -259,7 +259,7 @@ export class Archive {
       (this.bundled ? (page % BUNDLE_PAGES) * PAGE_ROWS : run.start + start) * stride,
       n * stride,
       digest,
-      signal,
+      request,
     );
     return { rows, stride };
   }
@@ -283,30 +283,32 @@ export class Archive {
   }
 
   /** Index within a remaining bag and cell class, concatenating ranges in breadth-first order. */
-  async at(group: number, index: number, signal?: AbortSignal): Promise<RecordNode> {
+  async at(group: number, index: number, signal?: AbortSignal | GraphRequest): Promise<RecordNode> {
     const run = this.groups[group]?.runs.find(
       (r) => index >= r.offset && index < r.offset + r.count,
     );
     if (!run || !Number.isSafeInteger(index)) throw new Error('Position outside graph');
     const local = index - run.offset;
-    const table = await this.directory(run, signal);
-    const { rows, stride } = await this.page(run, table, Math.floor(local / PAGE_ROWS), signal);
+    const request = signal instanceof GraphRequest ? signal : new GraphRequest(signal);
+    const table = await this.directory(run, request);
+    const { rows, stride } = await this.page(run, table, Math.floor(local / PAGE_ROWS), request);
     const i = (local % PAGE_ROWS) * stride;
     return this.record(group, run, local, rows.subarray(i, i + stride));
   }
 
   /** A destination may have been reached much earlier on a different path.
    * Search every compatible depth and insist on exact key equality. */
-  async find(state: State, signal?: AbortSignal): Promise<RecordNode | undefined> {
+  async find(state: State, signal?: AbortSignal | GraphRequest): Promise<RecordNode | undefined> {
     const key = physicalKey(state);
     if (key === undefined) return;
     const group = this.groups[projectPartition(state)];
     if (!group) return; // Odd cell counts have no partition.
+    const request = signal instanceof GraphRequest ? signal : new GraphRequest(signal);
     for (const run of group.runs) {
-      const table = await this.directory(run, signal);
+      const table = await this.directory(run, request);
       const page = floorIndex(table, PAGE_ENTRY, key);
       if (page < 0) continue;
-      const { rows, stride } = await this.page(run, table, page, signal);
+      const { rows, stride } = await this.page(run, table, page, request);
       const i = floorIndex(rows, stride, key);
       if (i >= 0 && keyAt(rows, i * stride) === key) {
         return this.record(
@@ -319,27 +321,6 @@ export class Archive {
     }
     return undefined;
   }
-}
-
-/** Bound both the connection and body read. Retry a transient gateway or transport
- * failure once, within the original deadline. A cancelled preview stays cancelled. */
-async function fetchGraph(url: URL, parent?: AbortSignal, headers?: HeadersInit) {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const signal = parent ? AbortSignal.any([parent, timeout]) : timeout;
-  const request = () =>
-    fetch(url, {
-      signal,
-      headers,
-      cache: url.pathname.endsWith('/index.json') ? 'no-cache' : 'default',
-    });
-  try {
-    const response = await request();
-    if (![502, 503, 504].includes(response.status)) return response;
-    await response.body?.cancel();
-  } catch (error) {
-    if (!(error instanceof TypeError) || signal.aborted || !navigator.onLine) throw error;
-  }
-  return request();
 }
 
 // Bound the decoded size even when a response is compressed or omits Content-Length.
@@ -366,7 +347,7 @@ async function readBounded(
 export async function openArchive(signal: AbortSignal): Promise<Archive | undefined> {
   if (!/^https?:$/.test(location.protocol)) return;
   const base = new URL('atlas/', location.href);
-  const index = await fetchGraph(new URL('index.json', base), signal);
+  const index = await new GraphRequest(signal).fetch(new URL('index.json', base));
   // Only an explicit no-content response opts an HTTP viewer into standalone play.
   if (index.status === 204) return;
   if (!index.ok || !index.headers.get('content-type')?.includes('application/json')) {
@@ -380,8 +361,8 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
     new TextDecoder().decode(await readBounded(index.body, GRAPH_READ_BYTES)),
   );
   if (manifest.storage === 'gzip-bundles') {
-    return new Archive(manifest, async (name, offset, size, signal) => {
-      const response = await fetchGraph(new URL(name, base), signal);
+    return new Archive(manifest, async (name, offset, size, request) => {
+      const response = await request.fetch(new URL(name, base));
       if (response.status !== 200 || !response.body) {
         await response.body?.cancel();
         throw new Error('Missing static graph file');
@@ -397,15 +378,22 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
         },
       });
       const stream = response.body.pipeThrough(limit).pipeThrough(new DecompressionStream('gzip'));
-      const bytes = await readBounded(stream, GRAPH_READ_BYTES);
+      let bytes: Uint8Array;
+      try {
+        bytes = await readBounded(stream, GRAPH_READ_BYTES);
+      } catch (error) {
+        request.signal?.throwIfAborted();
+        if (error instanceof TypeError) throw new CorruptPage('Invalid graph bundle', { cause: error });
+        throw error;
+      }
       // Retain only the selected page in the cache.
       return bytes.slice(offset, offset + size);
     });
   }
-  return new Archive(manifest, async (name, offset, size, signal) => {
+  return new Archive(manifest, async (name, offset, size, request) => {
     const end = offset + size - 1;
     const headers = { Range: `bytes=${offset}-${end}` };
-    const result = await fetchGraph(new URL(name, base), signal, headers);
+    const result = await request.fetch(new URL(name, base), headers);
     const length = result.headers.get('content-length');
     if (
       result.status !== 206 ||
@@ -416,7 +404,7 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
       throw new Error('The Atlas needs byte ranges');
     }
     const bytes = await readBounded(result.body, size);
-    if (bytes.length !== size) throw new Error('Short graph response');
+    if (bytes.length !== size) throw new CorruptPage('Short graph response');
     return bytes;
   });
 }
