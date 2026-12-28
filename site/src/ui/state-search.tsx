@@ -4,60 +4,46 @@ import { Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { stateFromId } from '../engine/state-id';
 import { Action } from './action';
-import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 
 /** Resolve the entire position before changing the inspected board or bag. */
 export class StateSearch extends Component {
-  explorer = get(Explorer);
+  navigation = get(Navigation);
   open = false;
-  pending = false;
-  error = '';
-  private _request?: AbortController;
-
-  protected new() {
-    this.get(() => () => this._request?.abort());
-  }
+  private invalid = false;
 
   private reset() {
-    this._request?.abort();
-    this.pending = false;
-    this.error = '';
+    this.navigation.cancelSearch();
+    this.invalid = false;
   }
 
   private async submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { archive, inspected, scene, inspect, display } = this.explorer;
-    if (!archive || this.pending) return;
+    if (this.navigation.pending === 'search') return;
     const state = stateFromId(String(new FormData(event.currentTarget).get('id')));
     if (!state) {
-      this.error = 'Enter a valid State ID, such as 3Z.';
+      this.invalid = true;
       return;
     }
-    this._request = new AbortController();
-    const { signal } = this._request;
-    this.pending = true;
-    try {
-      const node = await archive.find(state, signal);
-      if (signal.aborted) return;
-      if (!node) {
-        this.error = 'No indexed position has this State ID.';
-        return;
-      }
-      this.open = false;
-      if ((inspected ?? scene)?.current.id !== node.id) {
-        const address = { group: node.group, index: node.index };
-        inspect(address);
-        display(address, node);
-      }
-    } catch {
-      if (!signal.aborted) this.error = 'Couldn’t read this part of the graph.';
-    } finally {
-      if (!signal.aborted) this.pending = false;
-    }
+    if (await this.navigation.search(state)) this.open = false;
+  }
+
+  protected new() {
+    return () => this.navigation.cancelSearch();
   }
 
   render() {
-    const { open, pending, error, submit, reset } = this;
+    const {
+      open,
+      invalid,
+      submit,
+      reset,
+      navigation: { pending, failure },
+    } = this;
+    const searching = pending === 'search';
+    const error = invalid
+      ? 'Enter a valid State ID, such as 3Z.'
+      : failure?.lookup.kind === 'search' && failure.message;
     return (
       <Popover.Root
         open={open}
@@ -106,8 +92,8 @@ export class StateSearch extends Component {
                   required
                   onChange={reset}
                 />
-                <Action hint="Open this position" disabled={pending}>
-                  {pending ? 'Finding…' : 'Find'}
+                <Action hint="Open this position" disabled={searching}>
+                  {searching ? 'Finding…' : 'Find'}
                 </Action>
               </form>
               {error && (

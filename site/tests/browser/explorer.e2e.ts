@@ -1079,6 +1079,67 @@ test('Random starts a live position in either view and Restart always clears the
   await expect(button(page, 'Interactive')).toBeVisible();
 });
 
+test('an older Restart reply cannot cancel a more recent Random selection', async ({
+  page,
+  request,
+}) => {
+  const manifest = await request.get('/atlas/index.json');
+  test.skip(manifest.status() === 204 || !(await manifest.json()).complete, 'Requires full graph');
+  // Queue the actual worker reply so the order of events is deterministic.
+  await page.addInitScript(() => {
+    let hold = false;
+    window.addEventListener('hold-start', () => (hold = true));
+    window.Worker = class extends Worker {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener('message', (event) => {
+          if (!hold || event.data.type !== 'scene') return;
+          hold = false;
+          event.stopImmediatePropagation();
+          document.body.dataset.queued = 'true';
+          window.addEventListener(
+            'deliver-start',
+            () => {
+              this.dispatchEvent(new MessageEvent('message', { data: event.data }));
+            },
+            { once: true },
+          );
+        });
+      }
+    };
+  });
+  await open(page);
+  await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+  await page.keyboard.press('I');
+  await expect(pile(page)).toHaveAttribute('data-state', '297X');
+  await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+  await page.evaluate(() => window.dispatchEvent(new Event('hold-start')));
+  const queued = page.waitForFunction(() => document.body.dataset.queued === 'true');
+  await button(page, 'Restart').click();
+  await queued;
+  await nextSamples(page, 0);
+  const gate = Promise.withResolvers<void>();
+  await page.route('**/atlas/layer-*', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    const lookup = page.waitForRequest('**/atlas/layer-*');
+    await button(page, 'Random').click();
+    await lookup;
+    await page.evaluate(() => window.dispatchEvent(new Event('deliver-start')));
+    await expect(pile(page)).toHaveAttribute('data-state', start);
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
+    await expect(button(page, 'Play')).toBeDisabled();
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator('.bag-name')).toHaveText('O');
+  await expect(marker(page)).toHaveAttribute('data-current', '0');
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+  await checkIndexedBoard(page);
+});
+
 for (const action of ['Restart', 'Random'] as const) {
   test(`${action} supersedes a blocked random position without losing the confirmed board`, async ({
     page,

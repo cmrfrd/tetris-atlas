@@ -1,7 +1,6 @@
 import { get, Model } from '@expressive/mvc';
-import type { RecordNode } from '../engine/archive';
 import { projectPartition } from '../engine/network';
-import { PositionReader, type Position } from '../engine/position-reader';
+import type { PositionReader, Position } from '../engine/position-reader';
 import { Explorer } from './explorer';
 
 // A pointer can cross several branches on its way to a destination.
@@ -18,125 +17,107 @@ function canPrefetch() {
   );
 }
 
-/** Coordinates the inspector's one confirmed lookup and one optional preview.
- * Leaving Interactive destroys both. The game and its history belong to Explorer. */
+/** Scope live numbering and optional prefetch to Interactive. Navigation owns
+ * every confirmed position, so an in-flight selection cannot change the family. */
 export class Inspection extends Model {
   game = get(Explorer);
-  private result?: { target: Position; node?: RecordNode; issue?: string };
 
   get live() {
-    return this.game.inspection === 'current';
+    return this.game.navigation.displayed?.source === 'live';
   }
 
   get visible() {
-    const { inspected, scene } = this.game;
-    return (inspected ?? scene!).current;
+    return this.game.navigation.displayed!.current;
   }
 
   get next() {
-    const { playing, moving, scene } = this.game;
-    return this.live && (playing || moving) ? scene?.selected : undefined;
-  }
-
-  private get target() {
-    const { inspection, scene } = this.game;
-    if (!inspection || inspection === 'current') return scene!.snapshot.state;
-    return 'state' in inspection ? inspection.state : inspection;
+    const {
+      playing,
+      moving,
+      navigation: { displayed },
+    } = this.game;
+    if (displayed?.source === 'live' && (playing || moving)) return displayed.selected;
   }
 
   get groupId() {
-    const target = this.target;
-    return 'board' in target ? projectPartition(target) : target.group;
+    return projectPartition(this.visible.state);
   }
 
   get group() {
-    return this.game.archive?.groups[this.groupId];
-  }
-
-  private get saved() {
-    const { inspection, scene, inspected } = this.game;
-    if (this.live) return scene?.position;
-    if (inspected && inspected.address === inspection) return inspected.current;
+    return this.game.navigation.archive?.groups[this.groupId];
   }
 
   get reading() {
-    const { inspection, playing, sampling, busy, moving } = this.game;
-    return !!inspection && !playing && !sampling && !busy && (!this.live || !moving);
+    const {
+      playing,
+      busy,
+      moving,
+      navigation: { interactive, pending },
+    } = this.game;
+    return interactive && !playing && !busy && !moving && pending !== 'random';
+  }
+
+  private get needsOrdinal() {
+    const { ordinal, liveIssue, pending } = this.game.navigation;
+    return (
+      this.reading &&
+      this.live &&
+      !!this.group?.count &&
+      ordinal === undefined &&
+      !liveIssue &&
+      !pending
+    );
   }
 
   get loading() {
-    return this.reading && !!this.group && !this.saved && this.result?.target !== this.target;
-  }
-
-  get position() {
-    if (this.saved) return this.saved;
-    if (this.live && this.result?.target === this.target) return this.result.node;
-    // Keep the last confirmed ordinal while changing positions within a family.
-    const { inspected, scene } = this.game;
-    const prior = inspected?.current ?? scene?.position ?? this.result?.node;
-    if (this.loading && prior?.id === this.visible.id && prior.group === this.groupId) return prior;
+    return this.game.navigation.pending === 'inspect' || this.needsOrdinal;
   }
 
   get issue() {
     if (!this.reading) return;
-    const { index, failedPosition } = this.game;
-    if (index.status === 'unavailable') return this.game.indexNotice;
-    if (failedPosition) return 'Couldn’t open that position.';
-    if (!this.saved && this.group?.count && this.result?.target === this.target)
-      return this.result.issue;
+    const { index, indexNotice, failure, liveIssue } = this.game.navigation;
+    if (index.status === 'unavailable') return indexNotice;
+    if (failure?.lookup.kind === 'inspect') return failure.message;
+    return liveIssue;
   }
 
   private get reader() {
-    const { archive } = this.game;
-    if (archive) return new PositionReader(archive);
+    const {
+      playing,
+      navigation: { reader, pending },
+    } = this.game;
+    if (!playing && pending !== 'random') return reader;
   }
 
   get previews() {
-    if (this.reading && !this.loading && this.position && !this.issue) return this.reader;
+    const { ordinal, pending } = this.game.navigation;
+    if (this.reading && !pending && ordinal !== undefined && !this.issue) return this.reader;
   }
 
   retry() {
-    const { index, failedPosition, loadIndex, inspect } = this.game;
+    const { index, loadIndex, retry } = this.game.navigation;
     if (index.status === 'unavailable') return void loadIndex();
-    if (failedPosition) return inspect(failedPosition);
-    this.result = undefined;
-  }
-
-  private async open(reader: PositionReader, target: Position, signal: AbortSignal) {
-    const { inspection, archive, restorePosition, display } = this.game;
-    if (!inspection || !archive) return;
-    try {
-      const node = this.group?.count ? await reader.open(target, signal) : undefined;
-      if (signal.aborted || this.target !== target) return;
-      if (inspection !== 'current') {
-        if (!node) return restorePosition(inspection);
-        return display(inspection, node);
-      }
-      this.result = node
-        ? { target, node }
-        : {
-            target,
-            issue: archive.complete
-              ? 'This position is missing from the index.'
-              : 'Outside the indexed preview.',
-          };
-    } catch {
-      if (signal.aborted || this.target !== target) return;
-      if (inspection !== 'current') return restorePosition(inspection);
-      this.result = { target, issue: 'Couldn’t read this part of the graph.' };
-    }
+    void retry();
   }
 
   protected new() {
-    this.get(({ reader, loading, target }) => {
-      if (!reader || !loading) return;
-      const controller = new AbortController();
-      void this.open(reader, target, controller.signal);
-      return () => controller.abort();
-    });
+    this.get(
+      ({
+        needsOrdinal,
+        visible,
+        game: {
+          navigation: { locate },
+        },
+      }) => {
+        if (!needsOrdinal) return;
+        const controller = new AbortController();
+        void locate(visible, controller.signal);
+        return () => controller.abort();
+      },
+    );
 
-    this.get(({ reader, game: { playing, sampling } }) => {
-      if (!reader || playing || sampling) return;
+    this.get(({ reader }) => {
+      if (!reader) return;
       const stop = () => reader.cancel();
       window.addEventListener('offline', stop);
       document.addEventListener('visibilitychange', stop);
@@ -148,9 +129,8 @@ export class Inspection extends Model {
     });
 
     // On touch or a keyboard draw, overlap lookup with the committed fall.
-    this.get(({ reader, next, game: { moving, playing, sampling } }) => {
-      if (reader && next && moving && !playing && !sampling && canPrefetch())
-        void reader.prefetch(next.after);
+    this.get(({ reader, next, game: { moving } }) => {
+      if (reader && next && moving && canPrefetch()) void reader.prefetch(next.after);
     });
   }
 }

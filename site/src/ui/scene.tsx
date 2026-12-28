@@ -4,6 +4,7 @@ import { StateNumber, stateLabel } from './state-info';
 import { boardView } from './board-view';
 import { Draws, NewGame, Transport } from './controls';
 import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 import { Network } from './network';
 import { Theme } from './theme';
 
@@ -20,23 +21,32 @@ class Board extends Component {
   });
 
   protected new() {
-    this.get(({ width, canvas, theme: { palette }, game: { scene, inspected, listen } }) => {
-      const stack = inspected?.stack ?? scene?.snapshot.stack;
-      if (!canvas.current || !width || !stack) return;
-
-      const edge = (inspected ?? scene)?.selected;
-      const paint = boardView(canvas.current, width, palette, stack, edge);
-      if (!inspected && edge) return listen(paint);
-      paint(0);
-    });
+    this.get(
+      ({
+        width,
+        canvas,
+        theme: { palette },
+        game: {
+          listen,
+          navigation: { displayed },
+        },
+      }) => {
+        if (!canvas.current || !width || !displayed) return;
+        const { selected, stack } = displayed;
+        const paint = boardView(canvas.current, width, palette, stack, selected);
+        if (displayed.source === 'live' && selected) return listen(paint);
+        paint(0);
+      },
+    );
   }
 
   render() {
     const {
       canvas,
-      game: { scene, inspected, awaitingPosition },
+      game: {
+        navigation: { displayed: position, awaitingPosition },
+      },
     } = this;
-    const position = inspected ?? scene;
     const edge = position?.selected;
 
     const placement =
@@ -53,7 +63,7 @@ class Board extends Component {
             aria-busy={awaitingPosition}
             ref={canvas}
             role="img"
-            aria-label={`${inspected ? 'Indexed' : 'Ten by twenty'} board.${placement ? ' ' + placement : ''}`}
+            aria-label={`${position?.source === 'index' ? 'Indexed' : 'Ten by twenty'} board.${placement ? ' ' + placement : ''}`}
             title={
               position &&
               [placement, stateLabel(position.current.id, position.current.state.board)]
@@ -81,8 +91,7 @@ export function Game() {
 }
 
 function Selection() {
-  const { scene, inspected } = Explorer.get();
-  const position = inspected ?? scene;
+  const { displayed: position } = Navigation.get();
   if (position) {
     return (
       <span className="sr-only" aria-live="off">
@@ -94,7 +103,9 @@ function Selection() {
 }
 
 function Notice() {
-  const { scene, sampling, sampleError, error } = Explorer.get();
+  const { error } = Explorer.get();
+  const { scene, pending, failure } = Navigation.get();
+  const sampling = pending === 'random';
   if (error) {
     return (
       <div className="failure" role="alert">
@@ -103,10 +114,10 @@ function Notice() {
       </div>
     );
   }
-  if (sampleError)
+  if (failure?.lookup.kind === 'random')
     return (
       <span className="sample-error" role="status">
-        {sampleError}
+        {failure.message}
       </span>
     );
   if (!scene || sampling)

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { projectPartition } from '../engine/network';
 import { Camera } from './camera';
+import { Navigation } from './navigation';
 import { NetworkFocus } from './network-focus';
 import { Action } from './action';
 import { CycleGuide } from './network-key';
@@ -10,10 +11,8 @@ import { Theme } from './theme';
 // Keep the current group visible while zoomed in or comparing another
 // position. A single background bitmap covers all groups and arcs.
 export function Overview() {
-  const {
-    active,
-    game: { inspected, closeInspection },
-  } = NetworkFocus.get();
+  const { active } = NetworkFocus.get();
+  const { displayed, close } = Navigation.get();
   const { adjust } = Camera.get();
   const { palette } = Theme.get();
   const ref = useRef<HTMLCanvasElement>(null);
@@ -37,13 +36,13 @@ export function Overview() {
     ctx.fill();
   }, [half, size, palette]);
   const at = diagram.dots[active]!;
-  const id = inspected && projectPartition(inspected.current.state);
+  const id = displayed?.source === 'index' ? projectPartition(displayed.current.state) : undefined;
   const other = id === undefined || id === active ? undefined : diagram.dots[id];
   return (
     <Action
       className="overview-map"
       onClick={() => {
-        closeInspection();
+        close();
         adjust('fit');
       }}
       aria-label="Return to the whole network"

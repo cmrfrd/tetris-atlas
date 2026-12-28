@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import * as fc from 'fast-check';
-import { vertex } from '../src/engine/archive';
+import { Archive, vertex } from '../src/engine/archive';
 import { KEY_BYTES } from '../src/engine/archive-format';
 import { cellCount, COLUMNS, draw, nodeValid, play, ROWS, type Board } from '../src/engine/board';
 import { actions, FULL_BAG, PIECES, ROTATIONS, shape, type Move, type Piece } from '../src/engine/pieces';
 import { stateFromId, stateId } from '../src/engine/state-id';
-import { first } from './graph-fixture';
+import { Navigation } from '../src/ui/navigation';
+import { first, singlePosition } from './graph-fixture';
 
 const seed = Number(Bun.env.FUZZ_SEED ?? 0x41544c41);
 const numRuns = Number(Bun.env.FUZZ_RUNS ?? 512);
@@ -129,6 +130,58 @@ test('a graph record rejects missing, extra and out-of-catalog replies', async (
       expect(() => vertex(record)).toThrow('Incorrect move');
       expect(() => vertex(first.subarray(0, at))).toThrow('Incorrect move');
       expect(() => vertex(Uint8Array.of(...first, ...bytes))).toThrow('Incorrect record length');
+    }),
+    cases,
+  );
+});
+
+test('only confirmed visits enter history under mixed navigation and cancellations', async () => {
+  const action = fc.constantFrom('visit', 'back', 'miss', 'cancel', 'close');
+  const { manifest, pages } = singlePosition();
+  const archive = new Archive(manifest, async (name) => (name === 'pages' ? pages : first));
+  const current = vertex(first);
+  const target = { group: 126, index: 0 };
+  await fc.assert(
+    fc.asyncProperty(fc.array(action, { minLength: 1, maxLength: 32 }), async (steps) => {
+      const nav = Navigation.new({ index: { status: 'ready', archive } });
+      nav.install({ source: 'live', current, stack: [], canUndo: false }, 0);
+      const history = [nav.displayed!];
+      try {
+        for (const step of steps) {
+          if (step === 'visit') {
+            await nav.inspect(target);
+            expect(nav.displayed?.source).toBe('index');
+            expect(nav.displayed).not.toBe(history.at(-1));
+            history.push(nav.displayed!);
+          } else if (step === 'back') {
+            nav.back();
+            if (history.length > 1) history.pop();
+          } else if (step === 'miss') {
+            await nav.inspect({ ...target, index: 1 });
+            expect(nav.failure?.lookup.kind).toBe('inspect');
+          } else if (step === 'cancel') {
+            const pending = nav.inspect(target);
+            expect(nav.pending).toBe('inspect');
+            expect(nav.awaitingPosition).toBe(true);
+            expect(nav.canBack).toBe(true);
+            expect(nav.browsing).toBe(true);
+            nav.back();
+            await pending;
+          } else {
+            nav.close();
+            nav.reset(true);
+            history.length = 1;
+          }
+          await nav.set();
+          expect(nav.displayed).toBe(history.at(-1));
+          expect(nav.canBack).toBe(history.length > 1);
+          expect(nav.browsing).toBe(history.length > 1);
+          expect(nav.awaitingPosition).toBe(false);
+          expect(nav.pending).toBeUndefined();
+        }
+      } finally {
+        nav.set(null);
+      }
     }),
     cases,
   );

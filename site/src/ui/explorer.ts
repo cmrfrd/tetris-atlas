@@ -1,63 +1,25 @@
 import { Model } from '@expressive/mvc';
 import { stateId } from '../engine/state-id';
-import { openArchive, type Archive, type RecordNode } from '../engine/archive';
+import type { RecordNode } from '../engine/archive';
 import { projectPartition, routeTo } from '../engine/network';
 import { BAG_ORDER, type Piece } from '../engine/pieces';
-import type { Expansion, FromWorker, PlayCommand, ToWorker } from '../engine/protocol';
+import type { FromWorker, PlayCommand, ToWorker } from '../engine/protocol';
 import { randomIndex } from '../engine/random';
 import type { DrawDepth, Edge, Vertex } from '../engine/routes';
-import type { IndexedStart, Snapshot } from '../engine/session';
-import { occupied, settle, type Block } from '../engine/stack';
 import AtlasWorker from '../engine/worker.ts?worker&inline';
 import { Clock } from './clock';
+import { Navigation, type Visit } from './navigation';
 import { LAND, turnTiming } from './timeline';
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
 const PLAY_DELAY = 120;
 const FIRST_LOOK = 950;
 const STALL_MS = 30_000;
-const INSPECTION_HISTORY = 32;
 
-type IndexState =
-  | { status: 'loading' }
-  | { status: 'standalone' }
-  | { status: 'unavailable' }
-  | { status: 'ready'; archive: Archive };
-
-export type Address =
-  'current' | { group: number; index: number } | (IndexedStart & { lastDraw: Piece });
-
-interface Inspected {
-  address: Exclude<Address, 'current'>;
-  current: RecordNode;
-  selected?: Edge;
-  stack: Block[];
-}
-
-/** One atomic update per position. Don't read a cached choice from the
- * previous position while a new snapshot and graph are being installed. */
-interface Scene {
-  snapshot: Snapshot;
-  expansion?: Expansion;
-  position?: RecordNode;
-  current: Vertex;
-  selected?: Edge;
-}
-
-function initialStack(node: RecordNode): Block[] {
-  return [{ piece: null, cells: occupied(node.state.board) }];
-}
-
+/** Playback owns the worker and clock. Navigation owns the board the viewer sees. */
 export class Explorer extends Model {
-  scene?: Scene;
-  index: IndexState = { status: 'loading' };
-  failedPosition?: Exclude<Address, 'current'>;
-  inspection?: Address = 'current';
-  inspected?: Inspected;
-  previous: ('current' | Inspected)[] = [];
+  navigation = new Navigation();
   error = '';
-  sampling = false;
-  sampleError = '';
   speed = 1;
   drawDepth: DrawDepth = 1;
   bagPreview?: Edge;
@@ -69,47 +31,23 @@ export class Explorer extends Model {
   route?: readonly Piece[];
 
   private _worker?: Worker;
-  private _indexRequest?: AbortController;
-  private _sampleRequest?: AbortController;
   private _preferred?: Piece;
   private _token = 0;
   private _expansion = 0;
   private _onBranches?: (replies?: Map<string, Edge[]>) => void;
-  private _starting?: { position?: RecordNode };
+  private _starting?: { position?: RecordNode; replacing?: Visit };
   private _clock?: Clock;
   private _timeout?: number;
   private _first = true;
   private _motion = 0;
   private _draw = new Set<(time: number, fraction: number) => void>();
 
-  get archive() {
-    if (this.index.status === 'ready') return this.index.archive;
-  }
-
-  get canChoosePosition() {
-    return this.index.status === 'ready' || this.index.status === 'standalone';
-  }
-
-  get indexNotice() {
-    if (this.index.status === 'loading') return 'Loading position index…';
-    if (this.index.status === 'unavailable') return 'Position index unavailable.';
-  }
-
-  get browsing() {
-    return !!this.inspection && this.inspection !== 'current';
-  }
-
-  // Keep the last decoded board painted while reading the next page.
-  // Only a matching record may supply moves or become a new game.
-  get awaitingPosition() {
-    return this.sampling || (this.browsing && this.inspected?.address !== this.inspection);
-  }
-
   private request(command: PlayCommand) {
+    this.navigation.cancel();
     this._clock?.stop();
     this._clock = undefined;
     this.busy = true;
-    const depth = this.inspection ? this.drawDepth : 1;
+    const depth = this.navigation.interactive ? this.drawDepth : 1;
     this._worker!.postMessage({ ...command, depth } satisfies ToWorker);
     this.watch();
   }
@@ -124,7 +62,7 @@ export class Explorer extends Model {
 
   private fail(message: string) {
     this.pause();
-    this.cancelSample();
+    this.navigation.cancel();
     this.error = message;
     this.busy = false;
     window.clearTimeout(this._timeout);
@@ -168,15 +106,10 @@ export class Explorer extends Model {
       return this.fail('This position has no reply.');
 
     // Keep the previous board intact until the worker has validated the new start.
-    const position = this._starting?.position;
-    if (this._starting) {
-      if (position && position.id !== current.id)
-        return this.fail('The Atlas returned a different board.');
-      this._starting = undefined;
-      this.inspected = undefined;
-      if (this.inspection) this.inspection = 'current';
-      this.previous = [];
-    }
+    const { position, replacing } = this._starting ?? {};
+    if (position && position.id !== current.id)
+      return this.fail('The Atlas returned a different board.');
+    this._starting = undefined;
     if (this.route?.length === 0) {
       this.route = undefined;
       this.playing = false;
@@ -189,25 +122,25 @@ export class Explorer extends Model {
       (this.playing ? current.edges[randomIndex(current.edges.length)] : undefined);
     this._preferred = undefined;
     this._motion = 0;
-    this.scene = { snapshot, current, selected, position, expansion };
+    const { stack, canUndo, lastDraw } = snapshot;
+    this.navigation.install(
+      { source: 'live', current, stack, selected, lastDraw, canUndo, expansion },
+      position?.index,
+      replacing,
+    );
     this.busy = this.moving = false;
     this.schedule();
   }
 
-  private cancelSample() {
-    this._sampleRequest?.abort();
-    this._sampleRequest = undefined;
-    this.sampling = false;
-    this.sampleError = '';
-    this.failedPosition = undefined;
-  }
-
-  private start(from?: 'random' | { current: RecordNode; stack: Block[]; selected?: Edge }) {
-    this.cancelSample();
+  private start(from?: 'random' | Visit) {
     this.route = undefined;
     const indexed = from === 'random' ? undefined : from;
     this._preferred = indexed?.selected?.piece;
-    this._starting = { position: indexed?.current };
+    const { displayed } = this.navigation;
+    this._starting = {
+      position: indexed?.current,
+      replacing: displayed?.source === 'index' ? displayed : undefined,
+    };
     this.request({
       type: 'start',
       token: ++this._token,
@@ -221,187 +154,111 @@ export class Explorer extends Model {
   }
 
   async random() {
-    if (!this.canChoosePosition) return;
-    const archive = this.archive;
+    const { navigation } = this;
+    if (!navigation.canChoosePosition) return;
     this.pause();
-    this.cancelSample();
-    if (!archive) return this.start('random');
-
-    // Choose the position before the bag, so every indexed state has the
-    // same probability. A newer request always supersedes a slow page read.
-    const controller = new AbortController();
-    this._sampleRequest = controller;
-    this.sampling = true;
-    try {
-      const node = await archive.atRank(randomIndex(archive.nodes), controller.signal);
-      if (!controller.signal.aborted) this.start({ current: node, stack: initialStack(node) });
-    } catch {
-      if (!controller.signal.aborted) {
-        this._sampleRequest = undefined;
-        this.sampling = false;
-        this.sampleError = 'Couldn’t load a random position. Try again.';
-      }
-    }
+    if (!navigation.archive) return this.start('random');
+    const chosen = await navigation.random();
+    if (chosen) this.start(chosen);
   }
 
-  inspect(address: Address) {
-    if ((!this.archive && address !== 'current') || !this.scene) return;
-    this.cancelSample();
+  inspectCurrent() {
     this.pause();
-    // Save decoded records only. Back restores the original choice and
-    // colors immediately, even when the archive page has been evicted.
-    const prior = this.inspection === 'current' ? 'current' : this.inspected;
-    if (prior && this.inspection !== address && !this.awaitingPosition)
-      this.previous = [...this.previous.slice(1 - INSPECTION_HISTORY), prior];
-    if (address === 'current') this.inspected = undefined;
-    this.inspection = address;
-  }
-
-  /** Show only a successfully decoded record for the current request. */
-  display(address: Address, node: RecordNode) {
-    if (address === 'current' || this.inspection !== address) return;
-    const stack = 'stack' in address ? address.stack : initialStack(node);
-    // Archive records are in engine order. Match the order of the player's controls.
-    const edges = [...node.edges].sort(
-      (a, b) => BAG_ORDER.indexOf(a.piece) - BAG_ORDER.indexOf(b.piece),
-    );
-    this.inspected = { address, current: { ...node, edges }, stack };
-  }
-
-  /** A failed fetch must not strand the player on a pending selection. */
-  restorePosition(address: Address) {
-    if (address === 'current' || this.inspection !== address) return;
-    if (this.previous.length) this.previousPosition();
-    else this.inspect('current');
-    this.failedPosition = address;
+    this.navigation.reset(true);
   }
 
   follow(edge: Edge) {
     this.selectPath([edge], true);
   }
 
-  selectPath(path: readonly Edge[], inspectOnly = this.browsing) {
-    const first = path[0];
-    const last = path.at(-1);
-    const root = (this.inspected ?? this.scene)?.current;
-    if (
-      !first ||
-      !last ||
-      !root ||
-      first.from !== root.id ||
-      this.awaitingPosition ||
-      this.busy ||
-      this.error
-    )
-      return;
-    if (path.some((edge, i) => i > 0 && edge.from !== path[i - 1]!.to)) return;
-    if (!inspectOnly) {
-      if (this.moving) return;
-      if (path.length === 1) return this.step(first.piece);
-      this.pause();
-      this.route = undefined;
-      this.previous = [];
-      this.request({ type: 'draw', token: ++this._token, pieces: path.map((edge) => edge.piece) });
+  selectPath(path: readonly Edge[], inspectOnly = this.navigation.browsing) {
+    const { navigation } = this;
+    if (navigation.awaitingPosition || this.busy || this.error) return;
+    if (inspectOnly) {
+      if (!navigation.archive) return;
+      const opening = navigation.follow(path);
+      if (opening) this.pause();
       return;
     }
-    const stack = this.inspected?.stack ?? this.scene!.snapshot.stack;
-    if (this.inspected) this.inspected = { ...this.inspected, selected: first };
-    this.inspect({ state: last.after, stack: path.reduce(settle, stack), lastDraw: last.piece });
-  }
-
-  previousPosition() {
-    const prior = this.previous.at(-1);
-    if (!prior || this.busy) return;
-    this.cancelSample();
-    this.previous = this.previous.slice(0, -1);
-    this.inspected = prior === 'current' ? undefined : prior;
-    this.inspection = prior === 'current' ? prior : prior.address;
+    if (this.moving || !navigation.accepts(path)) return;
+    if (path.length === 1) return this.step(path[0]!.piece);
+    this.pause();
+    this.route = undefined;
+    this.request({ type: 'draw', token: ++this._token, pieces: path.map((edge) => edge.piece) });
   }
 
   inspectPartition(to: number) {
-    if (!this.scene) return;
-    const from = projectPartition(this.scene.snapshot.state);
-    if (from === to) return this.inspect('current');
-    if (this.index.status === 'standalone') return this.travel(routeTo(from, to));
-    if (this.archive?.groups[to]?.count) this.inspect({ group: to, index: 0 });
-  }
-
-  closeInspection() {
-    this.cancelSample();
-    this.inspection = undefined;
-    this.inspected = undefined;
-    this.previous = [];
+    const { scene, index, archive, inspect } = this.navigation;
+    if (!scene) return;
+    const from = projectPartition(scene.current.state);
+    if (from === to) return this.inspectCurrent();
+    if (index.status === 'standalone') return this.travel(routeTo(from, to));
+    if (archive?.groups[to]?.count) {
+      this.pause();
+      void inspect({ group: to, index: 0 });
+    }
   }
 
   back() {
-    if (this.browsing) return this.previousPosition();
-    const scene = this.scene;
-    if (!scene?.snapshot.canUndo || this.busy || this.error) return;
+    const { navigation } = this;
+    if (this.busy || this.error || !navigation.canBack) return;
+    if (navigation.browsing) return navigation.back();
     this.pause();
-    this.previous = [];
     this.route = undefined;
-    this.cancelSample();
-    this._preferred = scene.snapshot.lastDraw;
+    this._preferred = navigation.scene?.lastDraw;
     this.request({ type: 'back', token: ++this._token });
   }
 
   previewBag(piece?: Piece) {
     // The ghost can stay selected after the pointer leaves. The highlight is transient.
     if (piece) this.preview(piece);
-    const selected = (this.inspected ?? this.scene)?.selected;
+    const selected = this.navigation.displayed?.selected;
     this.bagPreview = selected?.piece === piece ? selected : undefined;
   }
 
   preview(piece: Piece) {
-    if (this.awaitingPosition || this.busy) return;
-    if (this.browsing) {
-      const selected = this.inspected?.current.edges.find((edge) => edge.piece === piece);
-      if (this.inspected && selected && selected !== this.inspected.selected)
-        this.inspected = { ...this.inspected, selected };
-      return;
-    }
-    const scene = this.scene;
-    if (this.playing || this.moving || !scene || scene.selected?.piece === piece) return;
-    const selected = scene.current.edges.find((edge) => edge.piece === piece);
-    if (selected) {
+    const { displayed, awaitingPosition, browsing, select } = this.navigation;
+    if (awaitingPosition || this.busy || this.playing || this.moving) return;
+    if (!displayed || displayed.selected?.piece === piece) return;
+    const selected = displayed.current.edges.find((edge) => edge.piece === piece);
+    if (!selected) return;
+    if (!browsing) {
       this._clock = undefined;
       this._motion = 0;
-      this.scene = { ...scene, selected };
     }
+    select(selected);
   }
 
   step(piece?: Piece) {
-    const scene = this.scene;
-    if (!scene || this.awaitingPosition || this.moving || this.busy || this.error) return;
+    const { displayed, awaitingPosition, browsing, select } = this.navigation;
+    if (!displayed || awaitingPosition || this.moving || this.busy || this.error) return;
 
     // Each remaining piece has one edge. Hover changes the preview only.
-    const { edges } = (this.inspected ?? scene).current;
+    const { edges } = displayed.current;
     const selected =
       piece === undefined
         ? edges[randomIndex(edges.length)]
         : edges.find((edge) => edge.piece === piece);
     if (!selected) return;
-    if (this.browsing) return this.follow(selected);
+    if (browsing) return this.follow(selected);
 
     this.pause();
-    this.sampleError = '';
-    this.failedPosition = undefined;
-    this.previous = [];
-    if (selected === scene.selected && this._clock) {
+    this.navigation.cancel();
+    if (selected === displayed.selected && this._clock) {
       this.moving = true;
       this._clock.start();
     } else {
       this._motion = 0;
-      this.scene = { ...scene, selected };
+      select(selected);
       this.advance();
     }
   }
 
   private travel(path: Piece[]) {
-    const scene = this.scene;
+    const scene = this.navigation.scene;
     if (!scene || this.busy || this.moving || this.error) return;
     this.pause();
-    this.closeInspection();
+    this.navigation.close();
     this.route = undefined;
     if (!path.length) return;
     if (path.length === 1) return this.step(path[0]);
@@ -410,22 +267,19 @@ export class Explorer extends Model {
   }
 
   toggle() {
-    if (this.error || this.sampling) return;
+    const { awaitingPosition, displayed, cancel } = this.navigation;
+    if (this.error || awaitingPosition) return;
     if (this.playing) return this.pause();
-    this.sampleError = '';
-    this.failedPosition = undefined;
-    if (this.browsing) {
-      if (this.awaitingPosition || !this.inspected || this.busy) return;
-      // Commit the exact board and available bag only when Play is pressed.
-      // Until then closing the inspector restores the paused game.
+    if (displayed?.source === 'index') {
+      if (this.busy) return;
       this.playing = true;
-      this.start(this.inspected);
+      this.start(displayed);
       return;
     }
-    this.previous = [];
+    cancel();
     if (this.route?.[0]) this.preview(this.route[0]);
-    else if (this.scene && !this.scene.selected && !this.busy) {
-      const { edges } = this.scene.current;
+    else if (displayed && !displayed.selected && !this.busy) {
+      const { edges } = displayed.current;
       this.preview(edges[randomIndex(edges.length)]!.piece);
     }
     this.playing = true;
@@ -456,8 +310,8 @@ export class Explorer extends Model {
   }
 
   private schedule(wait?: number) {
-    if (!this.playing || !this.scene?.selected) return;
-    const { selected } = this.scene;
+    if (!this.playing || !this.navigation.scene?.selected) return;
+    const { selected } = this.navigation.scene;
     wait ??= this._first ? FIRST_LOOK : turnTiming(selected, this.reduced ? 1 : this.speed).wait;
     this._first = false;
     this._clock = new Clock(wait, () => this.speed, undefined, this.advance);
@@ -465,7 +319,7 @@ export class Explorer extends Model {
   }
 
   private advance() {
-    const edge = this.scene?.selected;
+    const edge = this.navigation.scene?.selected;
     if (!edge) return;
     const commit = () => {
       // A manually chosen alternative leaves the route.
@@ -507,8 +361,8 @@ export class Explorer extends Model {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat)
       return;
     if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-    if (event.key === 'Escape' && this.inspection) {
-      this.closeInspection();
+    if (event.key === 'Escape' && this.navigation.interactive) {
+      this.navigation.close();
       event.preventDefault();
       return;
     }
@@ -527,20 +381,6 @@ export class Explorer extends Model {
     event.preventDefault();
   }
 
-  async loadIndex() {
-    this._indexRequest?.abort();
-    const request = (this._indexRequest = new AbortController());
-    this.index = { status: 'loading' };
-    try {
-      const archive = await openArchive(request.signal);
-      if (request.signal.aborted) return;
-      this.index = archive ? { status: 'ready', archive } : { status: 'standalone' };
-    } catch {
-      if (request.signal.aborted) return;
-      this.index = { status: 'unavailable' };
-    }
-  }
-
   protected new() {
     this.get(() => {
       const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -553,9 +393,9 @@ export class Explorer extends Model {
         }
       };
       updateMotion();
-      void this.loadIndex();
+      void this.navigation.loadIndex();
       const reconnect = () => {
-        if (this.index.status === 'unavailable') void this.loadIndex();
+        if (this.navigation.index.status === 'unavailable') void this.navigation.loadIndex();
       };
       window.addEventListener('online', reconnect);
       const worker = (this._worker = new AtlasWorker());
@@ -569,9 +409,7 @@ export class Explorer extends Model {
       return () => {
         window.clearTimeout(this._timeout);
         this._clock?.stop();
-        this._indexRequest?.abort();
         window.removeEventListener('online', reconnect);
-        this._sampleRequest?.abort();
         worker.terminate();
         media.removeEventListener('change', updateMotion);
         document.removeEventListener('visibilitychange', this.visibility);

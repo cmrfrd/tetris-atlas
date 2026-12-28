@@ -10,6 +10,8 @@ import { Silhouette } from './graphics';
 import { NetworkTip } from './network-tip';
 import { PIECE_COLOR } from './tokens';
 import { CycleGuide, sectorColor } from './network-key';
+import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 import { NetworkFocus } from './network-focus';
 import { ViewControls } from './view-controls';
 import { diagram, HIT_RADIUS, PERIOD, phase, type Dot, type Link } from './network-layout';
@@ -21,15 +23,17 @@ export class Network extends Component {
 
   render() {
     const {
-      game: { inspection, scene },
+      game: {
+        navigation: { interactive, scene },
+      },
     } = this.focus;
     const { zoomed } = this.camera;
     return (
       <div className="network">
         {scene && <ViewControls />}
         <Surface />
-        {inspection && scene && <AtlasView />}
-        {(zoomed || inspection) && <Overview />}
+        {interactive && scene && <AtlasView />}
+        {(zoomed || interactive) && <Overview />}
       </div>
     );
   }
@@ -39,11 +43,9 @@ export class Network extends Component {
 // destinations stay colored and clickable on the arrows themselves.
 function Base() {
   const { detail } = Camera.get();
-  const {
-    preview: onHover,
-    active,
-    game: { inspectPartition, archive, canChoosePosition },
-  } = NetworkFocus.get();
+  const { preview: onHover, active } = NetworkFocus.get();
+  const { inspectPartition } = Explorer.get();
+  const { archive, canChoosePosition } = Navigation.get();
   const paths = useRef<SVGGElement>(null);
   const showLabels = detail !== 'overview';
   const group = useRef<SVGGElement>(null);
@@ -142,11 +144,9 @@ function Base() {
 
 function Choices() {
   const { detail } = Camera.get();
-  const {
-    preview: onHover,
-    links,
-    game: { scene, preview, step, follow, archive, busy, moving },
-  } = NetworkFocus.get();
+  const { preview: onHover, links } = NetworkFocus.get();
+  const { preview, step, follow, busy, moving } = Explorer.get();
+  const { scene, archive } = Navigation.get();
   if (!scene) return null;
   return (
     <g className="outgoing" fill="none">
@@ -232,12 +232,9 @@ function Choices() {
 
 /** The only live marker follows the falling piece, above every other layer. */
 function Location() {
-  const {
-    active,
-    links,
-    preview: onHover,
-    game: { scene, listen, inspect },
-  } = NetworkFocus.get();
+  const { active, links, preview: onHover } = NetworkFocus.get();
+  const { listen, inspectCurrent } = Explorer.get();
+  const { scene } = Navigation.get();
   const marker = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
     if (!scene) return;
@@ -270,7 +267,7 @@ function Location() {
       }}
       onPointerLeave={() => onHover()}
       onClick={(event) => {
-        if (!event.defaultPrevented) inspect('current');
+        if (!event.defaultPrevented) inspectCurrent();
       }}
       style={{ cursor: 'zoom-in' }}
     >
@@ -282,19 +279,14 @@ function Location() {
 }
 
 function Surface() {
-  const {
-    preview,
-    group,
-    hover,
-    active,
-    emphasis,
-    game: { route, inspection },
-  } = NetworkFocus.get();
+  const { preview, group, hover, active, emphasis } = NetworkFocus.get();
+  const { route } = Explorer.get();
+  const { interactive } = Navigation.get();
   const { svg, world, zoomed, detail } = Camera.get();
   const hoveredPhase = group ? phase(group.id) : undefined;
 
   return (
-    <div className="surface" inert={!!inspection}>
+    <div className="surface" inert={interactive}>
       <svg
         className="atlas"
         data-emphasis={emphasis}
@@ -344,7 +336,7 @@ function Surface() {
         </g>
       </svg>
       <NetworkTip />
-      {!inspection && <GraphCamera />}
+      {!interactive && <GraphCamera />}
       {route && !zoomed && <span className="travel">Following route</span>}
     </div>
   );

@@ -2,12 +2,13 @@ import { MousePointerClick, Waypoints } from 'lucide-react';
 import { PARTITIONS } from '../engine/network';
 import { Action } from './action';
 import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 import { Help } from './help';
 import { NetworkLegend } from './network-legend';
 import { PERIOD } from './network-layout';
 
 function InteractiveGuide() {
-  const { archive } = Explorer.get();
+  const { archive } = Navigation.get();
   return (
     <>
       <p>
@@ -34,7 +35,7 @@ function InteractiveGuide() {
 }
 
 function NetworkGuide() {
-  const { archive, indexNotice } = Explorer.get();
+  const { archive, indexNotice } = Navigation.get();
   return (
     <>
       <NetworkLegend />
@@ -70,22 +71,23 @@ function NetworkGuide() {
 }
 
 export function ViewControls() {
-  const { inspection, inspect, closeInspection } = Explorer.get();
-  const title = inspection ? 'Reading the interactive view' : 'Reading the network';
+  const { inspectCurrent } = Explorer.get();
+  const { interactive, close } = Navigation.get();
+  const title = interactive ? 'Reading the interactive view' : 'Reading the network';
   return (
     <div className="view-controls">
       <Action
         className="view-switch"
-        aria-label={inspection ? 'Network view' : 'Interactive'}
-        hint={inspection ? 'Show Network · Esc' : 'Explore the current board and its next moves'}
-        onClick={inspection ? closeInspection : () => inspect('current')}
+        aria-label={interactive ? 'Network view' : 'Interactive'}
+        hint={interactive ? 'Show Network · Esc' : 'Explore the current board and its next moves'}
+        onClick={interactive ? close : inspectCurrent}
       >
-        {inspection ? <Waypoints /> : <MousePointerClick />}
-        {inspection ? 'Network' : 'Interactive'}
+        {interactive ? <Waypoints /> : <MousePointerClick />}
+        {interactive ? 'Network' : 'Interactive'}
       </Action>
       <Help key={title} title={title} kind="view">
-        {inspection ? <InteractiveGuide /> : <NetworkGuide />}
-        {!inspection && (
+        {interactive ? <InteractiveGuide /> : <NetworkGuide />}
+        {!interactive && (
           <p className="keys">Space · Play or pause &nbsp; ← · Back &nbsp; → · Draw a random piece</p>
         )}
       </Help>

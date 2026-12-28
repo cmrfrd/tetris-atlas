@@ -4,9 +4,11 @@ import { Action } from './action';
 import { Help } from './help';
 import { Explorer, SPEEDS } from './explorer';
 import { PieceIcon } from './graphics';
+import { Navigation } from './navigation';
 
 export function NewGame() {
-  const { restart, random, scene, error, archive, indexNotice, canChoosePosition } = Explorer.get();
+  const { restart, random, error } = Explorer.get();
+  const { scene, archive, indexNotice, canChoosePosition } = Navigation.get();
   const disabled = !scene || !!error;
   return (
     <div className="new-game" role="group" aria-label="New game">
@@ -34,22 +36,8 @@ export function NewGame() {
 }
 
 export function Transport() {
-  const {
-    playing,
-    scene,
-    browsing,
-    awaitingPosition,
-    previous,
-    busy,
-    moving,
-    back,
-    toggle,
-    step,
-    error,
-    speed,
-    changeSpeed,
-  } = Explorer.get();
-  const canBack = browsing ? previous.length > 0 : scene?.snapshot.canUndo;
+  const { playing, busy, moving, back, toggle, step, error, speed, changeSpeed } = Explorer.get();
+  const { scene, browsing, awaitingPosition, canBack } = Navigation.get();
   return (
     <div className="transport">
       <span className="control-label">Playback</span>
@@ -115,12 +103,9 @@ export function Transport() {
 }
 
 export function Draws() {
-  const { scene, inspected, awaitingPosition, previewBag, step, busy, moving, error } =
-    Explorer.get();
-  const position = inspected ?? scene;
-  const lastDraw = inspected
-    ? 'lastDraw' in inspected.address && inspected.address.lastDraw
-    : scene?.snapshot.lastDraw;
+  const { previewBag, step, busy, moving, error } = Explorer.get();
+  const { displayed: position, awaitingPosition } = Navigation.get();
+  const lastDraw = position?.lastDraw;
   return (
     <div className="choose">
       <div className="control-label">

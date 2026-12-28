@@ -39,7 +39,10 @@ export class DrawTree extends Model {
   get expansion() {
     const {
       visible,
-      game: { scene, drawDepth },
+      game: {
+        drawDepth,
+        navigation: { scene },
+      },
     } = this.inspector;
     if (scene?.current === visible && scene.expansion?.depth === drawDepth) return scene.expansion;
     if (this.result?.root === visible && this.result.depth === drawDepth) return this.result;
@@ -55,7 +58,11 @@ export class DrawTree extends Model {
   }
 
   get disabled() {
-    const { busy, moving, awaitingPosition } = this.inspector.game;
+    const {
+      busy,
+      moving,
+      navigation: { awaitingPosition },
+    } = this.inspector.game;
     return busy || moving || awaitingPosition;
   }
 
@@ -87,9 +94,12 @@ export class DrawTree extends Model {
     if (this.active) return this.active;
     const {
       next,
-      game: { bagPreview, inspected, scene },
+      game: {
+        bagPreview,
+        navigation: { displayed },
+      },
     } = this.inspector;
-    if (bagPreview && !next && !this.disabled && bagPreview === (inspected ?? scene)?.selected)
+    if (bagPreview && !next && !this.disabled && bagPreview === displayed?.selected)
       return this.layout.branches.find((b) => b.edge === bagPreview);
   }
 
@@ -111,7 +121,12 @@ export class DrawTree extends Model {
         expansion,
         inspector: {
           visible,
-          game: { drawDepth: depth, expand, busy, awaitingPosition },
+          game: {
+            drawDepth: depth,
+            expand,
+            busy,
+            navigation: { awaitingPosition },
+          },
         },
       }) => {
         if (depth === 1 || awaitingPosition || busy || expansion) return;

@@ -15,17 +15,22 @@ interface Hover {
 
 /** Shared by the graph, the moving marker, the legend and the hover card. */
 export class NetworkFocus extends Model {
-  game = get(Explorer, (game) =>
-    game.set((key) => {
-      if (key === 'inspection' || key === 'playing') this.hover = undefined;
-    }),
-  );
+  game = get(Explorer, (game) => {
+    // A stationary pointer must not keep a preview from the previous view or draw.
+    const clear = () => this.preview();
+    const playback = game.set('playing', clear);
+    const view = game.navigation.set('interactive', clear);
+    return () => {
+      playback();
+      view();
+    };
+  });
   emphasis?: LegendItem;
   hover?: Hover;
 
   get active() {
-    const { scene } = this.game;
-    return scene ? projectPartition(scene.snapshot.state) : 0;
+    const { scene } = this.game.navigation;
+    return scene ? projectPartition(scene.current.state) : 0;
   }
 
   get links() {
@@ -35,10 +40,10 @@ export class NetworkFocus extends Model {
   }
 
   get group() {
-    const { inspection, scene } = this.game;
+    const { interactive, scene } = this.game.navigation;
     const hover = this.hover;
     if (
-      !inspection &&
+      !interactive &&
       hover &&
       (!hover.current || hover.current === scene?.current) &&
       (!hover.edge || scene?.current.edges.includes(hover.edge))

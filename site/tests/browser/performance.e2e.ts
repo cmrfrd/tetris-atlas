@@ -12,6 +12,10 @@ const READ_DELAY_MS = 50;
 const SHORT_PREVIEW_MS = 150;
 const START_DRAW = 21;
 const MOVE_COUNT = 20;
+const VISITS_PER_CYCLE = 32;
+const WARMUP_CYCLES = 4;
+const MEASURED_CYCLES = 12;
+const RETAINED_PAGE_BYTES = 1.5 * 1024 * 1024;
 
 /** Inspect the real inline game worker. A page heap sample would omit its strategy and history. */
 async function watchWorker(page: Page) {
@@ -205,4 +209,59 @@ test('Interactive prefetch shortens indexed selections without extra transfers',
   expect(warm.afterSelection).toBe(0);
   expect(warm.p50).toBeLessThan(cold.p50 / 2);
   expect(warm.p95).toBeLessThan(cold.p95);
+});
+
+// Exercise the page's subscriptions separately from the game worker. Reuse the
+// same cached records and return to the same board before each heap sample.
+test('indexed navigation releases old views after Back', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Page heap inspection uses Chromium DevTools.');
+  await setConnection(page, { saveData: true, effectiveType: '4g' });
+  await page.goto('/');
+  await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+  const initial = await checkIndexedBoard(page);
+  const client = await page.context().newCDPSession(page);
+
+  async function sample(cycles: number) {
+    await page.evaluate(
+      async ({ cycles, visits }) => {
+        const board = document.querySelector<HTMLCanvasElement>('#board')!;
+        const next = document.querySelector<HTMLButtonElement>(
+          'button[aria-label="Next board in group"]',
+        )!;
+        const move = (back: boolean) =>
+          new Promise<string>((resolve) => {
+            const observer = new MutationObserver(() => {
+              observer.disconnect();
+              resolve(board.dataset.state!);
+            });
+            observer.observe(board, { attributes: true, attributeFilter: ['data-state'] });
+            if (back) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+            else next.click();
+          });
+        for (let cycle = 0; cycle < cycles; cycle++) {
+          const ids = [board.dataset.state!];
+          for (let i = 0; i < visits; i++) ids.push(await move(false));
+          for (let i = visits - 1; i >= 0; i--)
+            if ((await move(true)) !== ids[i]) throw new Error('Back restored the wrong State ID');
+        }
+      },
+      { cycles, visits: VISITS_PER_CYCLE },
+    );
+    await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+    expect(await checkIndexedBoard(page)).toBe(initial);
+    await client.send('HeapProfiler.collectGarbage');
+    return (await client.send('Runtime.getHeapUsage')).usedSize;
+  }
+
+  const baseline = await sample(WARMUP_CYCLES);
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.bin')) reads.push(request.url());
+  });
+  const growth = (await sample(MEASURED_CYCLES)) - baseline;
+  console.log(
+    `Navigation · ${2 * MEASURED_CYCLES * VISITS_PER_CYCLE} actions · ${Math.round(growth / 1024)} KiB retained`,
+  );
+  expect(reads).toEqual([]);
+  expect(growth).toBeLessThan(RETAINED_PAGE_BYTES);
 });

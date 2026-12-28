@@ -3,12 +3,18 @@
   "ignorePatterns": [
     "tests/**/*.test.ts",
     "!tests/board.test.ts",
+    "!tests/navigation.test.ts",
     "!tests/network.test.ts",
     "!tests/state-id.test.ts"
   ],
   "mutation": {
     "runner": "bun-test",
-    "include": ["src/engine/board.ts", "src/engine/network.ts", "src/engine/state-id.ts"],
+    "include": [
+      "src/engine/board.ts",
+      "src/engine/network.ts",
+      "src/engine/state-id.ts",
+      "src/ui/navigation.ts"
+    ],
     "concurrency": 2,
     "minCoverage": 100,
     "minScore": 94.5

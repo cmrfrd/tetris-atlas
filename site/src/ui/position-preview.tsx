@@ -1,5 +1,5 @@
 import { Component, get } from '@expressive/mvc';
-import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 import { Inspection } from './inspection';
 import type { Vertex } from '../engine/routes';
 import { StateFacts } from './state-info';
@@ -20,14 +20,14 @@ export function BoardPreview({ node }: { node?: Vertex }) {
 /** Network thumbnails own their read. An Interactive dot shares its
  * pending read with the inspector so a click can claim it immediately. */
 export class PositionPreview extends Component {
-  game = get(Explorer);
+  navigation = get(Navigation);
   inspector = get(Inspection, false);
   group!: number;
   index!: number;
   node?: Vertex;
 
   protected new() {
-    this.get(({ group, index, inspector, game: { archive } }) => {
+    this.get(({ group, index, inspector, navigation: { archive } }) => {
       const reader = inspector?.previews;
       if (!archive || (inspector && !reader)) return;
       const controller = new AbortController();

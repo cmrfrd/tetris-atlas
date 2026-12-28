@@ -14,10 +14,10 @@ export class PositionBrowser extends Component {
 
   get index() {
     const {
-      position,
-      game: { playing },
-    } = this.inspector;
-    if (!playing) return position?.index;
+      playing,
+      navigation: { ordinal },
+    } = this.inspector.game;
+    if (!playing) return ordinal;
   }
 
   // The browser mounts its controls only for a loaded family.
@@ -52,7 +52,9 @@ export class PositionBrowser extends Component {
   read(next: number) {
     const {
       group,
-      game: { inspect },
+      game: {
+        navigation: { inspect },
+      },
     } = this.inspector;
     this.intent = undefined;
     this.hover = undefined;
@@ -82,7 +84,6 @@ export class PositionBrowser extends Component {
       preview,
       inspector: {
         group,
-        position,
         game: { pause, playing },
       },
     } = this;
@@ -94,7 +95,7 @@ export class PositionBrowser extends Component {
         className="collection"
         aria-label="Position browser"
         data-playing={playing}
-        data-empty={!position}
+        data-empty={index === undefined}
       >
         {hover !== undefined && (
           <div className="hover-board">

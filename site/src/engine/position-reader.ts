@@ -19,7 +19,7 @@ export class PositionReader {
     result: Promise<RecordNode | undefined>;
   };
 
-  constructor(private readonly archive: Archive) {}
+  constructor(readonly archive: Archive) {}
 
   private lookup(target: Position, request: GraphRequest) {
     return 'board' in target

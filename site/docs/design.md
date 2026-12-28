@@ -261,9 +261,21 @@ drives the page, SVG and the three canvases. The graph's five bag colors
 adapt to the background. The seven piece colors stay fixed. Changing theme
 repaints the current frame without starting a game or reading another page.
 
-[Explorer](../src/ui/explorer.ts) owns the game, playback clock, worker and
-selection across views. The Expressive component tree gives shorter-lived
-state to the view that uses it.
+[Explorer](../src/ui/explorer.ts) owns the worker, playback clock and live
+commands. Its [navigation model](../src/ui/navigation.ts) holds the live
+snapshot and any inspected board. The well, bag, diagram and position
+browser all read the same confirmed position. The network marker stays
+on the live game so returning to Network restores the suspended draw.
+Function components subscribe to the model that owns each field directly.
+Reading through another model's subscription on every parent render can
+retain observers long after the visitor has left a board.
+
+An indexed move, page jump or State ID search opens one destination.
+Only a successful read can replace the selection or add to Back history.
+Random uses the same cancellation rules and starts a new game once its
+record arrives. The worker checks the start before it replaces the board.
+Numbering a live board updates only its entry in the browser. Its board
+and available moves are already known, so the game can continue offline.
 
 - [Network](../src/ui/network.tsx) keeps its [camera](../src/ui/camera.tsx)
   and [focus](../src/ui/network-focus.ts) mounted behind Interactive.
@@ -272,9 +284,9 @@ state to the view that uses it.
   [inspection](../src/ui/inspection.ts) and the
   [draw tree](../src/ui/draw-tree.ts). Closing this view cancels its
   pending reads and expansion without moving the network camera.
-- [Position browser](../src/ui/position-browser.tsx) shares one confirmed
-  ordinal between the strip, page buttons and number field. Help, clipboard
-  feedback, search and thumbnails live on their individual controls.
+- [Position browser](../src/ui/position-browser.tsx) uses the confirmed
+  ordinal for the strip, page buttons and number field. Search text,
+  clipboard feedback, help and thumbnails live on their individual controls.
 
 The Expressive React adapter renders the controls and small SVGs. React
 layout effects synchronize canvas and SVG drawing with the mounted elements.
@@ -358,9 +370,12 @@ and cell class. The normal player chooses
 each placement. The route specifies no particular board.
 Interactive keeps up to 32
 previous selections. Back restores the last board, its colors and the
-selected draw without a network request. The well, available pieces and
-graph use the same decoded record. A pending read leaves the last board
-visible and disables play and stepping. Stale responses are discarded.
+selected draw without a network request. Searching for the currently
+verified State ID also needs no read. An unverified live board still needs
+an exact match in the index. During a pending inspection the last board,
+family and page stay visible and play and stepping are disabled. Back
+cancels that read without consuming history. Retry reopens a failed
+destination. Stale responses are discarded.
 Existing cells in a board selected by number appear in indigo because
 the index stores no unique history. Following an edge carries known
 colors through line clears. Escape restores the suspended game.
@@ -553,9 +568,14 @@ lookup with a fresh budget. Leaving the selection cancels its read.
   and available pieces. The 95th percentile from key event to board state
   update must stay below 100 ms with reduced motion. Sampled worker memory
   must stay below 32 MiB.
+- The [navigation benchmark](../tests/browser/performance.e2e.ts) opens
+  32 boards and steps back through their exact State IDs. After four
+  warm-up cycles, another twelve cycles must cause no graph transfers
+  and retain less than 1.5 MiB of additional page heap after garbage
+  collection. This checks the UI subscriptions separately from the worker.
 
-These are local regression budgets. Memory samples cover used V8 heap
-and backing storage. They exclude other process memory and can miss
+These are local regression budgets. Memory samples cover used V8 heap,
+plus backing storage for the worker. They exclude other process memory and can miss
 short-lived peaks. Local timings depend on hardware and load. Public
 requests also include network and edge latency.
 

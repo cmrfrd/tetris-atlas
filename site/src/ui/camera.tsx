@@ -5,6 +5,7 @@ import { get, Model, ref } from '@expressive/mvc';
 import { projectPartition } from '../engine/network';
 import { Action } from './action';
 import { Explorer } from './explorer';
+import { Navigation } from './navigation';
 import { diagram, networkFrame } from './network-layout';
 
 const MAX_ZOOM = 8;
@@ -103,12 +104,12 @@ export class Camera extends Model {
         surface.attr('transform', event.transform.toString());
       })
       .on('end', ({ sourceEvent, transform }) => {
-        if (!network || !this.game.archive || !sourceEvent || transform.k < max) return;
+        if (!network || !this.game.navigation.archive || !sourceEvent || transform.k < max) return;
         if (sourceEvent.type !== 'wheel' || sourceEvent.deltaY >= 0 || element.closest('[inert]'))
           return;
         const [x, y] = transform.invert(pointer(sourceEvent, element));
         const dot = diagram.dots.find((d) => Math.hypot(d.x - x, d.y - y) <= 10);
-        const live = this.game.scene;
+        const live = this.game.navigation.scene;
         if (!dot || !live) return;
         const { current } = live;
         const successor = current.edges.find((edge) => projectPartition(edge.after) === dot.id);
@@ -155,9 +156,9 @@ export class Camera extends Model {
         );
         if (Math.abs(k - fit) < 1e-5) k = fit;
         if (k > fit) {
-          const live = this.game.scene;
+          const live = this.game.navigation.scene;
           if (network && old.k <= fit && live) {
-            const current = diagram.dots[projectPartition(live.snapshot.state)]!;
+            const current = diagram.dots[projectPartition(live.current.state)]!;
             x = current.x;
             y = current.y;
           } else [x, y] = old.invert([w / 2, h / 2]);
@@ -200,11 +201,9 @@ export class Camera extends Model {
 }
 
 export function GraphCamera() {
-  const {
-    adjust,
-    mode,
-    game: { scene, inspect, closeInspection },
-  } = Camera.get();
+  const { adjust, mode } = Camera.get();
+  const { inspectCurrent } = Explorer.get();
+  const { scene, close } = Navigation.get();
   const detail = mode === 'inspector';
   const action = detail ? 'Return to graph' : 'Inspect current board';
   return (
@@ -213,7 +212,7 @@ export function GraphCamera() {
         aria-label={action}
         aria-pressed={detail}
         disabled={!scene}
-        onClick={detail ? closeInspection : () => inspect('current')}
+        onClick={detail ? close : inspectCurrent}
       >
         <ScanSearch />
       </Action>

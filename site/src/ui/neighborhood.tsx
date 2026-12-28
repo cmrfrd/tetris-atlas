@@ -5,10 +5,12 @@ import { rustDegrees } from '../engine/pieces';
 import { DRAW_DEPTHS } from '../engine/routes';
 import { Action } from './action';
 import { arrow } from './arrows';
-import { GraphCamera } from './camera';
+import { Camera, GraphCamera } from './camera';
 import { Help } from './help';
 import { adjacentBranch, type Branch } from './draw-layout';
 import { Explorer } from './explorer';
+import { Navigation } from './navigation';
+import { Inspection } from './inspection';
 import { DrawTree } from './draw-tree';
 import { Silhouette, thumbnail } from './graphics';
 import { clearLabel, stateLabel } from './state-info';
@@ -80,13 +82,9 @@ const Choice = memo(function Choice({
   muted,
   popup,
 }: ChoiceProps) {
-  const {
-    is: tree,
-    trace,
-    inspector: {
-      game: { preview, selectPath },
-    },
-  } = DrawTree.get();
+  const { is: tree, trace } = DrawTree.get();
+  // These are bound commands. Each choice can reuse the tree's game without subscribing to it.
+  const { preview, selectPath } = tree.inspector.game;
   const { edge, path, parent, x, y, size, code } = branch;
   const { move, piece } = edge;
   const color = PIECE_COLOR[piece];
@@ -223,20 +221,17 @@ export function Neighborhood() {
     disabled,
     preview,
     expansion: current,
-    camera: {
-      svg,
-      world,
-      size: { width, height },
-    },
     layout: { root, branches },
-    inspector: {
-      visible: node,
-      live,
-      next,
-      game: { inspected, scene, awaitingPosition, drawDepth: depth },
-    },
   } = DrawTree.get();
-  const main = (inspected ?? scene)?.selected;
+  const {
+    svg,
+    world,
+    size: { width, height },
+  } = Camera.get();
+  const { visible: node, live, next } = Inspection.get();
+  const { drawDepth: depth } = Explorer.get();
+  const { displayed, awaitingPosition } = Navigation.get();
+  const main = displayed?.selected;
   const matches = preview ? branches.filter((b) => b.edge.to === preview.edge.to) : [];
   return (
     <>

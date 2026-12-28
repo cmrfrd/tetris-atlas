@@ -381,6 +381,43 @@ test('State ID search retains the query and current board across a connection lo
   expect(await checkIndexedBoard(page)).toBe('297X');
 });
 
+test('the verified State ID and Back work offline without additional reads or history', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  // This group spans two depths. Finding its last board from scratch would
+  // also need a page in the earlier depth, which we have never fetched.
+  await button(page, 'Network view').click();
+  await page.locator('.web [data-node="1"] .hit').dispatchEvent('click');
+  await expect(page.locator('.detail')).toHaveAttribute('data-live', 'false');
+  await expect(rank(page)).toHaveValue('1');
+  const first = await checkIndexedBoard(page);
+  const last = (await rank(page).getAttribute('max'))!;
+  await jump(page, last);
+  await expect(rank(page)).toHaveValue(last);
+  const id = await checkIndexedBoard(page);
+  expect(id).not.toBe(first);
+
+  const files: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.bin')) files.push(request.url());
+  });
+  await context.setOffline(true);
+  await button(page, 'Find by State ID').press('Enter');
+  const field = page.getByRole('textbox', { name: 'State ID' });
+  await field.fill(id.toLowerCase());
+  await field.press('Enter');
+  await expect(field).toBeHidden();
+  expect(await checkIndexedBoard(page)).toBe(id);
+  await button(page, 'Previous inspected position').click();
+  await expect(rank(page)).toHaveValue('1');
+  expect(await checkIndexedBoard(page)).toBe(first);
+  await expect(button(page, 'Previous inspected position')).toBeDisabled();
+  expect(files).toEqual([]);
+});
+
 test('position drafts only commit on Enter and cancel without leaving Interactive', async ({
   page,
 }) => {
@@ -447,6 +484,90 @@ test('a cached directory with the wrong length cannot substitute the empty board
   await jump(page, '2');
   await expect(rank(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).toBe('CQZ');
+});
+
+test('a pending draw keeps the confirmed board, family and page together until it succeeds', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await jump(page, '201');
+  await expect(rank(page)).toHaveValue('201');
+  const parent = await checkIndexedBoard(page);
+  const detail = page.locator('.detail');
+  const family = await detail.getAttribute('data-group');
+  const total = await page.locator('.address .total').textContent();
+  const draw = page.locator('.choice[data-path="I"]');
+  const target = await draw.getAttribute('data-target');
+  const gate = Promise.withResolvers<void>();
+  const files = '**/atlas/*.bin';
+  await page.route(files, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    const sent = page.waitForRequest(files);
+    await draw.dispatchEvent('click');
+    await sent;
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#ordinal')).toBeDisabled();
+    expect(await detail.getAttribute('data-group')).toBe(family);
+    await expect(page.locator('#ordinal')).toHaveValue('201');
+    await expect(page.locator('.address .total')).toHaveText(total!);
+    await expect(page.locator('.shelf canvas')).toHaveAccessibleName('Positions 201 through 400');
+    await expect(page.locator('#board')).toHaveAttribute('data-state', parent);
+    await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', parent);
+    await expect(button(page, 'Play')).toBeDisabled();
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator('#board')).toHaveAttribute('data-state', target!);
+  await expect(detail).not.toHaveAttribute('data-group', family!);
+  await expect(rank(page)).toHaveValue(/^\d+$/);
+  expect(await checkIndexedBoard(page)).toBe(target);
+  await button(page, 'Previous inspected position').click();
+  await expect(rank(page)).toHaveValue('201');
+  expect(await checkIndexedBoard(page)).toBe(parent);
+});
+
+test('Back cancels an indexed draw without consuming the previous visit or its bag', async ({
+  page,
+}) => {
+  await open(page);
+  await jump(page, '2');
+  await expect(rank(page)).toHaveValue('2');
+  const previous = await checkIndexedBoard(page);
+  await jump(page, '201');
+  await expect(rank(page)).toHaveValue('201');
+  const parent = await checkIndexedBoard(page);
+  const board = page.locator('#board');
+  const back = button(page, 'Previous inspected position');
+  const gate = Promise.withResolvers<void>();
+  await page.route(layers, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    const sent = page.waitForRequest(layers);
+    await page.locator('.choice[data-path="I"]').dispatchEvent('click');
+    await sent;
+    await expect(board).toHaveAttribute('aria-busy', 'true');
+    await back.click();
+    await expect(board).toHaveAttribute('aria-busy', 'false');
+    await expect(rank(page)).toHaveValue('201');
+    expect(await checkIndexedBoard(page)).toBe(parent);
+  } finally {
+    gate.resolve();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+  await back.click();
+  await expect(rank(page)).toHaveValue('2');
+  expect(await checkIndexedBoard(page)).toBe(previous);
+  await back.click();
+  await expect(rank(page)).toHaveValue('1');
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+  await expect(page.locator('.detail-issue')).toHaveCount(0);
 });
 
 test('truncated data never replaces the last confirmed position and retry opens the intended board', async ({

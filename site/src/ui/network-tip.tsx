@@ -1,18 +1,15 @@
 import { routeTo } from '../engine/network';
 import { available, rustDegrees } from '../engine/pieces';
 import { Silhouette } from './graphics';
+import { Navigation } from './navigation';
 import { NetworkFocus } from './network-focus';
 import { PERIOD, phase } from './network-layout';
 import { BoardPreview, PositionPreview } from './position-preview';
 import { StateFacts, clearLabel } from './state-info';
 
 export function NetworkTip() {
-  const {
-    hover,
-    group,
-    active,
-    game: { scene, archive, index, indexNotice },
-  } = NetworkFocus.get();
+  const { hover, group, active } = NetworkFocus.get();
+  const { scene, archive, index, indexNotice } = Navigation.get();
 
   if (group && hover) {
     const current = group.id === active ? scene?.current : undefined;

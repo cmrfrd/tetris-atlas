@@ -19,9 +19,11 @@ export class AtlasView extends Component {
       live,
       groupId,
       issue,
-      loading,
       retry,
-      game: { playing },
+      game: {
+        playing,
+        navigation: { pending },
+      },
     } = this.inspection;
 
     return (
@@ -41,7 +43,7 @@ export class AtlasView extends Component {
             <button onClick={retry}>Retry</button>
           </span>
         )}
-        {loading && !live && (
+        {pending === 'inspect' && (
           <span className="loading" role="status">
             Opening position…
           </span>

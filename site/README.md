@@ -82,6 +82,8 @@ the packaged release, run `bun run test:production performance.e2e.ts --reporter
 The Interactive benchmark compares the same indexed moves with no preview,
 a brief preview and a completed preview. It reports the time from selection
 to board update, requests started after selection and total graph bytes.
+The suite also checks game worker memory and repeated navigation through
+cached boards, including retained page memory after stepping back.
 Use `bun run test:production prefetch.e2e.ts` to run just the prefetch tests.
 
 ## Deploy to Cloudflare
@@ -212,6 +214,9 @@ in 8. Zoom closer to see the boards you can reach with the next draw.
   lookup require the index.
 - **Explore a branch.** After selecting an indexed board, follow its
   arrows. The back button under **Playback** retraces inspected positions.
+  While a position loads, the board, bag and page stay on the last
+  confirmed position. Press Back to cancel the request without losing
+  your place. If a read fails, choose **Retry** to reopen that destination.
   **Network** or Escape restores the paused game. **Play** starts a new
   game at the selection. Undo stops at that board.
 
@@ -338,8 +343,11 @@ all current choices over ten bags and replay those bags after undo.
 ### Property-based fuzzing
 
 `bun test` includes [fast-check](https://fast-check.dev/) properties for hard
-drops, State IDs and damaged graph records. A separate cell simulation checks
-the drop and clear logic. Unit tests cover every bag mask deterministically.
+drops, State IDs, damaged graph records and navigation. A separate cell
+simulation checks the drop and clear logic. Random sequences of jumps,
+cancellations, misses, Back and Escape check the visible position and
+controls against a history of confirmed visits. Unit tests cover every
+bag mask deterministically.
 
 ```sh
 bun run test:fuzz
@@ -357,9 +365,10 @@ For this optional check, put the standalone `fallow` binary from
 [Fallow 4.1.0](https://github.com/fallow-rs/fallow/releases/tag/v4.1.0)
 on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
-[The configuration](tests/mutation.json) pairs the board, network and State ID
-modules with their deterministic Bun tests. Run the properties separately so
-Fallow can distinguish failed assertions from exceptions.
+[The configuration](tests/mutation.json) pairs the board, network, State ID
+and navigation modules with their deterministic Bun tests. The navigation
+fixtures run without a browser or a local graph. Run the properties
+separately so Fallow can distinguish failed assertions from exceptions.
 
 ```sh
 bun run test:mutate --plan
@@ -372,7 +381,7 @@ Use the uncached report for review because cached results can omit failure
 details. Add `--compare <previous-report.json>` to list regressions against
 a saved full run.
 
-Tests must reach every mutation site. The score floor is set just below
-the measured baseline for these three modules. Fallow includes timeouts
+Tests must reach every mutation site and meet the score floor in the
+configuration. Fallow includes timeouts
 in its score, so review timeouts, exceptions and assertion failures
 separately. Check survivors for missing assertions or equivalent behavior.
