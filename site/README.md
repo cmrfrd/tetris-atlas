@@ -10,7 +10,7 @@ for every legal bag order. See [what was checked](docs/design.md#evidence-and-li
 
 ## Run locally
 
-Use Bun. From the `site` directory run
+Use the Bun version pinned in [package.json](package.json). From the `site` directory run
 
 ```sh
 bun install --frozen-lockfile
@@ -295,16 +295,9 @@ for the file layout and limits.
 
 ## Test
 
-For a quick check, `bun run test:fuzz` compares seeded hard drops with a
-cell-by-cell simulation, checks State IDs and exercises all bag masks.
-`bun run test:mutate` first runs this baseline and then changes one rule
-at a time in memory. Each change must cause a test assertion to fail.
-The runner never edits the source files.
-
 ```sh
 bun run typecheck
 bun test
-bun run test:mutate
 GOLDEN=full BENCH=1 bun test
 bun --bun playwright install chromium
 bun run test:browser
@@ -331,3 +324,45 @@ For a shorter timing check, run
 `BENCH=1 bun test ./tests/bench-player.test.ts`.
 It times individual draws. It also measures how long it takes to prepare
 all current choices over ten bags and replay those bags after undo.
+
+### Property-based fuzzing
+
+`bun test` includes [fast-check](https://fast-check.dev/) properties for hard
+drops, State IDs and damaged graph records. A separate cell simulation checks
+the drop and clear logic. Unit tests cover every bag mask deterministically.
+
+```sh
+bun run test:fuzz
+FUZZ_SEED=42 FUZZ_RUNS=10000 bun run test:fuzz
+```
+
+The default seed is fixed. `FUZZ_RUNS` sets the case count per property.
+To replay a minimized failure, set `FUZZ_SEED` and `FUZZ_PATH` from the
+report and select just that property with `-t`, for example
+`bun run test:fuzz -t 'hard drops'`. Keep the failing example as a unit test.
+
+### Mutation testing
+
+For this optional check, put the standalone `fallow` binary from
+[Fallow 4.1.0](https://github.com/fallow-rs/fallow/releases/tag/v4.1.0)
+on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
+requires Bun 1.4 or later in the 1.x series.
+[The configuration](tests/mutation.json) pairs the board, network and State ID
+modules with their deterministic Bun tests. Run the properties separately so
+Fallow can distinguish failed assertions from exceptions.
+
+```sh
+bun run test:mutate --plan
+bun run test:mutate
+bun run test:mutate --no-cache --format json --output-file ../artifacts/mutation-testing/site/verified.json
+```
+
+The first command previews the scope. The second reuses cached results.
+Use the uncached report for review because cached results can omit failure
+details. Add `--compare <previous-report.json>` to list regressions against
+a saved full run.
+
+Tests must reach every mutation site. The score floor is set just below
+the measured baseline for these three modules. Fallow includes timeouts
+in its score, so review timeouts, exceptions and assertion failures
+separately. Check survivors for missing assertions or equivalent behavior.

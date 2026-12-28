@@ -1,21 +1,40 @@
 import { expect, test } from 'bun:test';
-import { COLUMNS, ROWS, draw, initState, play, type Board, type State } from '../src/engine/board';
-import { classOf, cycle, projectPartition } from '../src/engine/network';
-import { FULL_BAG, PIECES, ROTATIONS, shape, type Move, type Piece } from '../src/engine/pieces';
+import * as fc from 'fast-check';
+import { vertex } from '../src/engine/archive';
+import { KEY_BYTES } from '../src/engine/archive-format';
+import { cellCount, COLUMNS, draw, nodeValid, play, ROWS, type Board } from '../src/engine/board';
+import { actions, FULL_BAG, PIECES, ROTATIONS, shape, type Move, type Piece } from '../src/engine/pieces';
 import { stateFromId, stateId } from '../src/engine/state-id';
+import { first } from './graph-fixture';
 
-const SEED = 0x41544c41;
-const CASES = 512;
+const seed = Number(Bun.env.FUZZ_SEED ?? 0x41544c41);
+const numRuns = Number(Bun.env.FUZZ_RUNS ?? 512);
+const path = Bun.env.FUZZ_PATH;
+if (!Number.isSafeInteger(numRuns) || numRuns < 1) throw new Error('Expected positive FUZZ_RUNS');
+if (!Number.isInteger(seed) || seed < -(2 ** 31) || seed >= 2 ** 31)
+  throw new Error('Expected signed 32-bit FUZZ_SEED');
+if (path && !/^\d+(:\d+)*$/.test(path)) throw new Error('Expected a fast-check FUZZ_PATH');
+const cases = { seed, numRuns, path, endOnFailure: !!path };
 
-// Reproducible cases, independent of playback randomness and test order.
-function generator(seed: number) {
-  return (limit: number) => {
-    seed ^= seed << 13;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    return Math.floor(((seed >>> 0) / 2 ** 32) * limit);
-  };
-}
+// Start with no complete rows. Bias towards single gaps so clears are common.
+const fullRow = (1 << COLUMNS) - 1;
+const row = fc.oneof(fc.nat(fullRow - 1), fc.nat(COLUMNS - 1).map((x) => fullRow ^ (1 << x)));
+const stack = fc.array(row, { maxLength: ROWS, size: 'max' }).map((rows) => {
+  const board = new Uint32Array(COLUMNS);
+  for (const [y, mask] of rows.entries())
+    for (let x = 0; x < COLUMNS; x++) if (mask & (1 << x)) board[x]! |= 1 << y;
+  return board;
+});
+const placement = fc.record({
+  rotation: fc.constantFrom(...ROTATIONS),
+  column: fc.integer({ min: -1, max: COLUMNS }),
+});
+
+// IDs also encode boards *before* a clear. Exercise solid runs and arbitrary holes.
+const column = fc.oneof(fc.nat(ROWS).map((height) => (1 << height) - 1), fc.nat((1 << ROWS) - 1));
+const occupancy = fc
+  .array(column, { minLength: COLUMNS, maxLength: COLUMNS })
+  .map((columns) => Uint32Array.from(columns));
 
 // Read only the shape from the engine. Slide individual cells until blocked,
 // then compact complete rows from the bottom up, without the bitboard helpers.
@@ -47,84 +66,70 @@ function simulate(board: Board, piece: Piece, move: Move) {
   return { kind: 'played', landed, fullRows, lines, board: next } as const;
 }
 
-test('seeded drops agree with a cell simulation including both walls, clears and topout', () => {
-  const sample = generator(SEED);
-  const seen = new Set<string>();
-  for (let i = 0; i < CASES; i++) {
-    const piece = PIECES[sample(PIECES.length)]!;
-    const rotation = ROTATIONS[sample(ROTATIONS.length)]!;
-    const column = sample(COLUMNS + 2) - 1;
-    const state = initState();
-    const height = sample(ROWS + 1);
-    for (let row = 0; row < height; row++) {
-      const gap = sample(COLUMNS);
-      for (let x = 0; x < COLUMNS; x++) if (x !== gap && sample(4)) state.board[x]! |= 1 << row;
-    }
-    const before = state.board.slice();
-    const ref = simulate(before, piece, { rotation, column });
-    const out = play(draw(state, piece)!, { rotation, column });
-    expect(out.kind).toBe(ref.kind);
-    expect(state.board).toEqual(before);
-    seen.add(ref.kind);
-    if (out.kind === 'played' && ref.kind === 'played') {
+test('hard drops agree with a cell simulation', async () => {
+  await fc.assert(
+    fc.property(stack, fc.constantFrom(...PIECES), placement, (board, piece, move) => {
+      const before = board.slice();
+      const ref = simulate(before, piece, move);
+      const turn = draw({ board, remaining: FULL_BAG }, piece)!;
+      const out = play(turn, move);
+      expect(board).toEqual(before);
+      expect(out.kind).toBe(ref.kind);
+      if (out.kind !== 'played' || ref.kind !== 'played') return;
       expect(out.fullRows).toBe(ref.fullRows);
       expect(out.lines).toBe(ref.lines);
       expect(out.landed).toEqual(ref.landed);
       expect(out.state.board).toEqual(ref.board);
-      if (ref.lines) seen.add('clear');
-    }
-  }
-  expect([...seen].sort()).toEqual(['clear', 'invalid', 'played', 'topout']);
+      expect(out.state.remaining).toBe(turn.remaining);
+      expect(nodeValid(out.state)).toBe(true);
+      expect(cellCount(out.state.board)).toBe(cellCount(before) + 4 - COLUMNS * ref.lines);
+    }),
+    cases,
+  );
 });
 
-test('a row that clears can rescue an I above the ceiling', () => {
-  const state = initState();
-  state.board.fill(1 << (ROWS - 2));
-  state.board[0] = 1 << (ROWS - 4);
-  const turn = draw(state, 'I')!;
-  const move = { column: 0, rotation: 1 } as const;
-  const out = play(turn, move);
-  expect(out.kind).toBe('played');
-  if (out.kind !== 'played') return;
-  expect(out.landed[0]! >>> ROWS).toBe(1);
-  expect(out.fullRows).toBe(1 << (ROWS - 2));
-  expect(out.state.board[0]! >>> (ROWS - 1)).toBe(1);
-  state.board[1] = 0;
-  expect(play(turn, move).kind).toBe('topout');
+test('State IDs preserve occupancy and bag bits and reject invalid symbols', async () => {
+  await fc.assert(
+    fc.property(occupancy, fc.nat(FULL_BAG), fc.nat(), (board, remaining, offset) => {
+      const id = stateId({ board, remaining });
+      expect(stateFromId(id)).toEqual({ board, remaining: remaining || FULL_BAG });
+      const k = offset % id.length;
+      expect(stateFromId(id.slice(0, k) + '!' + id.slice(k + 1))).toBeUndefined();
+      // Deleting a character can produce another valid ID.
+      const decoded = stateFromId(id.slice(0, k) + id.slice(k + 1));
+      if (decoded) expect(stateFromId(stateId(decoded))).toEqual(decoded);
+    }),
+    cases,
+  );
 });
 
-test('seeded boards and damaged IDs never silently lose cells or bag bits', () => {
-  const sample = generator(SEED);
-  for (let i = 0; i < CASES; i++) {
-    const board = Uint32Array.from({ length: COLUMNS }, () => sample(1 << ROWS));
-    const remaining = sample(FULL_BAG + 1);
-    const id = stateId({ board, remaining });
-    expect(stateFromId(id)).toEqual({ board, remaining: remaining || FULL_BAG });
-    const k = sample(id.length);
-    expect(stateFromId(id.slice(0, k) + '!' + id.slice(k + 1))).toBeUndefined();
-    const decoded = stateFromId(id.slice(0, k) + id.slice(k + 1));
-    // Edits may form another valid ID. Such values must remain canonicalizable.
-    if (decoded) expect(stateFromId(stateId(decoded))).toEqual(decoded);
-  }
+test('pasted State IDs either fail cleanly or normalize to a stable position', async () => {
+  const input = fc.oneof(
+    fc.string({ unit: 'binary', maxLength: 80 }),
+    fc.stringMatching(/^[A-Za-z0-9]{1,80}$/),
+  );
+  await fc.assert(
+    fc.property(input, (text) => {
+      const state = stateFromId(text);
+      if (state) expect(stateFromId(stateId(state))).toEqual(state);
+    }),
+    cases,
+  );
 });
 
-test('draw legality, refills and cell class advance agree for all bag masks', () => {
-  for (let remaining = 0; remaining <= FULL_BAG; remaining++) {
-    const state: State = { ...initState(), remaining };
-    const group = cycle[projectPartition(state)]!;
-    const mask = remaining || FULL_BAG;
-    for (const [i, piece] of PIECES.entries()) {
-      const turn = draw(state, piece);
-      const edge = group.edges.find((e) => e.piece === piece);
-      if (!(mask & (1 << i))) {
-        expect(turn).toBeNull();
-        expect(edge).toBeUndefined();
-      } else {
-        const next = mask ^ (1 << i);
-        expect(turn?.remaining).toBe(next);
-        expect(cycle[edge!.to]!.remaining).toBe(next || FULL_BAG);
-        expect(classOf(edge!.to)).toBe(4);
-      }
-    }
-  }
+test('a graph record rejects missing, extra and out-of-catalog replies', async () => {
+  const index = fc.integer({ min: KEY_BYTES, max: first.length - 1 });
+  const catalogSize = PIECES.reduce((sum, piece) => sum + actions(piece).length, 0);
+  const unknown = fc.integer({ min: catalogSize, max: 0xff });
+  const extra = fc.uint8Array({ minLength: 1, maxLength: 32 });
+  await fc.assert(
+    fc.property(index, unknown, extra, (at, reply, bytes) => {
+      const record = first.slice();
+      record[at] = reply;
+      expect(() => vertex(record)).toThrow('Incorrect move');
+      expect(() => vertex(first.subarray(0, at))).toThrow('Incorrect move');
+      expect(() => vertex(Uint8Array.of(...first, ...bytes))).toThrow('Incorrect record length');
+    }),
+    cases,
+  );
 });

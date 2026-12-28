@@ -38,6 +38,8 @@ test('State IDs reserve seven low bits for the next bag and preserve every board
 test('State IDs reject invalid dimensions, overflow and a zero bag in the encoded number', () => {
   const end = 1n << 207n;
   expect(stateFromId(' 127 ')).toEqual(initState());
+  // Up to 64 base-32 digits and a numeric prefix. Decimal inputs use the same cap.
+  expect(stateFromId('127'.padStart(65, '0'))).toEqual(initState());
   expect(stateFromId((end - 1n).toString())).toEqual({
     board: new Uint32Array(COLUMNS).fill((1 << ROWS) - 1),
     remaining: FULL_BAG,
@@ -51,27 +53,36 @@ test('State IDs reject invalid dimensions, overflow and a zero bag in the encode
     '3Z!',
     'U',
     'U3Z',
+    'U3A1', // After U, every symbol must be numeric.
+    'II', // Lookalikes cannot turn an unprefixed code into a number.
+    '3ſ', // Non-ASCII input must not become a valid digit after uppercasing.
+    'ſZ',
+    '1U2',
     '03Z',
     'U03',
     'S00',
     '4000003Z', // An eleventh column.
     '8ZZ', // A redundant leading zero in a variable-length column.
     '3ZZZZZZZ', // A solid column taller than the board.
+    '8H24CZZ', // A single occupied cell immediately above the ceiling.
+    '1ZZZZZZZZ', // One extra group would expand to a 31-cell solid column.
     'W8H249ZZ', // Too many groups in a single mask.
+    'H248H24CZZ', // An overlong mask that would wrap to zero in a 32-bit shift.
     'Z'.repeat(70),
     '-1',
     '+1',
     '0xff',
     '0'.repeat(100),
+    '127'.padStart(66, '0'),
     end.toString(),
     (end + 1n).toString(),
   ])
     expect(stateFromId(invalid)).toBeUndefined();
 
   const { board } = initState();
+  expect(() => stateId({ board: board.subarray(1), remaining: 1 })).toThrow(/outside ID range/);
   for (const remaining of [-1, 128, NaN, 0.5])
-    expect(() => stateId({ board, remaining })).toThrow();
-  expect(() => stateId({ board: board.subarray(1), remaining: 1 })).toThrow();
+    expect(() => stateId({ board, remaining })).toThrow(/outside ID range/);
   board[0] = 1 << ROWS;
   expect(() => stateId({ board, remaining: 1 })).toThrow();
 });

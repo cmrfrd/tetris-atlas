@@ -1,17 +1,19 @@
 import { expect, test } from 'bun:test';
-import { initState } from '../src/engine/board';
+import { draw, initState } from '../src/engine/board';
 import {
   classOf,
   cycle,
   GROUPS,
   network,
   partition,
+  PARTITIONS,
   project,
   projectPartition,
   routeTo,
 } from '../src/engine/network';
 import { FULL_BAG, pieceMask, PIECES } from '../src/engine/pieces';
 import { diagram, networkFrame, phase, RIM } from '../src/ui/network-layout';
+import { loadGame } from './fixture';
 
 test('each spoke starts at its first dot and covers one bag size and class', () => {
   const counts = [1, 7, 21, 35, 35, 21, 7];
@@ -33,9 +35,9 @@ test('each spoke starts at its first dot and covers one bag size and class', () 
     }
   }
 });
-import { loadGame } from './fixture';
 
 test('Cycle partitions the wheel into five clockwise bags sharing the same spoke order', () => {
+  expect(cycle).toHaveLength(PARTITIONS);
   expect(diagram.dots).toHaveLength(635);
   expect(diagram.links).toHaveLength(2240);
   const full = diagram.dots
@@ -100,6 +102,28 @@ test('a standalone route reaches the exact bag and cell class, including another
     expect(path).toHaveLength(phase(id).draw);
     for (const piece of path) at = cycle[at]!.edges.find((e) => e.piece === piece)!.to;
     expect(at).toBe(id);
+  }
+  expect(() => routeTo(start, PARTITIONS)).toThrow(/unreachable/i);
+});
+
+test('draw legality, refills and cell class advance agree for all bag masks', () => {
+  for (let remaining = 0; remaining <= FULL_BAG; remaining++) {
+    const state = { ...initState(), remaining };
+    const group = cycle[projectPartition(state)]!;
+    const mask = remaining || FULL_BAG;
+    for (const [i, piece] of PIECES.entries()) {
+      const turn = draw(state, piece);
+      const edge = group.edges.find((e) => e.piece === piece);
+      if (!(mask & (1 << i))) {
+        expect(turn).toBeNull();
+        expect(edge).toBeUndefined();
+      } else {
+        const next = mask ^ (1 << i);
+        expect(turn?.remaining).toBe(next);
+        expect(cycle[edge!.to]!.remaining).toBe(next || FULL_BAG);
+        expect(classOf(edge!.to)).toBe(4);
+      }
+    }
   }
 });
 

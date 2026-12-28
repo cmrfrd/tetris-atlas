@@ -1,8 +1,72 @@
 import { expect, test } from 'bun:test';
-import { cellCount, COLUMNS, draw, initState, play } from '../src/engine/board';
+import {
+  cellCount,
+  COLUMNS,
+  draw,
+  dropInto,
+  inBounds,
+  initState,
+  nodeValid,
+  play,
+  ROWS,
+} from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
 import { EVERY_MOVE, FULL_BAG, actions, rustDegrees } from '../src/engine/pieces';
 import { loadGame } from './fixture';
+
+test('an Atlas node must be in bounds and already cleared', () => {
+  const state = initState();
+  expect(nodeValid(state)).toBe(true);
+  for (const remaining of [-1, 0.5, FULL_BAG + 1]) {
+    expect(inBounds({ ...state, remaining })).toBe(false);
+    expect(nodeValid({ ...state, remaining })).toBe(false);
+  }
+  state.board[0] = 1 << ROWS;
+  expect(nodeValid(state)).toBe(false);
+  state.board.fill(1);
+  expect(inBounds(state)).toBe(true);
+  expect(nodeValid(state)).toBe(false);
+});
+
+test('a vertical I clears four rows at either wall and rejects the adjacent outside column', () => {
+  for (const column of [0, COLUMNS - 1]) {
+    const state = initState();
+    state.board.fill(0b1111);
+    state.board[column] = 0;
+    const turn = draw(state, 'I')!;
+    const outside = column === 0 ? -1 : COLUMNS;
+    const move = { column: outside, rotation: 1 } as const;
+    expect(dropInto(state.board, 'I', move, new Uint32Array(COLUMNS))).toBe(false);
+    expect(play(turn, move).kind).toBe('invalid');
+    const out = play(turn, { column, rotation: 1 });
+    expect(out).toMatchObject({ kind: 'played', lines: 4, fullRows: 0b1111 });
+    if (out.kind === 'played') expect(out.state.board).toEqual(initState().board);
+  }
+});
+
+test('an O rests on the taller column when its right side is one cell higher', () => {
+  const { board } = initState();
+  board[COLUMNS - 1] = 1;
+  const landed = new Uint32Array(COLUMNS);
+  expect(dropInto(board, 'O', { column: COLUMNS - 2, rotation: 0 }, landed)).toBe(true);
+  expect(landed.slice(-2)).toEqual(Uint32Array.of(0b110, 0b111));
+});
+
+test('a row that clears can rescue an I above the ceiling', () => {
+  const state = initState();
+  state.board.fill(1 << (ROWS - 2));
+  state.board[0] = 1 << (ROWS - 4);
+  const turn = draw(state, 'I')!;
+  const move = { column: 0, rotation: 1 } as const;
+  const out = play(turn, move);
+  expect(out.kind).toBe('played');
+  if (out.kind !== 'played') return;
+  expect(out.landed[0]! >>> ROWS).toBe(1);
+  expect(out.fullRows).toBe(1 << (ROWS - 2));
+  expect(out.state.board[0]! >>> (ROWS - 1)).toBe(1);
+  state.board[1] = 0;
+  expect(play(turn, move).kind).toBe('topout');
+});
 
 test('fixture has 3,584 answers and starts with I', () => {
   const game = loadGame();
