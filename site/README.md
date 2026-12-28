@@ -96,6 +96,38 @@ tests/        fixtures/ready-game.txt is the recorded native game
 docs/         design.md and plan.md
 ```
 
+## Build the optional graph index once
+
+The web app does not generate the graph at startup. The Rust builder uses
+the workspace game and the repository's pinned Rust toolchain. Generation
+is an offline job that takes hours and multiple gigabytes of disk and RAM.
+Keep its output under `artifacts/`. Use a fresh directory when changing
+the placement policy or game rules.
+
+```sh
+export ATLAS_GRAPH="$PWD/../artifacts/explorer/graph"
+export CARGO_TARGET_DIR="$PWD/../artifacts/explorer/target"
+export RAYON_NUM_THREADS=6
+cargo build --locked --release --manifest-path graph/Cargo.toml
+builder="$CARGO_TARGET_DIR/release/atlas-graph"
+"$builder" replay
+"$builder" walk "$ATLAS_GRAPH" 144
+"$builder" index "$ATLAS_GRAPH"
+```
+
+The limit bounds the number of breadth-first layers. A nonempty frontier
+at the limit is an incomplete traversal. Rerunning `walk` resumes from the
+last finished layer. The `index` command replays all stored moves, requires
+closure and then publishes the range index. Run `check DIR` for a separate
+read-only replay. During generation, `preview DIR N` makes the first N
+finished layers available in a partial index. Never use a preview
+as a completion record.
+
+The full graph for the shipped policy occupies about 11.2 GiB on disk.
+Lowering `RAYON_NUM_THREADS` limits
+CPU use during generation. Each worker has a bounded search cache. The
+largest frontiers still need several gigabytes of shared memory.
+
 ## The two data files
 
 Both were copied from the `experiment/rule-player` worktree on 2026-12-18.
