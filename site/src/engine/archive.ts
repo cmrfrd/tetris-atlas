@@ -352,7 +352,7 @@ async function readBounded(
     if (done) return bytes.subarray(0, used);
     if (used + value.byteLength > limit) {
       await reader.cancel();
-      throw new Error('Oversized graph response');
+      throw new CorruptPage('Oversized graph response');
     }
     bytes.set(value, used);
     used += value.byteLength;
@@ -390,7 +390,7 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
       const limit = new TransformStream<Uint8Array<ArrayBuffer>, BufferSource>({
         transform(chunk, controller) {
           received += chunk.byteLength;
-          if (received > GRAPH_READ_BYTES) throw new Error('Oversized graph response');
+          if (received > GRAPH_READ_BYTES) throw new CorruptPage('Oversized graph response');
           controller.enqueue(chunk);
         },
       });

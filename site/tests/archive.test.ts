@@ -326,7 +326,7 @@ test('standalone play requires a local file or an explicit no-index response', a
   await expect(openArchive(signal)).rejects.toThrow('Atlas directory unavailable');
 });
 
-test('packed lookups reject unknown formats and bound both transfer and decompression', async () => {
+test('packed lookups reject unknown formats, missing files and invalid graph data', async () => {
   const { manifest, pages } = singlePosition();
   const request = vi.fn();
   using _browser = browserGlobals({
@@ -348,18 +348,6 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   request.mockResolvedValueOnce(new Response('not gzip'));
   await expect(archive.find(initState())).rejects.toThrow('Invalid graph bundle');
   expect(request.mock.calls.at(-1)![1].cache).toBe('default'); // 404 did not corrupt the file.
-  // Use valid gzip streams so a decoder error cannot mask either size check.
-  const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
-  oversized.set(first);
-  const overWire = Bun.gzipSync(oversized.subarray(0, GRAPH_READ_BYTES), { level: 0 });
-  const overDecoded = Bun.gzipSync(oversized);
-  expect(overWire.byteLength).toBeGreaterThan(GRAPH_READ_BYTES);
-  expect(overDecoded.byteLength).toBeLessThan(GRAPH_READ_BYTES);
-  for (const bytes of [overWire, overDecoded]) {
-    request.mockResolvedValueOnce(new Response(bytes));
-    await expect(archive.find(initState())).rejects.toThrow('Oversized graph response');
-    expect(archive.cachedBytes).toBe(pages.length);
-  }
   const corrupt = new Uint8Array(first);
   corrupt[0] = 1;
   request.mockResolvedValueOnce(new Response(Bun.gzipSync(corrupt)));
@@ -367,6 +355,35 @@ test('packed lookups reject unknown formats and bound both transfer and decompre
   request.mockResolvedValueOnce(new Response(Bun.gzipSync(first)));
   expect((await archive.find(initState()))?.id).toBe('3Z');
   expect(archive.cachedBytes).toBe(first.length + pages.length);
+});
+
+test('oversized directories and bundles are discarded and bypass the HTTP cache on Retry', async () => {
+  const { manifest, pages } = singlePosition();
+  const request = vi.fn();
+  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
+  // Use valid gzip streams so a decoder error cannot mask either size check.
+  const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
+  oversized.set(first);
+  const overWire = Bun.gzipSync(oversized.subarray(0, GRAPH_READ_BYTES), { level: 0 });
+  const overDecoded = Bun.gzipSync(oversized);
+  expect(overWire.byteLength).toBeGreaterThan(GRAPH_READ_BYTES);
+  expect(overDecoded.byteLength).toBeLessThan(GRAPH_READ_BYTES);
+  const overDirectory = new Uint8Array(pages.length + 1);
+  for (const bytes of [overDirectory, overWire, overDecoded]) {
+    const directory = bytes === overDirectory;
+    request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
+    const archive = (await openArchive(new AbortController().signal))!;
+    if (!directory) request.mockResolvedValueOnce(new Response(pages));
+    request.mockResolvedValueOnce(new Response(bytes));
+    await expect(archive.find(initState())).rejects.toThrow('Oversized graph response');
+    expect(archive.cachedBytes).toBe(directory ? 0 : pages.length);
+    const attempts = request.mock.calls.length;
+    if (directory) request.mockResolvedValueOnce(new Response(pages));
+    request.mockResolvedValueOnce(new Response(Bun.gzipSync(first)));
+    expect((await archive.find(initState()))?.id).toBe('3Z');
+    expect(request.mock.calls[attempts]![1].cache).toBe('reload');
+    expect(request.mock.calls[attempts]![0].href).toBe(request.mock.calls[attempts - 1]![0].href);
+  }
 });
 
 test('cancellation wins over a late decompression error and discards the bundle', async () => {
