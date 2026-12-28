@@ -368,6 +368,16 @@ test('oversized directories and bundles are discarded and bypass the HTTP cache 
   const overDecoded = Bun.gzipSync(oversized);
   expect(overWire.byteLength).toBeGreaterThan(GRAPH_READ_BYTES);
   expect(overDecoded.byteLength).toBeLessThan(GRAPH_READ_BYTES);
+  // At the exact transfer limit a truncated stream reaches the gzip decoder.
+  // At the exact decoded limit a valid stream still yields the requested page.
+  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
+  const boundary = (await openArchive(new AbortController().signal))!;
+  request.mockResolvedValueOnce(new Response(pages));
+  request.mockResolvedValueOnce(new Response(overWire.subarray(0, GRAPH_READ_BYTES)));
+  await expect(boundary.find(initState())).rejects.toThrow('Invalid graph bundle');
+  request.mockResolvedValueOnce(new Response(Bun.gzipSync(oversized.subarray(0, GRAPH_READ_BYTES))));
+  expect((await boundary.find(initState()))?.id).toBe('3Z');
+
   const overDirectory = new Uint8Array(pages.length + 1);
   for (const bytes of [overDirectory, overWire, overDecoded]) {
     const directory = bytes === overDirectory;
