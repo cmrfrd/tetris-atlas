@@ -1975,8 +1975,10 @@ test('a paused bag preview has the same emphasis as hovering its successor at ev
 
 test('Interactive emphasizes only the live draw at every depth', async ({ page }) => {
   await open(page);
-  await button(page, 'Slow down').click();
-  await button(page, 'Slow down').click();
+  // Inspect the same draw at all three depths, even on a busy runner. The next
+  // test exercises real-time animation through a complete bag.
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
   const current = pile(page).locator('.choice[aria-current=step]');
   const letter = page.locator('.bag-name [aria-current=true]');
   const other = pile(page).locator('.choice[data-path=I]');
