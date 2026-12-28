@@ -30,7 +30,7 @@ function InteractiveGuide() {
 }
 
 function NetworkGuide() {
-  const { archive, archiveError } = Explorer.get();
+  const { archive, indexNotice } = Explorer.get();
   return (
     <>
       <NetworkLegend />
@@ -49,18 +49,17 @@ function NetworkGuide() {
       <p>
         Zoom in to read the bag and class of each of the {PARTITIONS} dots, then closer for board
         previews.{' '}
-        {archive
-          ? 'Select a dot to inspect its first board or Shift-click a colored arrow for its exact result.'
-          : 'Select a dot to play a route to its group.'}
+        {indexNotice ??
+          (archive
+            ? 'Select a dot to inspect its first board or Shift-click a colored arrow for its exact result.'
+            : 'Select a dot to play a route to its group.')}
       </p>
-      {archive ? (
+      {archive && (
         <p>
           {archive.complete ? 'Full index' : 'Partial index'} ·{' '}
           {archive.nodes.toLocaleString('en-US')} positions and{' '}
           {archive.edges.toLocaleString('en-US')} directed moves from empty.
         </p>
-      ) : (
-        archiveError && <p>The position index could not be opened.</p>
       )}
     </>
   );

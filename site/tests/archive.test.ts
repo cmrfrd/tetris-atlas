@@ -224,6 +224,20 @@ test.skipIf(!manifest?.complete)(
   },
 );
 
+test('standalone play requires a local file or an explicit no-index response', async () => {
+  const request = vi.fn();
+  using _browser = browserGlobals({ location: new URL('file:///index.html'), fetch: request });
+  const signal = new AbortController().signal;
+  expect(await openArchive(signal)).toBeUndefined();
+  expect(request).not.toHaveBeenCalled();
+
+  location.href = 'https://example.test/';
+  request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect(await openArchive(signal)).toBeUndefined();
+  request.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await expect(openArchive(signal)).rejects.toThrow('Atlas directory unavailable');
+});
+
 test('packed lookups reject unknown formats and bound both transfer and decompression', async () => {
   const { manifest, pages } = singlePosition();
   const request = vi.fn();

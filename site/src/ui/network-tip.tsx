@@ -11,7 +11,7 @@ export function NetworkTip() {
     hover,
     group,
     active,
-    game: { scene, archive },
+    game: { scene, archive, index, indexNotice },
   } = NetworkFocus.get();
 
   if (group && hover) {
@@ -19,7 +19,8 @@ export function NetworkTip() {
     const pieces = `${available(group.remaining).join(' ')} available`;
     const hoveredPhase = phase(group.id);
     const count = archive?.groups[group.id]?.count;
-    const draw = !archive && !hover.edge && !current ? routeTo(active, group.id) : undefined;
+    const draw =
+      index.status === 'standalone' && !hover.edge && !current ? routeTo(active, group.id) : undefined;
 
     return (
       <div
@@ -66,6 +67,7 @@ export function NetworkTip() {
                 </span>
               )}
               {!!draw?.length && <span>Draw {draw.join(' ')}</span>}
+              {!current && indexNotice && <span>{indexNotice}</span>}
             </div>
           </>
         )}

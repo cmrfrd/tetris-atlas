@@ -168,7 +168,11 @@ shorten to icons and the camera moves below the strip.
   and page together. Only an exact indexed match changes the selection.
   Escape cancels the search and restores focus to the magnifier.
   Pressing Escape again exits inspection.
-  With no index, selecting a network dot plays a route to the chosen piece set.
+  While the index loads or a request has failed, selecting a distant dot or
+  Shift-clicking an arrow leaves the game untouched. The live marker and
+  ordinary draws still work. Opening the portable file or receiving an
+  explicit HTTP 204 from the local server enables standalone route playback.
+  A missing HTTP file (404) reports an unavailable index and offers Retry.
 
 ### How the short ID works
 
@@ -223,7 +227,8 @@ the inspected branch until **Play** starts a game there.
 
 **Restart** and **Random** start a paused game, reset undo and inspection history,
 and keep the current view and speed. **Restart** always starts with the
-empty board and full bag. **Random** waits for the index check to finish.
+empty board and full bag. **Random** waits for the index check to finish
+and stays disabled while the index is unavailable.
 
 With an index, every stored pair of board and remaining bag has equal
 probability. The [sampler](../src/engine/random.ts) rejects the incomplete
@@ -235,7 +240,7 @@ at most a directory slice and a row page. The decoded position also supplies
 the position browser directly. A failed read leaves the previous game intact.
 Restart or a second Random cancels an outstanding read.
 
-Without an index, the worker plays 1 to 14 legal draws from empty and
+In standalone mode, the worker plays 1 to 14 legal draws from empty and
 keeps only the endpoint. This samples short paths, so positions need
 not be equally likely. The worker knows the colors of all the pieces
 on this path.
@@ -340,7 +345,7 @@ screen, because the remaining draw is forced. Prepared replies are
 accepted only for the exact destination.
 The archive and Interactive view never supply future draws to the player.
 
-With an index, opening a different group pauses the game. Offline, the
+With an index, opening a different group pauses the game. In standalone mode, the
 explorer follows a shortest sequence of legal draws to the selected bag
 and cell class. The normal player chooses
 each placement. The route specifies no particular board.

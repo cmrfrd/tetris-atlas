@@ -79,8 +79,8 @@ export class Inspection extends Model {
 
   get issue() {
     if (!this.reading) return;
-    const { archiveError, failedPosition } = this.game;
-    if (archiveError) return 'Position index unavailable.';
+    const { index, failedPosition } = this.game;
+    if (index.status === 'unavailable') return this.game.indexNotice;
     if (failedPosition) return 'Couldn’t open that position.';
     if (!this.saved && this.group?.count && this.result?.target === this.target)
       return this.result.issue;
@@ -96,8 +96,8 @@ export class Inspection extends Model {
   }
 
   retry() {
-    const { archiveError, failedPosition, loadIndex, inspect } = this.game;
-    if (archiveError) return void loadIndex();
+    const { index, failedPosition, loadIndex, inspect } = this.game;
+    if (index.status === 'unavailable') return void loadIndex();
     if (failedPosition) return inspect(failedPosition);
     this.result = undefined;
   }

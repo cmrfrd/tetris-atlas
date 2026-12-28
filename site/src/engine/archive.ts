@@ -365,7 +365,8 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
   if (!/^https?:$/.test(location.protocol)) return;
   const base = new URL('atlas/', location.href);
   const index = await fetchGraph(new URL('index.json', base), signal);
-  if (index.status === 204 || index.status === 404) return;
+  // Only an explicit no-content response opts an HTTP viewer into standalone play.
+  if (index.status === 204) return;
   if (!index.ok || !index.headers.get('content-type')?.includes('application/json')) {
     throw new Error('Atlas directory unavailable');
   }

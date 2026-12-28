@@ -242,6 +242,7 @@ h1 { font: 400 1em/1 var(--serif); letter-spacing: -.04em; }
 .web .hub { fill: var(--paper); stroke: var(--sector); stroke-width: 4; }
 .web g:hover :is(.dot, .hub) { fill: var(--live); stroke: var(--live); }
 .web .hit { fill: transparent; stroke: none; }
+.web[aria-disabled=true] :is(circle, text) { cursor: default; }
 .inspect { stroke: var(--accent); stroke-width: 3; fill: none; }
 .outgoing .ink { stroke-width: 2; }
 .outgoing circle { stroke: var(--ink); stroke-width: 1.8; }

@@ -182,7 +182,9 @@ in 8. Zoom closer to see the boards you can reach with the next draw.
   Shift-click a colored arrow to inspect its exact successor. The well and
   piece buttons follow the inspected position. Indigo marks cells with
   unknown original colors. New placements keep their piece colors.
-  Without the index, choosing a dot plays a route to its group.
+  While the index loads or is unavailable, the current marker and normal
+  draws still work. Other dots and Shift-click never play pieces for you.
+  In the standalone viewer, selecting another dot plays a route to its group.
 - **Read a state.** The copyable **State ID** above the game identifies
   the occupied cells and the remaining bag before the next draw. For
   example, the empty board has ID `3Z` with a full bag and `2N` with
@@ -232,8 +234,9 @@ If a particular position is involved, copy its State ID into the message.
 
 **Restart** returns to an empty board with all seven pieces available.
 **Random** chooses a position uniformly from the index, including its
-remaining bag. With no index, it plays a short random sequence from empty
-and opens the resulting position. Both buttons pause on the new board,
+remaining bag. It waits for the index and stays disabled if the index fails.
+In standalone mode, it plays a short random sequence from empty and
+opens the resulting position. Both buttons pause on the new board,
 clear undo history and keep the current view and speed.
 
 Space toggles playback. Left arrow goes back and right arrow draws a random

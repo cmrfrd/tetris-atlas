@@ -18,6 +18,12 @@ const FIRST_LOOK = 950;
 const STALL_MS = 30_000;
 const INSPECTION_HISTORY = 32;
 
+type IndexState =
+  | { status: 'loading' }
+  | { status: 'standalone' }
+  | { status: 'unavailable' }
+  | { status: 'ready'; archive: Archive };
+
 export type Address =
   'current' | { group: number; index: number } | (IndexedStart & { lastDraw: Piece });
 
@@ -44,9 +50,7 @@ function initialStack(node: RecordNode): Block[] {
 
 export class Explorer extends Model {
   scene?: Scene;
-  // Undefined while the directory is loading, null for standalone play.
-  archive?: Archive | null;
-  archiveError = false;
+  index: IndexState = { status: 'loading' };
   failedPosition?: Exclude<Address, 'current'>;
   inspection?: Address = 'current';
   inspected?: Inspected;
@@ -61,7 +65,7 @@ export class Explorer extends Model {
   moving = false;
   busy = true;
   reduced = false;
-  // With no index, travel to a group by supplying one legal draw at a time.
+  // Only the standalone viewer travels to a group by playing legal draws.
   route?: readonly Piece[];
 
   private _worker?: Worker;
@@ -77,6 +81,19 @@ export class Explorer extends Model {
   private _first = true;
   private _motion = 0;
   private _draw = new Set<(time: number, fraction: number) => void>();
+
+  get archive() {
+    if (this.index.status === 'ready') return this.index.archive;
+  }
+
+  get canChoosePosition() {
+    return this.index.status === 'ready' || this.index.status === 'standalone';
+  }
+
+  get indexNotice() {
+    if (this.index.status === 'loading') return 'Loading position index…';
+    if (this.index.status === 'unavailable') return 'Position index unavailable.';
+  }
 
   get browsing() {
     return !!this.inspection && this.inspection !== 'current';
@@ -204,8 +221,8 @@ export class Explorer extends Model {
   }
 
   async random() {
+    if (!this.canChoosePosition) return;
     const archive = this.archive;
-    if (archive === undefined) return;
     this.pause();
     this.cancelSample();
     if (!archive) return this.start('random');
@@ -305,8 +322,8 @@ export class Explorer extends Model {
     if (!this.scene) return;
     const from = projectPartition(this.scene.snapshot.state);
     if (from === to) return this.inspect('current');
-    if (!this.archive) return this.travel(routeTo(from, to));
-    if (this.archive.groups[to]?.count) this.inspect({ group: to, index: 0 });
+    if (this.index.status === 'standalone') return this.travel(routeTo(from, to));
+    if (this.archive?.groups[to]?.count) this.inspect({ group: to, index: 0 });
   }
 
   closeInspection() {
@@ -513,14 +530,14 @@ export class Explorer extends Model {
   async loadIndex() {
     this._indexRequest?.abort();
     const request = (this._indexRequest = new AbortController());
-    this.archiveError = false;
+    this.index = { status: 'loading' };
     try {
       const archive = await openArchive(request.signal);
-      if (!request.signal.aborted) this.archive = archive ?? null;
+      if (request.signal.aborted) return;
+      this.index = archive ? { status: 'ready', archive } : { status: 'standalone' };
     } catch {
       if (request.signal.aborted) return;
-      this.archiveError = true;
-      this.archive = null;
+      this.index = { status: 'unavailable' };
     }
   }
 
@@ -538,7 +555,7 @@ export class Explorer extends Model {
       updateMotion();
       void this.loadIndex();
       const reconnect = () => {
-        if (this.archiveError) void this.loadIndex();
+        if (this.index.status === 'unavailable') void this.loadIndex();
       };
       window.addEventListener('online', reconnect);
       const worker = (this._worker = new AtlasWorker());

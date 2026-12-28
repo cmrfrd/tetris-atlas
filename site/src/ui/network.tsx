@@ -42,7 +42,7 @@ function Base() {
   const {
     preview: onHover,
     active,
-    game: { inspectPartition, archive },
+    game: { inspectPartition, archive, canChoosePosition },
   } = NetworkFocus.get();
   const paths = useRef<SVGGElement>(null);
   const showLabels = detail !== 'overview';
@@ -129,7 +129,13 @@ function Base() {
     <>
       <g className="relations" ref={paths} />
       <Choices />
-      <g className="web" ref={group} textAnchor="middle" dominantBaseline="central" />
+      <g
+        className="web"
+        ref={group}
+        aria-disabled={!canChoosePosition}
+        textAnchor="middle"
+        dominantBaseline="central"
+      />
     </>
   );
 }
@@ -150,6 +156,10 @@ function Choices() {
         const destination = diagram.dots[to]!;
         const selected = scene.selected === edge;
         const color = PIECE_COLOR[edge.piece];
+        const activate = (inspect: boolean) => {
+          if (!inspect) step(edge.piece);
+          else if (archive) follow(edge);
+        };
         const point = (event: ReactPointerEvent) => {
           if (event.pointerType === 'touch' || event.buttons || moving || busy) return;
           preview(edge.piece);
@@ -170,14 +180,12 @@ function Choices() {
             onFocus={() => preview(edge.piece)}
             onClick={(event) => {
               if (event.defaultPrevented) return;
-              if (archive && event.shiftKey) follow(edge);
-              else step(edge.piece);
+              activate(event.shiftKey);
             }}
             onKeyDown={(event) => {
               if (event.key === ' ' || event.key === 'Enter') {
                 event.preventDefault();
-                if (archive && event.shiftKey) follow(edge);
-                else step(edge.piece);
+                activate(event.shiftKey);
               }
             }}
           >

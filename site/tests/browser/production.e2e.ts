@@ -196,6 +196,63 @@ test('a slow index cannot block the board, a complete bag, or switching views on
   await checkIndexedBoard(page);
 });
 
+test('only a loaded index can open a distant group during startup or retry', async ({ page }) => {
+  const first = Promise.withResolvers<void>();
+  const retry = Promise.withResolvers<void>();
+  let requests = 0;
+  await page.route(manifest, async (route) => {
+    if (++requests === 1) {
+      await first.promise;
+      await route.fulfill({ status: 404 });
+    } else {
+      await retry.promise;
+      await route.continue();
+    }
+  });
+
+  const target = page.locator('.web [data-group="126"][data-class="8"] .hit');
+  const marker = page.locator('.atlas .marker');
+  async function checkSuspended(message: string) {
+    await button(page, 'Network view').click();
+    await target.hover();
+    // A real pointer click can arrive even if the group is marked disabled.
+    await target.click({ force: true });
+    await expect(button(page, 'Play')).toBeEnabled();
+    await expect(page.locator('.travel')).toHaveCount(0);
+    await expect(marker).toHaveAttribute('data-state', '3Z');
+    await expect(button(page, 'Back one piece')).toBeDisabled();
+    await target.hover();
+    await expect(page.locator('.tip')).toContainText(message);
+    await page.locator('.outgoing [data-piece="I"]').press('Shift+Enter');
+    await marker.click();
+    expect(await checkIndexedBoard(page)).toBe('3Z');
+    await expect(button(page, 'Back one piece')).toBeDisabled();
+  }
+
+  try {
+    await open(page);
+    await checkSuspended('Loading position index');
+    first.resolve();
+    await expect(button(page, 'Retry')).toBeVisible();
+    await checkSuspended('Position index unavailable');
+    await button(page, 'Retry').click();
+    await expect(button(page, 'Random')).toBeDisabled();
+    await checkSuspended('Loading position index');
+  } finally {
+    first.resolve();
+    retry.resolve();
+  }
+  await expect(rank(page)).toHaveValue('1');
+  expect(requests).toBe(2);
+  await button(page, 'Network view').click();
+  await target.click();
+  await expect(rank(page)).toHaveValue('1');
+  expect(await checkIndexedBoard(page)).toBe('9CQZ');
+  await button(page, 'Network view').click();
+  await expect(marker).toHaveAttribute('data-state', '3Z');
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+});
+
 test('autoplay keeps rendering through a refill after losing the network', async ({
   page,
   context,

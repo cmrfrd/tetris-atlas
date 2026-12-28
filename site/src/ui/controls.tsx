@@ -6,7 +6,7 @@ import { Explorer, SPEEDS } from './explorer';
 import { PieceIcon } from './graphics';
 
 export function NewGame() {
-  const { restart, random, scene, error, archive } = Explorer.get();
+  const { restart, random, scene, error, archive, indexNotice, canChoosePosition } = Explorer.get();
   const disabled = !scene || !!error;
   return (
     <div className="new-game" role="group" aria-label="New game">
@@ -20,8 +20,11 @@ export function NewGame() {
       </Action>
       <Action
         onClick={random}
-        disabled={disabled || archive === undefined}
-        hint={archive ? 'Jump to a random Atlas position' : 'Play a random sequence from empty'}
+        disabled={disabled || !canChoosePosition}
+        hint={
+          indexNotice ??
+          (archive ? 'Jump to a random Atlas position' : 'Play a random sequence from empty')
+        }
       >
         <Shuffle />
         Random
