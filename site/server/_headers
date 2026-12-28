@@ -1,0 +1,8 @@
+/atlas/index.json
+  Cache-Control: no-cache
+
+/atlas/pages-*
+  Cache-Control: public, max-age=31536000, immutable
+
+/atlas/layer-*
+  Cache-Control: public, max-age=31536000, immutable

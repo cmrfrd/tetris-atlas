@@ -1,4 +1,5 @@
 import { serveGraph } from './server/graph/serve.ts';
+import { PREVIEW_IMAGE, sharing, SITE_URL } from './server/site.ts';
 import react from '@vitejs/plugin-react';
 import expressive from '@expressive/react/vite';
 import { defineConfig } from 'vite';
@@ -9,6 +10,14 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig({
   base: './',
   publicDir: false,
+  // Vite replaces the matching HTML tokens before inlining the viewer.
+  define: {
+    'import.meta.env.SITE_URL': JSON.stringify(SITE_URL),
+    'import.meta.env.PAGE_TITLE': JSON.stringify(sharing.title),
+    'import.meta.env.PAGE_DESCRIPTION': JSON.stringify(sharing.description),
+    'import.meta.env.PREVIEW_URL': JSON.stringify(SITE_URL + PREVIEW_IMAGE),
+    'import.meta.env.PREVIEW_ALT': JSON.stringify(sharing.imageAlt),
+  },
   plugins: [serveGraph(), react(), expressive(), viteSingleFile()],
   assetsInclude: ['**/*.gaps'],
   // The file build plays offline. HTTP also supports on-demand graph pages.

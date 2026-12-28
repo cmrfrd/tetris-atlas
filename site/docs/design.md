@@ -413,6 +413,128 @@ layers. Equality uses the complete key. The digests detect inconsistent
 files relative to the manifest. Distribution still requires a trusted
 manifest and transport.
 
+## Static hosting
+
+```text
+Build machine                           Cloudflare
++--------------------------+            +-------------------------------+
+| Bun + Vite               |  Wrangler  | tetrisatlas.com               |
+| Viewer + verified pages  | ---------> | Workers Static Assets         |
++--------------------------+            | /                  HTML       |
+                                        | /social-preview.png Share art |
+                                        | /atlas/index.json  Manifest   |
+                                        | /atlas/*.bin       On demand  |
+                                        +---------------+---------------+
+                                                        | HTTPS
+                                                        v
+                                        +-------------------------------+
+                                        | Browser                       |
+                                        | Board + interactive diagrams  |
+                                        |      |               |        |
+                                        |      v               v        |
+                                        | Game Web Worker  Graph reader |
+                                        | Local decisions  Page cache   |
+                                        +-------------------------------+
+```
+
+The browser worker computes the replies for each draw. The graph reader
+loads positions when a visitor explores the index. Cloudflare serves the
+files without a custom request handler or database.
+
+### From source to release
+
+The [Vite configuration](../vite.config.ts) builds one self-contained
+HTML file. Its head includes the canonical URL, Open Graph and X card
+tags, and the site name as JSON-LD. Sharing services can read these
+without running the game.
+
+The [hosted viewer](../server/viewer.ts) uses Vite’s build API with an
+extra plugin. It checks the strategy pin and emits the preview PNG,
+header rules, a sitemap listing the home page and a `robots.txt` pointing
+to the sitemap. Cloudflare may prepend its managed crawler directives.
+The domain and release directory come from [Wrangler](../wrangler.json).
+
+The [release task](../server/production.ts) builds the viewer in a fresh
+directory, then packages the graph there. Files must fit the remaining
+asset budget. The previous build stays available during packaging. Before
+replacement, its manifest identifies which graph files belong to it.
+Unexpected files or links stop the build.
+
+Development and portable Vite previews use the [local range
+server](../server/graph/serve.ts) on the native graph. A production
+preview uses [Miniflare](../server/preview.ts) on the staged assets.
+For viewer-only edits, the [test setup](../tests/browser/viewer.ts)
+links the existing packaged graph into a temporary viewer build. Its
+cleanup runs even after a test failure.
+
+[Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+returns whole files for range requests. The [packager](../server/graph/package.ts)
+therefore splits each run into its own directory and independent gzip
+bundles. A run belongs to one partition at one depth. The JSON manifest
+adds `storage: "gzip-bundles"` and keeps the native counts and digests.
+The [format](../src/engine/archive-format.ts) is shared by the browser,
+packager and local server.
+
+Each directory includes the first key and SHA-256 digest of every page
+in that run. Its digest identifies the directory and all its data.
+Bundle names include that digest, the bundle width and the bundle number.
+The browser can cache these immutable files across viewer updates. It
+revalidates the manifest and HTML. The [header rules](../server/_headers)
+ship with the assets.
+
+Each bundle covers at most 40 pages, or 942,080 bytes before compression.
+The browser bounds both input and decompressed output at 1 MiB per read.
+It streams the gzip data into a decoder and keeps only the requested
+page after checking its digest. The 1 MiB cache limit covers retained
+directory and page bytes. Active downloads and decoding use additional
+temporary memory.
+
+After the HTML loads, the inline game worker can play through a
+disconnect. An uncached position still needs a connection. Graph requests
+have an eight-second deadline. A connection failure or gateway response
+(502, 503 or 504) can be retried once within that deadline. Reconnecting
+retries a failed manifest. A failed position selection restores the last
+confirmed board and offers a retry. Leaving the selection cancels its read.
+
+## Production checks
+
+- [Cloudflare tests](../tests/cloudflare.ts) check the release inventory
+  against the [Free plan limits](https://developers.cloudflare.com/workers/platform/limits/)
+  and serve real files through Miniflare and workerd. Sixteen groups of
+  four simultaneous reads cover the viewer, manifest, directories and
+  bundles. The 95th percentile for both the full sample and binary reads
+  must stay below 100 ms. The sampled asset isolates together must stay
+  below 64 MiB.
+- [Browser tests](../tests/browser/production.e2e.ts) exercise the shipped
+  graph on desktop and mobile, including offline play, interrupted
+  searches, late responses, corrupt files and recovery. The live suite
+  uses the same cases over HTTPS.
+- [Prefetch tests](../tests/browser/prefetch.e2e.ts) cover the selected
+  destination, page navigation, interrupted and corrupt responses,
+  connection preferences, leaving Interactive during a download and
+  clicks that race the download.
+- The [Interactive benchmark](../tests/browser/performance.e2e.ts) compares
+  three passes over the same recorded path after opening an indexed board.
+  Chromium's HTTP cache is disabled and each graph read has 50 ms of added
+  delay. The first pass selects immediately. The second previews each
+  destination for 150 ms. The third waits for the expected transfers
+  before selecting. All passes must load the same files and byte
+  counts and show the same boards. Warm selections must start no new reads,
+  halve the median time to the board update and improve the 95th percentile.
+  This measures a successful prefetch. The time spent previewing is excluded
+  and a visitor who changes targets can spend bytes on an unused preview.
+- [Game worker tests](../tests/browser/performance.e2e.ts) replay twice
+  the undo window with the graph disabled. Chromium compares every State
+  ID against the native game and periodically checks the painted board
+  and available pieces. The 95th percentile from key event to board state
+  update must stay below 100 ms with reduced motion. Sampled worker memory
+  must stay below 32 MiB.
+
+These are local regression budgets. Memory samples cover used V8 heap
+and backing storage. They exclude other process memory and can miss
+short-lived peaks. Local timings depend on hardware and load. Public
+requests also include network and edge latency.
+
 ## Evidence and limits
 
 The two inputs come from the native rule player.

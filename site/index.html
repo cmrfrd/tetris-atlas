@@ -7,13 +7,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Follow a seven-bag Tetris strategy one placement at a time. Choose a draw and see how different paths return to the Atlas." />
-    <title>Tetris Atlas — Explore the strategy</title>
+    <title>%PAGE_TITLE%</title>
+    <meta name="description" content="%PAGE_DESCRIPTION%" />
+    <link rel="canonical" href="%SITE_URL%" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tetris Atlas" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:title" content="%PAGE_TITLE%" />
+    <meta property="og:description" content="%PAGE_DESCRIPTION%" />
+    <meta property="og:image" content="%PREVIEW_URL%" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="%PREVIEW_ALT%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="%PAGE_TITLE%" />
+    <meta name="twitter:description" content="%PAGE_DESCRIPTION%" />
+    <meta name="twitter:image" content="%PREVIEW_URL%" />
+    <meta name="twitter:image:alt" content="%PREVIEW_ALT%" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Tetris Atlas",
+        "url": "%SITE_URL%"
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/assets/atlas-mark.svg?inline" />
   </head>
   <body>
     <div id="root"></div>
-    <noscript>This interactive Atlas needs JavaScript to compute placements on your device.</noscript>
+    <noscript>
+      <h1>Tetris Atlas</h1>
+      <p>%PAGE_DESCRIPTION%</p>
+      <p>Enable JavaScript to watch the game and explore the proof one piece at a time.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

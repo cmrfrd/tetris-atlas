@@ -7,12 +7,22 @@
   "scripts": {
     "dev": "bun --bun vite",
     "preview": "bun --bun vite preview",
+    "preview:production": "bun server/preview.ts",
     "build": "bun --bun vite build",
+    "build:production": "bun run typecheck && bun server/production.ts",
     "typecheck": "bun --bun tsc --noEmit",
     "test": "bun test",
     "test:fuzz": "bun test ./tests/fuzz.test.ts",
     "test:mutate": "bun tests/mutate.ts",
-    "test:browser": "bun run build && bun --bun playwright test"
+    "test:browser": "bun run build && ATLAS_TARGET=local bun --bun playwright test",
+    "test:viewer": "ATLAS_TARGET=viewer bun --bun playwright test",
+    "bench:viewer": "ATLAS_TARGET=benchmark bun --bun playwright test --reporter=list",
+    "test:production": "ATLAS_TARGET=production bun --bun playwright test",
+    "test:live": "ATLAS_TARGET=live bun --bun playwright test",
+    "test:cloudflare": "bun test ./tests/cloudflare.ts",
+    "check:production": "bun run build:production && bun test && bun run test:production && bun run test:cloudflare",
+    "deploy:check": "bun run check:production && bun --bun wrangler deploy --dry-run",
+    "deploy:production": "bun --bun wrangler whoami --json > /dev/null && bun run check:production && bun --bun wrangler deploy"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -22,9 +32,11 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "miniflare": "5.20261217.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "wrangler": "4.177.0"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -34,6 +34,94 @@ strategy data and overview. It runs offline. To browse the individual
 positions of the full graph, serve the page over HTTP with the optional
 index described below.
 
+## Test a production build locally
+
+The production site needs a [complete graph](#build-the-optional-graph-index-once).
+The build reuses `ATLAS_GRAPH` or the default graph above. It checks the
+strategy, page hashes and first keys, then packages the viewer and graph
+in `../artifacts/explorer/production/`. Allow about 4 GB of extra space
+for staging. A failed packaging step leaves the last build intact.
+Keep that output directory dedicated to the generated site. The build
+refuses to replace unrelated files or symbolic links. See
+[how the release is built](docs/design.md#from-source-to-release).
+
+```sh
+bun run build:production
+bun run preview:production
+```
+
+Open the printed loopback URL. This preview uses Cloudflare’s local
+runtime with the same assets and [cache rules](server/_headers) as the
+public site. Local servers and browser tests discover their own ports.
+Stop the preview with Ctrl+C.
+
+Install Chromium once with `bun --bun playwright install chromium` or set
+`export CHROME_CHANNEL=chrome` to use installed Chrome. Run these commands
+against the existing build to repeat individual checks.
+
+```sh
+bun run test:production
+bun run test:cloudflare
+```
+
+The first tests gameplay, network failures, prefetching and the browser
+worker. The second checks the published file list, routing, response bytes, caching
+and resource use in the local Cloudflare runtime. See the
+[measurement scope](docs/design.md#production-checks).
+
+For a shorter edit and test cycle after the first production build, run
+`bun run test:viewer`. It rebuilds the current viewer and sharing files,
+links the packaged graph into a private temporary directory and runs the
+browser behavior tests against Cloudflare’s local runtime. Use
+`bun run test:viewer prefetch.e2e.ts` to focus on prefetching. This command
+leaves the release directory untouched. Rebuild production after changing
+the graph, its format or how it is packaged.
+
+Use `bun run bench:viewer` to time the latest viewer in isolation. To measure
+the packaged release, run `bun run test:production performance.e2e.ts --reporter=list`.
+The Interactive benchmark compares the same indexed moves with no preview,
+a brief preview and a completed preview. It reports the time from selection
+to board update, requests started after selection and total graph bytes.
+Use `bun run test:production prefetch.e2e.ts` to run just the prefetch tests.
+
+## Deploy to Cloudflare
+
+[wrangler.json](wrangler.json) defines the asset directory and the
+`tetrisatlas.com` custom domain. The site uses Workers Static Assets.
+Gameplay runs in each browser. There is no application server, database
+or bucket to provision. See the [architecture diagram](docs/design.md#static-hosting).
+
+Run `bun run check:production` for a fresh build, Bun tests and both
+production suites. `bun run deploy:check` includes those steps and a
+Wrangler dry run. Both commands stay local and require no login.
+
+Only `bun run deploy:production` publishes. Use the account that owns the
+[active zone](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+Check the hostname for existing services before the first deploy. Keep
+credentials outside the repository.
+
+```sh
+bun --bun wrangler login
+bun run deploy:production
+```
+
+The deploy command checks authentication, rebuilds, runs the release
+checks and publishes the tested directory. Once HTTPS is ready, run
+`bun run test:live` to exercise the public domain. Network interruptions
+in these tests are simulated inside the test browser.
+
+### Link previews and search
+
+Edit the title, description and image description in [server/site.ts](server/site.ts).
+The [HTML](index.html) uses those values for link previews before JavaScript
+starts. The production build publishes [the 1200 × 630 PNG](assets/social-preview.png)
+separately so playing the game never requires downloading it. The preview
+URL, canonical URL and sitemap use the custom domain from [wrangler.json](wrangler.json).
+
+Run `bun run test:production --grep "Link previews"` after building to
+check the metadata, image and sitemap locally. After publishing, use
+`bun run test:live --grep "Link previews"` to check the public responses.
+
 ## Explore
 
 The explorer opens in **Interactive**. The center board matches the game
@@ -196,6 +284,9 @@ CPU use during generation. Each worker has a bounded search cache. The
 largest frontiers still need several gigabytes of shared memory.
 
 The native files stay local. Vite serves byte ranges for development.
+The production build converts the same graph into small independent
+files for static hosting. See [the design notes](docs/design.md#static-hosting)
+for the file layout and limits.
 
 ## Test
 
@@ -216,6 +307,11 @@ cargo fmt --manifest-path graph/Cargo.toml --all -- --check
 cargo clippy --manifest-path graph/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path graph/Cargo.toml --locked
 ```
+
+Both `bun run test:browser` and `bun run test:viewer` run two isolated browser
+tests at a time. Append `--workers=1` on a busy machine or `--grep "State ID"`
+to narrow a run. Production checks, performance benchmarks and live checks
+default to one worker.
 
 With Chrome already installed, use `CHROME_CHANNEL=chrome bun run test:browser`
 instead of installing Chromium. Local browser tests start a private preview server

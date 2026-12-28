@@ -1,0 +1,390 @@
+import { expect, type Page } from '@playwright/test';
+import { test } from './fixtures';
+import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
+import { checkIndexedBoard } from './board';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+// Depth three has hundreds of interactive SVG buttons. Query the controls
+// in their own region to avoid traversing that tree for every playback step.
+const playback = (page: Page, name: string) =>
+  page.locator('.game').getByRole('button', { name, exact: true });
+const rank = (page: Page) => page.locator('#ordinal:enabled');
+const manifest = '**/atlas/index.json';
+const layers = '**/atlas/layer-*.bin';
+
+async function open(page: Page) {
+  await page.goto('/');
+  await expect(page.locator('#board')).toBeInViewport();
+  await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', '3Z');
+  await expect(page.locator('.choice')).toHaveCount(7);
+  await expect(button(page, 'Play')).toBeEnabled();
+}
+
+async function jump(page: Page, value: string) {
+  await rank(page).fill(value);
+  await rank(page).press('Enter');
+}
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+});
+
+test.afterEach(async ({ page }) => {
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test.describe('Link previews', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('sharing and search metadata work without running the viewer', async ({ page }) => {
+    const response = await page.goto('/');
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()['x-robots-tag'] ?? '').not.toMatch(/noindex/i);
+    await expect(page).toHaveTitle(sharing.title);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', SITE_URL);
+    await expect(page.getByText(sharing.description, { exact: true })).toBeVisible();
+    const meta = (key: string) =>
+      page.locator(`meta[${key.startsWith('og:') ? 'property' : 'name'}="${key}"]`);
+    const image = new URL(PREVIEW_IMAGE, SITE_URL);
+    for (const [key, value] of Object.entries({
+      description: sharing.description,
+      'og:site_name': 'Tetris Atlas',
+      'og:type': 'website',
+      'og:url': SITE_URL,
+      'og:image:type': 'image/png',
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'twitter:card': 'summary_large_image',
+    }))
+      await expect(meta(key)).toHaveAttribute('content', value);
+    for (const prefix of ['og', 'twitter']) {
+      await expect(meta(prefix + ':title')).toHaveAttribute('content', sharing.title);
+      await expect(meta(prefix + ':description')).toHaveAttribute('content', sharing.description);
+      await expect(meta(prefix + ':image')).toHaveAttribute('content', image.href);
+      await expect(meta(prefix + ':image:alt')).toHaveAttribute('content', sharing.imageAlt);
+    }
+    const site = await page.locator('script[type="application/ld+json"]').textContent();
+    expect(JSON.parse(site!)).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Tetris Atlas',
+      url: SITE_URL,
+    });
+
+    // Check the bytes served on this origin, including the PNG's IHDR dimensions.
+    // Native image viewers expose different DOMs with scripting disabled.
+    const preview = await page.goto(image.pathname);
+    expect(preview?.status()).toBe(200);
+    expect(preview?.headers()['content-type']).toBe('image/png');
+    const png = await preview!.body();
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.subarray(12, 16).toString()).toBe('IHDR');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  test('the sitemap lists only the canonical viewer', async ({ page }) => {
+    const robots = await page.goto('/robots.txt');
+    expect(robots?.status()).toBe(200);
+    expect(await robots!.text()).toContain(`Sitemap: ${SITE_URL}sitemap.xml`);
+    const sitemap = await page.goto('/sitemap.xml');
+    expect(sitemap?.status()).toBe(200);
+    expect(sitemap?.headers()['content-type']).toContain('xml');
+    const xml = await sitemap!.text();
+    const urls = await page.evaluate((source) => {
+      const doc = new DOMParser().parseFromString(source, 'application/xml');
+      return [...doc.querySelectorAll('urlset url loc')].map((loc) => loc.textContent);
+    }, xml);
+    expect(urls).toEqual([SITE_URL]);
+  });
+});
+
+test('a first visit animates on mobile without downloading the graph during play', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/atlas/')) requests.push(url.pathname);
+  });
+  await page.goto('/');
+  await expect(button(page, 'Pause to browse')).toBeVisible();
+  const board = page.locator('#board');
+  await expect(board).toHaveAttribute('data-state', /.+/);
+  const initial = await board.getAttribute('data-state');
+  await expect(board).not.toHaveAttribute('data-state', initial!);
+  expect(requests).toEqual(['/atlas/index.json']);
+  await button(page, 'Pause to browse').click();
+  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(page.locator('.neighborhood')).toHaveAttribute(
+    'data-state',
+    (await board.getAttribute('data-state'))!,
+  );
+  await expect(button(page, 'Play')).toBeEnabled();
+  expect(requests.some((path) => path.startsWith('/atlas/layer-'))).toBe(true);
+});
+
+test('the shipped files cover distant positions and search using same-origin static reads', async ({
+  page,
+}) => {
+  const files: string[] = [];
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (!url.pathname.startsWith('/atlas/')) return;
+    expect(url.origin).toBe(new URL(page.url()).origin);
+    expect(response.status()).toBe(200);
+    expect(response.request().headers().range).toBeUndefined();
+    files.push(url.pathname);
+  });
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await jump(page, '210005');
+  await expect(rank(page)).toHaveValue('210005');
+  await checkIndexedBoard(page);
+  await button(page, 'Find by State ID').click();
+  const field = page.getByRole('textbox', { name: 'State ID' });
+  await field.fill('297X');
+  await field.press('Enter');
+  await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
+  expect(await checkIndexedBoard(page)).toBe('297X');
+  expect(files).toContain('/atlas/index.json');
+  expect(files.some((file) => file.startsWith('/atlas/pages-'))).toBe(true);
+  expect(files.some((file) => file.startsWith('/atlas/layer-'))).toBe(true);
+});
+
+test('a slow index cannot block the board, a complete bag, or switching views on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Hold delivery of a real, successful response. Pausing the network itself
+  // would also test the request deadline whenever a busy runner takes more
+  // than eight seconds to click through the bag. Stalls are tested separately.
+  await page.addInitScript(() => {
+    const ready = new Promise<void>((resolve) =>
+      window.addEventListener('release-index', () => resolve(), { once: true }),
+    );
+    window.fetch = new Proxy(window.fetch, {
+      async apply(request, receiver, args) {
+        const response = await Reflect.apply(request, receiver, args);
+        if (!response.url.endsWith('/atlas/index.json')) return response;
+        const bytes = await response.arrayBuffer();
+        await ready;
+        return new Response(bytes, response);
+      },
+    });
+  });
+  try {
+    await open(page);
+    await expect(button(page, 'Random')).toBeDisabled();
+    for (const [i, piece] of [...'LZTJSIO'].entries()) {
+      await button(page, 'Play ' + piece).click();
+      await expect(page.locator('.choice')).toHaveCount(6 - i || 7);
+    }
+    const id = await checkIndexedBoard(page);
+    expect(id).not.toBe('3Z');
+    await button(page, 'Network view').click();
+    await expect(page.locator('.atlas .marker')).toHaveAttribute('data-state', id);
+    await button(page, 'Interactive').click();
+    await expect(page.locator('#board')).toHaveAttribute('data-state', id);
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event('release-index')));
+  }
+  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await checkIndexedBoard(page);
+});
+
+test('autoplay keeps rendering through a refill after losing the network', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await button(page, 'Show 3 draws').click();
+  await expect(page.locator('.choice')).toHaveCount(259);
+  await context.setOffline(true);
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/atlas/')) reads.push(request.url());
+  });
+  await page.evaluate(() => {
+    const board = document.querySelector('#board')!;
+    let changes = 0;
+    new MutationObserver(() => {
+      board.setAttribute('data-changes', String(++changes));
+    }).observe(board, { attributes: true, attributeFilter: ['data-state'] });
+  });
+  for (let i = 0; i < 3; i++) await playback(page, 'Speed up').click();
+  await playback(page, 'Play').click();
+  await page.waitForFunction(
+    () => Number(document.querySelector('#board')?.getAttribute('data-changes')) > 7,
+    undefined,
+    { timeout: 10_000 },
+  );
+  expect(reads).toEqual([]);
+  await playback(page, 'Pause').click();
+  await expect(playback(page, 'Step forward')).toBeEnabled();
+  const before = await checkIndexedBoard(page);
+  await playback(page, 'Step forward').click();
+  await expect(page.locator('#board')).not.toHaveAttribute('data-state', before);
+  await checkIndexedBoard(page);
+  await context.setOffline(false);
+  await playback(page, 'Restart').click();
+  await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
+  await expect(rank(page)).toHaveValue('1');
+});
+
+test('a dropped index request and a transient gateway failure recover on their own', async ({
+  page,
+}) => {
+  // Keep interception active across the retry. Removing a one-shot route
+  // can disable interception while the browser issues its next request.
+  let indexRequests = 0;
+  let bundleRequests = 0;
+  await page.route(manifest, (route) =>
+    ++indexRequests === 1 ? route.abort('connectionreset') : route.continue(),
+  );
+  await page.route(layers, (route) =>
+    ++bundleRequests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
+  );
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  expect(indexRequests).toBe(2);
+  expect(bundleRequests).toBe(2);
+  await button(page, 'Next page').click();
+  await expect(rank(page)).toHaveValue('201');
+  await checkIndexedBoard(page);
+});
+
+test('reconnecting loads the index at the current board without restarting the game', async ({
+  page,
+  context,
+}) => {
+  await page.route(manifest, (route) => route.abort());
+  await open(page);
+  await expect(page.getByText('Position index unavailable.')).toBeVisible();
+  await context.setOffline(true);
+  await button(page, 'Play I').click();
+  await expect(page.locator('.choice')).toHaveCount(6);
+  const id = await checkIndexedBoard(page);
+  await page.unroute(manifest);
+  await context.setOffline(false);
+  await expect(rank(page)).toHaveValue(/^\d+$/);
+  expect(await checkIndexedBoard(page)).toBe(id);
+  await expect(button(page, 'Back one piece')).toBeEnabled();
+});
+
+test('a damaged directory on a phone can be retried without covering the position controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.route(
+    '**/atlas/pages-*.bin',
+    (route) => route.fulfill({ status: 200, body: 'damaged' }),
+    { times: 1 },
+  );
+  await open(page);
+  const message = page.locator('.detail-issue');
+  await expect(message).toContainText('Couldn’t read this part of the graph.');
+  const banner = (await message.boundingBox())!;
+  const controls = (await page.locator('.collection').boundingBox())!;
+  expect(banner.y + banner.height).toBeLessThanOrEqual(controls.y);
+  await expect(button(page, 'Retry')).toBeInViewport();
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await button(page, 'Retry').click();
+  await expect(rank(page)).toHaveValue('1');
+  await expect(message).toHaveCount(0);
+  await button(page, 'Next page').click();
+  await expect(rank(page)).toHaveValue('201');
+  await checkIndexedBoard(page);
+});
+
+test('State ID search retains the query and current board across a connection loss', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await button(page, 'Find by State ID').click();
+  const field = page.getByRole('textbox', { name: 'State ID' });
+  await field.fill('297X');
+  await context.setOffline(true);
+  await field.press('Enter');
+  await expect(page.locator('#state-search-error')).toHaveText(
+    'Couldn’t read this part of the graph.',
+  );
+  await expect(field).toHaveValue('297X');
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await context.setOffline(false);
+  await field.press('Enter');
+  await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
+  expect(await checkIndexedBoard(page)).toBe('297X');
+});
+
+test('truncated data never replaces the last confirmed position and retry opens the intended board', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  await button(page, 'Next board in group').click();
+  await expect(rank(page)).toHaveValue('2');
+  const last = await checkIndexedBoard(page);
+  await page.route(
+    layers,
+    async (route) => {
+      // Fetch independently of Playwright's HTTPS client and verify we start
+      // with a complete bundle before simulating an interrupted transfer.
+      const response = await fetch(route.request().url());
+      expect(response.status).toBe(200);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      expect(Bun.gunzipSync(bytes).length).toBeGreaterThan(0);
+      await route.fulfill({ status: 200, body: bytes.subarray(0, bytes.length >> 1) });
+    },
+    { times: 1 },
+  );
+  await jump(page, '150000');
+  await expect(page.getByText('Couldn’t open that position.')).toBeVisible();
+  await expect(button(page, 'Play')).toBeEnabled();
+  await expect(rank(page)).toHaveValue('2');
+  expect(await checkIndexedBoard(page)).toBe(last);
+  await button(page, 'Retry').click();
+  await expect(rank(page)).toHaveValue('150000');
+  expect(await checkIndexedBoard(page)).not.toBe(last);
+  await button(page, 'Previous inspected position').click();
+  expect(await checkIndexedBoard(page)).toBe(last);
+});
+
+test('a stalled selection times out and a late response cannot undo the next move', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(rank(page)).toHaveValue('1');
+  let release!: () => void;
+  const stalled = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    layers,
+    async (route) => {
+      await stalled;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await jump(page, '150000');
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
+    await expect(button(page, 'Play')).toBeEnabled({ timeout: 15_000 });
+    await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
+    await button(page, 'Play O').click();
+    await expect(page.locator('.choice')).toHaveCount(6);
+  } finally {
+    release();
+  }
+  await page.unrouteAll({ behavior: 'wait' });
+  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(button(page, 'Retry')).toHaveCount(0);
+  expect(await checkIndexedBoard(page)).not.toBe('3Z');
+});
