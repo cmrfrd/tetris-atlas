@@ -1,6 +1,6 @@
 //! Make exact states addressable without copying the graph. Each depth has
 //! a fixed row width and is sorted by (bag, physical board). Store one
-//! directory entry per page, and a range of pages per bag at that depth.
+//! directory entry per page, and one run per bag at that depth.
 use crate::policy::{FAMILY_DIGEST, FULL};
 use crate::walk::{self, KEY_BYTES};
 use anyhow::{Context, Result, ensure};
@@ -13,16 +13,33 @@ use std::{
 };
 
 const PAGE_ROWS: usize = 1024;
-const DIGEST_BYTES: usize = 32;
+const PAGE_ENTRY_BYTES: usize = KEY_BYTES + 32;
+const MAX_DIRECTORY_BYTES: usize = 1 << 20;
 const GROUPS: usize = FULL as usize * 5;
 const FORMAT: &str = "atlas/1";
+
+/// A contiguous part of one layer. Row numbers restart at each depth.
+/// Page numbers span the entire directory.
+struct Run {
+    partition: usize,
+    depth: usize,
+    first_row: usize,
+    row_count: usize,
+    first_page: usize,
+}
+
+impl Run {
+    fn page_count(&self) -> usize {
+        self.row_count.div_ceil(PAGE_ROWS)
+    }
+}
 
 #[derive(Default)]
 struct Directory {
     rows: usize,
     pages: usize,
     draws: usize,
-    groups: Vec<serde_json::Value>,
+    runs: Vec<Run>,
 }
 
 impl Directory {
@@ -94,12 +111,53 @@ impl Directory {
         if !last.is_empty() {
             page(out, last)?;
         }
-        let id = depth * 4 % 10 / 2 * FULL as usize + mask as usize - 1;
-        ensure!(id < GROUPS);
-        self.groups
-            .push(json!([id, depth, offset, count, self.pages]));
-        self.pages += count.div_ceil(PAGE_ROWS);
+        let partition = depth * 4 % 10 / 2 * FULL as usize + mask as usize - 1;
+        ensure!(partition < GROUPS);
+        let run = Run {
+            partition,
+            depth,
+            first_row: offset,
+            row_count: count,
+            first_page: self.pages,
+        };
+        self.pages += run.page_count();
+        self.runs.push(run);
         Ok(())
+    }
+
+    fn manifest(&self, path: &Path, complete: bool) -> Result<Vec<u8>> {
+        let mut pages = File::open(path)?;
+        ensure!(usize::try_from(pages.metadata()?.len())? == self.pages * PAGE_ENTRY_BYTES);
+
+        // Runs follow the append order of the pages file. Read back one
+        // directory at a time and pair its digest with the same wire record.
+        let mut entries = Vec::new();
+        let mut runs = Vec::with_capacity(self.runs.len());
+        let mut hashes = Vec::with_capacity(self.runs.len());
+        for run in &self.runs {
+            let size = run.page_count() * PAGE_ENTRY_BYTES;
+            ensure!(
+                size <= MAX_DIRECTORY_BYTES,
+                "group directory exceeds browser limit"
+            );
+            entries.resize(size, 0);
+            pages.read_exact(&mut entries)?;
+            hashes.push(format!("{:x}", Sha256::digest(&entries)));
+            runs.push([
+                run.partition,
+                run.depth,
+                run.first_row,
+                run.row_count,
+                run.first_page,
+            ]);
+        }
+
+        let manifest = json!({
+            "format": FORMAT, "family": FAMILY_DIGEST, "complete": complete,
+            "nodes": self.rows, "edges": self.draws, "pageRows": PAGE_ROWS,
+            "runs": runs, "hashes": hashes
+        });
+        Ok(serde_json::to_vec(&manifest)?)
     }
 }
 
@@ -137,26 +195,8 @@ pub fn build(root: &Path, preview: Option<usize>) -> Result<()> {
             "completion counts differ"
         );
     }
-    let ranges = fs::read(&tmp)?;
-    ensure!(ranges.len() == directory.pages * (KEY_BYTES + DIGEST_BYTES));
-    let mut hashes = Vec::new();
-    for group in &directory.groups {
-        let first = group[4].as_u64().context("no page")? as usize;
-        let count = group[3].as_u64().context("no rows")? as usize;
-        let size = KEY_BYTES + DIGEST_BYTES;
-        let entries = &ranges[first * size..(first + count.div_ceil(PAGE_ROWS)) * size];
-        ensure!(
-            entries.len() <= 1 << 20,
-            "group directory exceeds browser limit"
-        );
-        hashes.push(format!("{:x}", Sha256::digest(entries)));
-    }
-    let manifest = json!({
-        "format": FORMAT, "family": FAMILY_DIGEST, "complete": expected.is_some(),
-        "nodes": directory.rows, "edges": directory.draws, "pageRows": PAGE_ROWS,
-        "runs": directory.groups, "hashes": hashes
-    });
-    fs::write(root.join("index.partial"), serde_json::to_vec(&manifest)?)?;
+    let manifest = directory.manifest(&tmp, expected.is_some())?;
+    fs::write(root.join("index.partial"), manifest)?;
     fs::rename(tmp, root.join("pages"))?;
     fs::rename(root.join("index.partial"), root.join("index.json"))?;
     eprintln!(
@@ -168,4 +208,110 @@ pub fn build(root: &Path, preview: Option<usize>) -> Result<()> {
         expected.is_some()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_checks_directory_length_and_read_budget() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("atlas-pages-{}", std::process::id()));
+        let pages = File::create_new(&path)?;
+        let max_pages = MAX_DIRECTORY_BYTES / PAGE_ENTRY_BYTES;
+        let mut directory = Directory {
+            pages: max_pages,
+            runs: vec![Run {
+                partition: 316,
+                depth: 1,
+                first_row: 0,
+                row_count: max_pages * PAGE_ROWS,
+                first_page: 0,
+            }],
+            ..Directory::default()
+        };
+        let size = (max_pages * PAGE_ENTRY_BYTES) as u64;
+        for length in [size - 1, size + 1] {
+            pages.set_len(length)?;
+            assert!(directory.manifest(&path, false).is_err());
+        }
+        pages.set_len(size)?;
+        directory.manifest(&path, false)?;
+
+        directory.runs[0].row_count += 1;
+        directory.pages += 1;
+        pages.set_len(size + PAGE_ENTRY_BYTES as u64)?;
+        let error = directory.manifest(&path, false).unwrap_err();
+        assert!(error.to_string().contains("browser limit"));
+        drop(pages);
+        fs::remove_file(path)?;
+        Ok(())
+    }
+
+    #[test]
+    fn preview_preserves_page_and_run_boundaries() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("atlas-runs-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let result = check_preview(&root);
+        fs::remove_dir_all(&root)?;
+        result
+    }
+
+    fn check_preview(root: &Path) -> Result<()> {
+        assert!(build(root, Some(0)).is_err());
+        let mut first = [0; 23];
+        first[15..].copy_from_slice(&[127, 0, 9, 26, 43, 77, 94, 128]);
+        fs::write(root.join("layer-0"), first)?;
+
+        // Sorted synthetic keys. Switch bags on an exact page boundary,
+        // after one extra row, and finally end on a one-row run.
+        let mut layer = Vec::new();
+        for (bag, rows) in [(63_u128, 1024), (95, 1025), (111, 1)] {
+            for row in 0..rows {
+                layer.extend(((bag << 120) | row).to_le_bytes());
+                layer.extend([0; 6]);
+            }
+        }
+        fs::write(root.join("layer-1"), &layer)?;
+        build(root, Some(2))?;
+
+        let manifest = fs::read(root.join("index.json"))?;
+        let pages = fs::read(root.join("pages"))?;
+        let parsed: serde_json::Value = serde_json::from_slice(&manifest)?;
+        assert_eq!(
+            parsed["runs"],
+            json!([
+                [126, 0, 0, 1, 0],
+                [316, 1, 0, 1024, 1],
+                [348, 1, 1024, 1025, 2],
+                [364, 1, 2049, 1, 4]
+            ])
+        );
+        // Byte-for-byte compatibility with the original atlas/1 writer.
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&manifest)),
+            "2df75c180b94f4d353b6636b67ac2a790797c2833aa5861fb963fd8ae64ed4a0"
+        );
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&pages)),
+            "ca311807711edbe4876680b408f65593ca371c52c1e12b81bf40501ba827634d"
+        );
+
+        // A failed re-index must leave both published files unchanged.
+        let mut invalid_bag = [0; 22];
+        invalid_bag[15] = 159; // Six pieces, but the high bit is outside the bag.
+        for bad in [
+            &layer[..21],
+            &[0; 22],
+            &invalid_bag,
+            &layer[..22].repeat(2),
+            &layer[..44].repeat(2),
+        ] {
+            fs::write(root.join("layer-1"), bad)?;
+            assert!(build(root, Some(2)).is_err());
+            assert_eq!(fs::read(root.join("index.json"))?, manifest);
+            assert_eq!(fs::read(root.join("pages"))?, pages);
+        }
+        Ok(())
+    }
 }
