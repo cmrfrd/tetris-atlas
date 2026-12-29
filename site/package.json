@@ -12,6 +12,7 @@
     "build:production": "bun run typecheck && bun server/production.ts",
     "typecheck": "bun --bun tsc --noEmit",
     "test": "bun test",
+    "test:indexed": "bun test ./tests/archive.indexed.ts",
     "test:fuzz": "bun test ./tests/fuzz.test.ts",
     "test:mutate": "FALLOW_CACHE_DIR=../artifacts/mutation-testing/site fallow mutation --runtime bun --config tests/mutation.json --all --allow-dirty",
     "test:browser": "bun run build && ATLAS_TARGET=local bun --bun playwright test",
@@ -20,7 +21,7 @@
     "test:production": "ATLAS_TARGET=production bun --bun playwright test",
     "test:live": "ATLAS_TARGET=live bun --bun playwright test",
     "test:cloudflare": "bun test ./tests/cloudflare.ts",
-    "check:production": "bun run build:production && bun test && bun run test:production && bun run test:cloudflare",
+    "check:production": "bun run build:production && bun test && bun run test:indexed && bun run test:production && bun run test:cloudflare",
     "deploy:check": "bun run check:production && bun --bun wrangler deploy --dry-run",
     "deploy:production": "bun --bun wrangler whoami --json > /dev/null && bun run check:production && bun --bun wrangler deploy"
   },

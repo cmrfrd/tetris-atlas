@@ -1,4 +1,3 @@
-import { Archive } from '../../src/engine/archive';
 import type { Run } from '../../src/engine/archive-index';
 import {
   BUNDLE_PAGES,
@@ -7,11 +6,10 @@ import {
   GRAPH_READ_BYTES,
   PAGE_ENTRY,
   PAGE_ROWS,
-  type Manifest,
 } from '../../src/engine/archive-format';
 import { initState } from '../../src/engine/board';
 import { expectedGraphFiles } from './inventory';
-import { graphFiles } from './source';
+import { openNativeGraph } from './native';
 
 async function writeFile(root: string, name: string, bytes: Uint8Array) {
   if (bytes.length > GRAPH_READ_BYTES) throw new Error(`Oversized graph file ${name}`);
@@ -61,30 +59,7 @@ async function writeBundles(source: string, root: string, runs: readonly Run[]) 
 
 /** Package only the public files named by a complete, compatible index. */
 export async function packageGraph(source: string, root: string, maxFiles: number) {
-  const index = Bun.file(`${source}/index.json`);
-  if (!(await index.exists()))
-    throw new Error(`No graph index in ${source}. Set ATLAS_GRAPH or build the index first.`);
-  const files = new Set(graphFiles(source));
-  if (!files.has('index.json')) throw new Error('Expected a regular index.json file');
-  if (index.size > GRAPH_READ_BYTES) throw new Error('Oversized Atlas directory');
-  const manifest: Manifest = await index.json();
-  if (manifest?.storage !== undefined) throw new Error('Expected the original graph directory');
-  const archive = new Archive(manifest, (name, offset, size) =>
-    Bun.file(`${source}/${name}`)
-      .slice(offset, offset + size)
-      .bytes(),
-  );
-  if (!archive.complete) throw new Error('Production requires a complete graph index');
-
-  const sizes = new Map<string, number>();
-  for (const { depth, firstRow, count, stride, firstPage, pageCount } of archive.runs) {
-    sizes.set(`layer-${depth}`, (firstRow + count) * stride);
-    sizes.set('pages', (firstPage + pageCount) * PAGE_ENTRY);
-  }
-  for (const [name, size] of sizes) {
-    if (!files.has(name)) throw new Error(`Missing graph file ${name}`);
-    if (Bun.file(`${source}/${name}`).size !== size) throw new Error(`Incorrect size for ${name}`);
-  }
+  const { manifest, archive } = await openNativeGraph(source);
   expectedGraphFiles(archive.runs, maxFiles);
   if (!(await archive.find(initState()))) throw new Error('Missing empty starting position');
   await writeBundles(source, root, archive.runs);

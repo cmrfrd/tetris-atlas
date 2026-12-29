@@ -99,8 +99,8 @@ Use `bun run test:production prefetch.e2e.ts` to run just the prefetch tests.
 Gameplay runs in each browser. There is no application server, database
 or bucket to provision. See the [architecture diagram](docs/design.md#static-hosting).
 
-Run `bun run check:production` for a fresh build, Bun tests and both
-production suites. `bun run deploy:check` includes those steps and a
+Run `bun run check:production` for a fresh build, the default and indexed
+Bun tests and both production suites. `bun run deploy:check` includes those steps and a
 Wrangler dry run. Both commands stay local and require no login.
 
 Only `bun run deploy:production` publishes. Use the account that owns the
@@ -320,6 +320,7 @@ graph into small independent files for static hosting. See
 bun run typecheck
 bun test
 GOLDEN=full BENCH=1 bun test
+bun run test:indexed
 bun --bun playwright install chromium
 bun run test:browser
 cargo fmt --manifest-path graph/Cargo.toml --all -- --check
@@ -338,9 +339,16 @@ and write failures under `../artifacts/explorer/playwright`. The shared
 [browser fixture](tests/browser/fixtures.ts) blocks mail links during tests.
 Check contact and bug report addresses via their `href` without activating them.
 
-Disk-backed tests need a local index covering at least the first refill. The full
-native recording comparison against the index requires a complete graph.
-The offline player and synthetic page tests run without any graph files.
+`bun test` uses recorded games and synthetic archive fixtures. Its coverage
+is independent of the local graph. Set `GOLDEN=full` for the full recording
+and `BENCH=1` for the optional timing checks.
+
+`bun run test:indexed` exercises the [complete native graph](#build-the-optional-graph-index-once)
+including sampled lookups, transitions and replay against the recording.
+Set `ATLAS_GRAPH` to the native index directory if it lives elsewhere.
+The suite fails before running cases if the index or required files are missing,
+incomplete or packaged for the website.
+
 For a shorter timing check, run
 `BENCH=1 bun test ./tests/bench-player.test.ts`.
 It times individual draws. It also measures how long it takes to prepare
@@ -373,9 +381,9 @@ on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
 [The configuration](tests/mutation.json) pairs the archive index, graph
 inventory, board, network, State ID and navigation modules with their
-deterministic Bun tests.
-These fixtures run without a browser or a local graph. Run the properties
-separately so Fallow can distinguish failed assertions from exceptions.
+deterministic Bun tests. The indexed suite runs separately in
+`check:production` so mutation testing needs no native graph. Run the
+properties separately so Fallow can distinguish failed assertions from exceptions.
 
 ```sh
 bun run test:mutate --plan

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { checkGraphInventory } from '../server/graph/inventory';
+import { openNativeGraph } from '../server/graph/native';
 import { packageGraph } from '../server/graph/package';
 import { buildProduction } from '../server/production';
 import { ARTIFACTS, MAX_SITE_FILES } from '../server/site';
@@ -9,6 +10,7 @@ import {
   bundleName,
   BUNDLE_PAGES,
   GRAPH_READ_BYTES,
+  KEY_BYTES,
   type Manifest,
 } from '../src/engine/archive-format';
 import { FAMILY_PIN } from '../src/engine/family';
@@ -120,6 +122,22 @@ test('static files reconstruct every run and open without range requests', async
   const archive = await openArchive(new AbortController().signal);
   expect((await archive?.find(initState()))?.id).toBe('3Z');
 }, PACKAGE_TIMEOUT);
+
+test('the indexed reader requires an original index and every native layer', async () => {
+  const input = root + '/indexed';
+  const file = input + '/index.json';
+  await Bun.write(file, '{');
+  await expect(openNativeGraph(input)).rejects.toThrow(file);
+  await Bun.write(file, JSON.stringify({ ...index, storage: 'gzip-bundles' }));
+  await expect(openNativeGraph(input)).rejects.toThrow('original graph');
+  await Bun.write(file, JSON.stringify(index));
+  await expect(openNativeGraph(input)).rejects.toThrow('Missing graph file');
+
+  const { archive, read } = await openNativeGraph(source);
+  expect(archive.complete).toBe(true);
+  // Read the distinct move bytes so an ignored offset cannot pass on the empty key.
+  expect(await read('layer-0', KEY_BYTES, 3)).toEqual(first.slice(KEY_BYTES, KEY_BYTES + 3));
+});
 
 test('the file budget is checked before writing graph data', async () => {
   const output = root + '/over-budget';
