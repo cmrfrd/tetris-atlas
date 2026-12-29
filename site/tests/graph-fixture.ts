@@ -1,3 +1,4 @@
+import { cycle } from '../src/engine/network';
 import { FAMILY_PIN, sha256Hex } from '../src/engine/family';
 import {
   KEY_BYTES,
@@ -25,4 +26,26 @@ export function singlePosition() {
     hashes: [sha256Hex(pages)],
   };
   return { pages, manifest };
+}
+
+// All partitions, with shared directory digests to keep inventory fixtures small.
+export function repeatingManifest() {
+  const { manifest } = singlePosition();
+  manifest.complete = true;
+  manifest.storage = 'gzip-bundles';
+  // At depth 35 both the cell class and the full bag recur. The first
+  // 35 layers cover each partition exactly once, with one page per run.
+  for (let depth = 1; depth <= 36; depth++) {
+    let firstRow = 0;
+    for (const { id, edges } of cycle) {
+      if (Math.floor(id / 127) !== (2 * depth) % 5 || edges.length !== 7 - (depth % 7)) continue;
+      const count = depth + 1;
+      manifest.runs.push([id, depth, firstRow, count, manifest.runs.length]);
+      manifest.hashes.push(manifest.hashes[0]!);
+      manifest.nodes += count;
+      manifest.edges += count * edges.length;
+      firstRow += count;
+    }
+  }
+  return manifest;
 }

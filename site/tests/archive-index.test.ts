@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { indexManifest } from '../src/engine/archive-index';
-import { cycle } from '../src/engine/network';
-import { singlePosition } from './graph-fixture';
+import { repeatingManifest, singlePosition } from './graph-fixture';
 
 // Two bags in one layer, followed by a new layer. The second bag spans
 // a full bundle and one extra row. The page numbers never restart.
@@ -40,23 +39,7 @@ test('file order and partition order reference the same validated runs', () => {
 });
 
 test('a repeated partition accumulates a local offset across layers', () => {
-  const { manifest } = singlePosition();
-  manifest.complete = true;
-  manifest.storage = 'gzip-bundles';
-  // At depth 35 both the cell class and the full bag recur. The first
-  // 35 layers cover each partition exactly once, with one page per run.
-  for (let depth = 1; depth <= 36; depth++) {
-    let firstRow = 0;
-    for (const { id, edges } of cycle) {
-      if (Math.floor(id / 127) !== (2 * depth) % 5 || edges.length !== 7 - (depth % 7)) continue;
-      const count = depth + 1;
-      manifest.runs.push([id, depth, firstRow, count, manifest.runs.length]);
-      manifest.hashes.push(manifest.hashes[0]!);
-      manifest.nodes += count;
-      manifest.edges += count * edges.length;
-      firstRow += count;
-    }
-  }
+  const manifest = repeatingManifest();
   const { runs, groups } = indexManifest(manifest);
   expect(groups[126]!.runs[1]).toBe(runs[635]);
   expect(groups[126]!.count).toBe(37);

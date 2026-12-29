@@ -498,16 +498,22 @@ The domain and release directory come from [Wrangler](../wrangler.json).
 
 The [release task](../server/production.ts) builds the viewer in a fresh
 directory, then packages the graph there. Files must fit the remaining
-asset budget. The previous build stays available during packaging. Before
-replacement, its manifest identifies which graph files belong to it.
-Unexpected files or links stop the build.
+asset budget. The previous build stays available during packaging. The task
+checks the previous release before staging and again before replacement.
+Its manifest identifies the files the build owns. Missing bundles can be
+rebuilt. Unexpected entries and symbolic links stop replacement.
 
 Development and portable Vite previews use the [local range
 server](../server/graph/serve.ts) on the native graph. A production
 preview uses [Miniflare](../server/preview.ts) on the staged assets.
-For viewer-only edits, the [test setup](../tests/browser/viewer.ts)
-links the existing packaged graph into a temporary viewer build. Its
-cleanup runs even after a test failure.
+For viewer-only tests and benchmarks, the [test setup](../tests/browser/viewer.ts)
+checks the [graph inventory](../server/graph/inventory.ts) before starting
+Vite. It derives the distinct file names from the validated runs and
+compares them with one listing of `atlas/`, including hidden entries.
+Every expected file must be present and regular. Only the manifest is read.
+The setup then links the graph into a temporary viewer build and removes
+that build even after a test failure. The [Cloudflare tests](../tests/cloudflare.ts)
+independently check the full release and graph file sizes.
 
 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 returns whole files for range requests. The [packager](../server/graph/package.ts)

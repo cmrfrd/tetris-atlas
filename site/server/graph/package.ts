@@ -1,5 +1,5 @@
 import { Archive } from '../../src/engine/archive';
-import { indexManifest, type Run } from '../../src/engine/archive-index';
+import type { Run } from '../../src/engine/archive-index';
 import {
   BUNDLE_PAGES,
   bundleName,
@@ -10,32 +10,8 @@ import {
   type Manifest,
 } from '../../src/engine/archive-format';
 import { initState } from '../../src/engine/board';
+import { expectedGraphFiles } from './inventory';
 import { graphFiles } from './source';
-
-/** Bound the inventory as well as the individual reads. */
-function graphAssets(runs: readonly Run[], budget: number) {
-  const files = new Set(['index.json']);
-  for (const { digest, pageCount } of runs) {
-    files.add(bundleName(digest));
-    const bundles = Math.ceil(pageCount / BUNDLE_PAGES);
-    for (let part = 0; part < bundles; part++) files.add(bundleName(digest, part));
-    if (files.size > budget) throw new Error(`Graph exceeds file budget of ${budget}`);
-  }
-  return files;
-}
-
-/** Check an existing release without decompressing its graph again. */
-export async function packagedAssets(root: string, budget: number) {
-  const file = Bun.file(`${root}/index.json`);
-  if (!(await file.exists()))
-    throw new Error('Missing production graph. Run bun run build:production first.');
-  if (file.size > GRAPH_READ_BYTES) throw new Error('Oversized production directory');
-  const index: Manifest = await file.json();
-  const { runs } = indexManifest(index);
-  if (index.storage !== 'gzip-bundles' || !index.complete)
-    throw new Error(`Expected a packaged Atlas at ${root}`);
-  return graphAssets(runs, budget);
-}
 
 async function writeFile(root: string, name: string, bytes: Uint8Array) {
   if (bytes.length > GRAPH_READ_BYTES) throw new Error(`Oversized graph file ${name}`);
@@ -109,7 +85,7 @@ export async function packageGraph(source: string, root: string, maxFiles: numbe
     if (!files.has(name)) throw new Error(`Missing graph file ${name}`);
     if (Bun.file(`${source}/${name}`).size !== size) throw new Error(`Incorrect size for ${name}`);
   }
-  graphAssets(archive.runs, maxFiles);
+  expectedGraphFiles(archive.runs, maxFiles);
   if (!(await archive.find(initState()))) throw new Error('Missing empty starting position');
   await writeBundles(source, root, archive.runs);
   // Keep private build metadata out of the public manifest.

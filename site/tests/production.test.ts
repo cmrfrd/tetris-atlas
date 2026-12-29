@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { packagedAssets, packageGraph } from '../server/graph/package';
+import { checkGraphInventory } from '../server/graph/inventory';
+import { packageGraph } from '../server/graph/package';
 import { buildProduction } from '../server/production';
 import { ARTIFACTS, MAX_SITE_FILES } from '../server/site';
 import { first } from './graph-fixture';
@@ -15,6 +16,8 @@ import { classAfter, classOf, cycle } from '../src/engine/network';
 import { initState } from '../src/engine/board';
 import { browserGlobals } from './globals';
 
+// A full fixture writes over a thousand files, including on late failure paths.
+const PACKAGE_TIMEOUT = 30_000;
 const root = ARTIFACTS + 'pack-' + crypto.randomUUID();
 const source = root + '/graph';
 const output = root + '-release';
@@ -74,8 +77,8 @@ test('static files reconstruct every run and open without range requests', async
     nodes: index.nodes,
     edges: index.edges,
   });
+  await checkGraphInventory(output, MAX_SITE_FILES, 'reuse');
   const names = new Set(new Bun.Glob('*').scanSync(output));
-  expect(await packagedAssets(output, MAX_SITE_FILES)).toEqual(names);
   // Pin the original atlas/1 encoding, including the field order and the
   // pairing of hashes with the run that ends in a one-row second bundle.
   const packed = await Bun.file(output + '/index.json').bytes();
@@ -116,7 +119,7 @@ test('static files reconstruct every run and open without range requests', async
   });
   const archive = await openArchive(new AbortController().signal);
   expect((await archive?.find(initState()))?.id).toBe('3Z');
-});
+}, PACKAGE_TIMEOUT);
 
 test('the file budget is checked before writing graph data', async () => {
   const output = root + '/over-budget';
@@ -139,21 +142,12 @@ test('both packaging paths reject a malformed final run before reading graph dat
     input + '/index.json',
     JSON.stringify({ ...index, runs, storage: 'gzip-bundles' }),
   );
-  await expect(packagedAssets(input, MAX_SITE_FILES)).rejects.toThrow('Invalid Atlas range');
-});
-
-test('viewer-only rebuilds reject missing, incompatible or unpacked graphs', async () => {
-  const output = root + '/reuse';
-  await expect(packagedAssets(output, MAX_SITE_FILES)).rejects.toThrow('build:production');
-  await expect(packagedAssets(source, MAX_SITE_FILES)).rejects.toThrow('packaged Atlas');
-  await Bun.write(
-    output + '/index.json',
-    JSON.stringify({ ...index, storage: 'gzip-bundles', family: 'obsolete' }),
+  await expect(checkGraphInventory(input, MAX_SITE_FILES, 'reuse')).rejects.toThrow(
+    'Invalid Atlas range',
   );
-  await expect(packagedAssets(output, MAX_SITE_FILES)).rejects.toThrow('directory');
 });
 
-test('stage a complete release and preserve it after a packaging failure', async () => {
+test('preserve a release on failure and repair missing bundles on rebuild', async () => {
   await buildProduction({ source, output });
   const html = Bun.file(output + '/index.html');
   const image = Bun.file(output + '/social-preview.png');
@@ -171,10 +165,20 @@ test('stage a complete release and preserve it after a packaging failure', async
   const stages = new Bun.Glob(output.slice(ARTIFACTS.length) + '.tmp-*');
   expect([...stages.scanSync({ cwd: ARTIFACTS, onlyFiles: false })]).toEqual([]);
 
+  // A release with a missing final bundle needs a rebuild before viewer reuse.
+  const last = bundleName(index.hashes[1]!, 1);
+  const asset = Bun.file(output + '/atlas/' + last);
+  const bytes = await asset.bytes();
+  await asset.delete();
+  await expect(checkGraphInventory(output + '/atlas', MAX_SITE_FILES, 'reuse')).rejects.toThrow(
+    last,
+  );
   await buildProduction({ source, output });
+  expect(await asset.bytes()).toEqual(bytes);
+  await checkGraphInventory(output + '/atlas', MAX_SITE_FILES, 'reuse');
   expect(await html.text()).toContain('property="og:image"');
   expect([...stages.scanSync({ cwd: ARTIFACTS, onlyFiles: false })]).toEqual([]);
-}, 30_000);
+}, PACKAGE_TIMEOUT);
 
 test('refuse unrelated data, lookalike bundles and links in the release directory', async () => {
   const output = root + '-protected';
@@ -191,7 +195,13 @@ test('refuse unrelated data, lookalike bundles and links in the release director
       expect(await file.text()).toBe('private data');
       await file.delete();
     }
-    await Bun.$`ln -s ${source}/pages ${output}/robots.txt`;
+    for (const name of ['robots.txt', 'atlas/' + bundleName(index.hashes[0]!)]) {
+      const link = output + '/' + name;
+      await Bun.$`ln -s ${source}/pages ${link}`;
+      await expect(buildProduction({ source, output })).rejects.toThrow('Unexpected release entry');
+      await Bun.$`rm ${link}`;
+    }
+    await Bun.$`mv ${output}/atlas ${root}/original && ln -s ${root}/original ${output}/atlas`;
     await expect(buildProduction({ source, output })).rejects.toThrow('Unexpected release entry');
     expect(await Bun.file(output + '/index.html').text()).toBe('keep me');
     await expect(buildProduction({ source, output: root + '/../unsafe' })).rejects.toThrow(
@@ -199,6 +209,18 @@ test('refuse unrelated data, lookalike bundles and links in the release director
     );
   } finally {
     await Bun.$`rm -rf ${output}`;
+  }
+});
+
+test('a release must be a real directory with a viewer before replacement', async () => {
+  const link = root + '-link';
+  try {
+    await Bun.$`ln -s ${root} ${link}`;
+    await expect(buildProduction({ source, output: link })).rejects.toThrow('linked release');
+    await Bun.$`rm ${link} && mkdir ${link}`;
+    await expect(buildProduction({ source, output: link })).rejects.toThrow('Unrecognized release');
+  } finally {
+    await Bun.$`rm -rf ${link}`;
   }
 });
 
@@ -211,7 +233,9 @@ test('a missing, partial, oversized or incompatible manifest cannot be published
   await expect(packageGraph(input, output, MAX_SITE_FILES)).rejects.toThrow(
     'Incorrect Atlas directory',
   );
-  await expect(packagedAssets(input, MAX_SITE_FILES)).rejects.toThrow('Incorrect Atlas directory');
+  await expect(checkGraphInventory(input, MAX_SITE_FILES, 'reuse')).rejects.toThrow(
+    'Incorrect Atlas directory',
+  );
   await Bun.write(file, JSON.stringify({ ...index, complete: false }));
   await expect(packageGraph(input, output, MAX_SITE_FILES)).rejects.toThrow('complete');
   await Bun.write(file, JSON.stringify({ ...index, family: 'wrong' }));
@@ -259,4 +283,4 @@ test('reject symlinks, truncated files and same-size corruption, even in the las
   await expect(packageGraph(input, root + '/first-key', MAX_SITE_FILES)).rejects.toThrow(
     'Incorrect layer-34',
   );
-});
+}, PACKAGE_TIMEOUT);

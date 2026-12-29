@@ -4,6 +4,7 @@
     "tests/**/*.test.ts",
     "!tests/archive-index.test.ts",
     "!tests/board.test.ts",
+    "!tests/inventory.test.ts",
     "!tests/navigation.test.ts",
     "!tests/network.test.ts",
     "!tests/state-id.test.ts"
@@ -11,6 +12,7 @@
   "mutation": {
     "runner": "bun-test",
     "include": [
+      "server/graph/inventory.ts",
       "src/engine/archive-index.ts",
       "src/engine/board.ts",
       "src/engine/network.ts",

@@ -1,29 +1,27 @@
-import { packagedAssets, packageGraph } from './graph/package';
+import { lstatSync, readdirSync } from 'fs';
+import { checkGraphInventory } from './graph/inventory';
+import { packageGraph } from './graph/package';
 import { graphRoot } from './graph/source';
 import { ARTIFACTS, RELEASE } from './site';
 import { buildViewer, GRAPH_BUDGET, VIEWER_FILES } from './viewer';
-
-const entries = new Bun.Glob('**/*');
 
 /** Only replace a generated release. Reject links, hidden files and unrelated data. */
 async function existingRelease(output: string) {
   if (!output.startsWith(ARTIFACTS) || !/^[\w-]+$/.test(output.slice(ARTIFACTS.length)))
     throw new Error('Use a dedicated production directory under artifacts/explorer');
-  if ((await Bun.$`test -L ${output}`.quiet().nothrow()).exitCode === 0)
-    throw new Error('Refusing to replace a linked release');
-  if ((await Bun.$`test -e ${output}`.quiet().nothrow()).exitCode !== 0) return false;
+  const release = lstatSync(output, { throwIfNoEntry: false });
+  if (!release) return false;
+  if (release.isSymbolicLink()) throw new Error('Refusing to replace a linked release');
+  if (!release.isDirectory()) throw new Error(`Unrecognized release at ${output}`);
 
-  const scan = { cwd: output, dot: true, followSymlinks: false };
-  const files = new Set(entries.scanSync({ ...scan, onlyFiles: true }));
-  if (!files.has('index.html') || !files.has('atlas/index.json'))
-    throw new Error(`Unrecognized release at ${output}`);
   const owned = new Set([...VIEWER_FILES, '_headers']);
-  for (const file of await packagedAssets(`${output}/atlas`, GRAPH_BUDGET))
-    owned.add(`atlas/${file}`);
-  for (const path of entries.scanSync({ ...scan, onlyFiles: false })) {
-    if (path === 'atlas') continue;
-    if (!files.has(path) || !owned.has(path)) throw new Error(`Unexpected release entry: ${path}`);
+  for (const entry of readdirSync(output, { withFileTypes: true })) {
+    if (entry.name === 'atlas' && entry.isDirectory()) continue;
+    if (!entry.isFile() || !owned.delete(entry.name))
+      throw new Error(`Unexpected release entry: ${entry.name}`);
   }
+  if (owned.has('index.html')) throw new Error(`Unrecognized release at ${output}`);
+  await checkGraphInventory(`${output}/atlas`, GRAPH_BUDGET, 'replace');
   return true;
 }
 

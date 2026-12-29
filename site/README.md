@@ -41,8 +41,10 @@ The build reuses `ATLAS_GRAPH` or the default graph above. It checks the
 strategy, page hashes and first keys, then packages the viewer and graph
 in `../artifacts/explorer/production/`. Allow about 4 GB of extra space
 for staging. A failed packaging step leaves the last build intact.
-Keep that output directory dedicated to the generated site. The build
-refuses to replace unrelated files or symbolic links. See
+Keep that output directory dedicated to the generated site. A rebuild can
+restore missing graph bundles if the release still has its `index.html`
+and a valid `atlas/index.json`. It refuses to replace unrelated files or
+symbolic links. See
 [how the release is built](docs/design.md#from-source-to-release).
 
 ```sh
@@ -74,8 +76,12 @@ For a shorter edit and test cycle after the first production build, run
 links the packaged graph into a private temporary directory and runs the
 browser behavior tests against Cloudflare’s local runtime. Use
 `bun run test:viewer prefetch.e2e.ts` to focus on prefetching. This command
-leaves the release directory untouched. Rebuild production after changing
-the graph, its format or how it is packaged.
+leaves the release directory untouched.
+
+Both `test:viewer` and `bench:viewer` check the files in `atlas/` against
+its manifest before building the viewer. They check names and file types
+without reading the bundles. Run `bun run build:production` if files are
+missing or after changing the graph, its format or how it is packaged.
 
 Use `bun run bench:viewer` to time the latest viewer in isolation. To measure
 the packaged release, run `bun run test:production performance.e2e.ts --reporter=list`.
@@ -365,8 +371,9 @@ For this optional check, put the standalone `fallow` binary from
 [Fallow 4.1.0](https://github.com/fallow-rs/fallow/releases/tag/v4.1.0)
 on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
-[The configuration](tests/mutation.json) pairs the archive index, board,
-network, State ID and navigation modules with their deterministic Bun tests.
+[The configuration](tests/mutation.json) pairs the archive index, graph
+inventory, board, network, State ID and navigation modules with their
+deterministic Bun tests.
 These fixtures run without a browser or a local graph. Run the properties
 separately so Fallow can distinguish failed assertions from exceptions.
 
