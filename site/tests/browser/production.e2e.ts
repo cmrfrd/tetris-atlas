@@ -1,15 +1,13 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './fixtures';
+import { button, enabledPosition, test } from './fixtures';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
 import type { Manifest } from '../../src/engine/archive-format';
 import { checkIndexedBoard } from './board';
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 // Depth three has hundreds of interactive SVG buttons. Query the controls
 // in their own region to avoid traversing that tree for every playback step.
 const playback = (page: Page, name: string) =>
   page.locator('.game').getByRole('button', { name, exact: true });
-const rank = (page: Page) => page.locator('#ordinal:enabled');
 const manifest = '**/atlas/index.json';
 const layers = '**/atlas/layer-*.bin';
 
@@ -22,19 +20,9 @@ async function open(page: Page) {
 }
 
 async function jump(page: Page, value: string) {
-  await rank(page).fill(value);
-  await rank(page).press('Enter');
+  await enabledPosition(page).fill(value);
+  await enabledPosition(page).press('Enter');
 }
-
-test.beforeEach(async ({ page }) => {
-  page.on('pageerror', (error) => {
-    throw error;
-  });
-});
-
-test.afterEach(async ({ page }) => {
-  await expect(page.getByRole('alert')).toHaveCount(0);
-});
 
 test.describe('Link previews', () => {
   test.use({ javaScriptEnabled: false });
@@ -119,7 +107,7 @@ test('a first visit animates on mobile without downloading the graph during play
   await expect(board).not.toHaveAttribute('data-state', initial!);
   expect(requests).toEqual(['/atlas/index.json']);
   await button(page, 'Pause to browse').click();
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await expect(page.locator('.neighborhood')).toHaveAttribute(
     'data-state',
     (await board.getAttribute('data-state'))!,
@@ -141,9 +129,9 @@ test('the shipped files cover distant positions and search using same-origin sta
     files.push(url.pathname);
   });
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '210005');
-  await expect(rank(page)).toHaveValue('210005');
+  await expect(enabledPosition(page)).toHaveValue('210005');
   await checkIndexedBoard(page);
   await button(page, 'Find by State ID').click();
   const field = page.getByRole('textbox', { name: 'State ID' });
@@ -193,7 +181,7 @@ test('a slow index cannot block the board, a complete bag, or switching views on
   } finally {
     await page.evaluate(() => window.dispatchEvent(new Event('release-index')));
   }
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await checkIndexedBoard(page);
 });
 
@@ -243,11 +231,11 @@ test('only a loaded index can open a distant group during startup or retry', asy
     first.resolve();
     retry.resolve();
   }
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(requests).toBe(2);
   await button(page, 'Network view').click();
   await target.click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('9CQZ');
   await button(page, 'Network view').click();
   await expect(marker).toHaveAttribute('data-state', '3Z');
@@ -259,7 +247,7 @@ test('autoplay keeps rendering through a refill after losing the network', async
   context,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Show 3 draws').click();
   await expect(page.locator('.choice')).toHaveCount(259);
   await context.setOffline(true);
@@ -291,7 +279,7 @@ test('autoplay keeps rendering through a refill after losing the network', async
   await context.setOffline(false);
   await playback(page, 'Restart').click();
   await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
 });
 
 test('a dropped index request and a transient gateway failure recover on their own', async ({
@@ -308,11 +296,11 @@ test('a dropped index request and a transient gateway failure recover on their o
     ++bundleRequests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
   );
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(indexRequests).toBe(2);
   expect(bundleRequests).toBe(2);
   await button(page, 'Next page').click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);
 });
 
@@ -329,7 +317,7 @@ test('reconnecting loads the index at the current board without restarting the g
   const id = await checkIndexedBoard(page);
   await page.unroute(manifest);
   await context.setOffline(false);
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   expect(await checkIndexedBoard(page)).toBe(id);
   await expect(button(page, 'Back one piece')).toBeEnabled();
 });
@@ -352,10 +340,10 @@ test('a damaged directory on a phone can be retried without covering the positio
   await expect(button(page, 'Retry')).toBeInViewport();
   expect(await checkIndexedBoard(page)).toBe('3Z');
   await button(page, 'Retry').click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await expect(message).toHaveCount(0);
   await button(page, 'Next page').click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);
 });
 
@@ -364,7 +352,7 @@ test('State ID search retains the query and current board across a connection lo
   context,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Find by State ID').click();
   const field = page.getByRole('textbox', { name: 'State ID' });
   await field.fill('297X');
@@ -386,17 +374,17 @@ test('the verified State ID and Back work offline without additional reads or hi
   context,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   // This group spans two depths. Finding its last board from scratch would
   // also need a page in the earlier depth, which we have never fetched.
   await button(page, 'Network view').click();
   await page.locator('.web [data-node="1"] .hit').dispatchEvent('click');
   await expect(page.locator('.detail')).toHaveAttribute('data-live', 'false');
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   const first = await checkIndexedBoard(page);
-  const last = (await rank(page).getAttribute('max'))!;
+  const last = (await enabledPosition(page).getAttribute('max'))!;
   await jump(page, last);
-  await expect(rank(page)).toHaveValue(last);
+  await expect(enabledPosition(page)).toHaveValue(last);
   const id = await checkIndexedBoard(page);
   expect(id).not.toBe(first);
 
@@ -412,7 +400,7 @@ test('the verified State ID and Back work offline without additional reads or hi
   await expect(field).toBeHidden();
   expect(await checkIndexedBoard(page)).toBe(id);
   await button(page, 'Previous inspected position').click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe(first);
   await expect(button(page, 'Previous inspected position')).toBeDisabled();
   expect(files).toEqual([]);
@@ -422,7 +410,7 @@ test('position drafts only commit on Enter and cancel without leaving Interactiv
   page,
 }) => {
   await open(page);
-  const field = rank(page);
+  const field = enabledPosition(page);
   const dots = page.locator('.shelf canvas');
   await expect(field).toHaveValue('1');
   await field.fill('201');
@@ -471,18 +459,18 @@ test('a cached directory with the wrong length cannot substitute the empty board
     await route.fulfill({ json: index });
   });
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '2');
   await expect(button(page, 'Retry')).toBeVisible();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('3Z');
   await expect(button(page, 'Back one piece')).toBeDisabled();
 
   await page.unroute(manifest);
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '2');
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).toBe('CQZ');
 });
 
@@ -490,9 +478,9 @@ test('a pending draw keeps the confirmed board, family and page together until i
   page,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '201');
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   const parent = await checkIndexedBoard(page);
   const detail = page.locator('.detail');
   const family = await detail.getAttribute('data-group');
@@ -523,10 +511,10 @@ test('a pending draw keeps the confirmed board, family and page together until i
   }
   await expect(page.locator('#board')).toHaveAttribute('data-state', target!);
   await expect(detail).not.toHaveAttribute('data-group', family!);
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   expect(await checkIndexedBoard(page)).toBe(target);
   await button(page, 'Previous inspected position').click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   expect(await checkIndexedBoard(page)).toBe(parent);
 });
 
@@ -535,10 +523,10 @@ test('Back cancels an indexed draw without consuming the previous visit or its b
 }) => {
   await open(page);
   await jump(page, '2');
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   const previous = await checkIndexedBoard(page);
   await jump(page, '201');
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   const parent = await checkIndexedBoard(page);
   const board = page.locator('#board');
   const back = button(page, 'Previous inspected position');
@@ -554,17 +542,17 @@ test('Back cancels an indexed draw without consuming the previous visit or its b
     await expect(board).toHaveAttribute('aria-busy', 'true');
     await back.click();
     await expect(board).toHaveAttribute('aria-busy', 'false');
-    await expect(rank(page)).toHaveValue('201');
+    await expect(enabledPosition(page)).toHaveValue('201');
     expect(await checkIndexedBoard(page)).toBe(parent);
   } finally {
     gate.resolve();
     await page.unrouteAll({ behavior: 'wait' });
   }
   await back.click();
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).toBe(previous);
   await back.click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('3Z');
   await expect(button(page, 'Back one piece')).toBeDisabled();
   await expect(page.locator('.detail-issue')).toHaveCount(0);
@@ -574,9 +562,9 @@ test('truncated data never replaces the last confirmed position and retry opens 
   page,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Next board in group').click();
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   const last = await checkIndexedBoard(page);
   // Playwright routing disables the HTTP cache. Simulate an immutable,
   // truncated entry that persists until the viewer explicitly reloads it.
@@ -602,10 +590,10 @@ test('truncated data never replaces the last confirmed position and retry opens 
   await jump(page, '150000');
   await expect(page.getByText('Couldn’t open that position.')).toBeVisible();
   await expect(button(page, 'Play')).toBeEnabled();
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).toBe(last);
   await button(page, 'Retry').click();
-  await expect(rank(page)).toHaveValue('150000');
+  await expect(enabledPosition(page)).toHaveValue('150000');
   expect(await checkIndexedBoard(page)).not.toBe(last);
   await button(page, 'Previous inspected position').click();
   expect(await checkIndexedBoard(page)).toBe(last);
@@ -615,7 +603,7 @@ test('a stalled selection times out and a late response cannot undo the next mov
   page,
 }) => {
   await open(page);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   let release!: () => void;
   const stalled = new Promise<void>((resolve) => {
     release = resolve;
@@ -634,7 +622,7 @@ test('a stalled selection times out and a late response cannot undo the next mov
     await expect(page.locator('#ordinal')).toBeDisabled();
     await expect(page.locator('#ordinal')).toHaveValue('1');
     await expect(button(page, 'Play')).toBeEnabled({ timeout: 15_000 });
-    await expect(rank(page)).toHaveValue('1');
+    await expect(enabledPosition(page)).toHaveValue('1');
     await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
     await button(page, 'Play O').click();
     await expect(page.locator('.choice')).toHaveCount(6);
@@ -642,7 +630,7 @@ test('a stalled selection times out and a late response cannot undo the next mov
     release();
   }
   await page.unrouteAll({ behavior: 'wait' });
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await expect(button(page, 'Retry')).toHaveCount(0);
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
 });

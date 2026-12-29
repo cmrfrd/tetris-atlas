@@ -548,6 +548,10 @@ lookup with a fresh budget. Leaving the selection cancels its read.
 
 ## Production checks
 
+- The [indexed tests](../tests/archive.indexed.ts) run separately from
+  the synthetic fixtures. They share the [native graph checks](../server/graph/native.ts)
+  with the packager and the full local browser suite. Startup checks cover
+  the manifest and file sizes. Packaging also verifies page and layer data.
 - [Cloudflare tests](../tests/cloudflare.ts) check the release inventory
   against the [Free plan limits](https://developers.cloudflare.com/workers/platform/limits/)
   and serve real files through Miniflare and workerd. Sixteen groups of

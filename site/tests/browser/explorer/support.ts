@@ -1,0 +1,66 @@
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import type { Manifest } from '../../../src/engine/archive-format';
+import { initState } from '../../../src/engine/board';
+import { stateId } from '../../../src/engine/state-id';
+import { loadGame } from '../../fixture';
+import { button } from '../fixtures';
+
+export const standalone = Bun.env.ATLAS_TARGET === 'standalone';
+export const start = stateId(initState());
+export const firstBag = loadGame().slice(0, 7);
+export const marker = (page: Page) => page.locator('.atlas .marker');
+export const neighborhood = (page: Page) => page.locator('.neighborhood');
+export const network = (page: Page) => page.locator('.web');
+
+// Only tests that need the server's actual counts or ranges issue a separate request.
+export async function nativeIndex(request: APIRequestContext): Promise<Manifest> {
+  const response = await request.get('/atlas/index.json');
+  expect(response.status()).toBe(200);
+  const manifest: Manifest = await response.json();
+  expect(manifest.complete).toBe(true);
+  return manifest;
+}
+
+export async function openExplorer(page: Page, url = '/') {
+  await page.goto(url);
+  await expect(marker(page)).toHaveCount(1);
+  await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+  await expect(page.locator('.choice')).toHaveCount(7);
+  await expect(button(page, 'Play')).toBeEnabled();
+}
+
+export async function openNetwork(page: Page) {
+  await openExplorer(page);
+  await button(page, 'Network view').click();
+  await expect(marker(page)).toBeVisible();
+}
+
+// The camera can move between the actionability check and pointer delivery.
+// Confirm the browser's hit test separately from the tooltip assertions.
+export async function hoverTarget(target: Locator) {
+  await expect
+    .poll(async () => {
+      await target.hover();
+      return target.evaluate((el) => el.matches(':hover'));
+    })
+    .toBe(true);
+}
+
+// Supply exact draw indices or global ranks on the UI thread. The worker still computes
+// the placement for each draw and the archive still reads real pages.
+export async function nextSamples(page: Page, ...samples: number[]) {
+  await page.evaluate((values) => {
+    const original = crypto.getRandomValues.bind(crypto);
+    Object.defineProperty(crypto, 'getRandomValues', {
+      configurable: true,
+      value: (words: ArrayBufferView<ArrayBuffer>) => {
+        if (words instanceof Uint32Array && words.length === 1 && values.length) {
+          words[0] = values.shift()!;
+          if (!values.length) Reflect.deleteProperty(crypto, 'getRandomValues');
+          return words;
+        }
+        return original(words);
+      },
+    });
+  }, samples);
+}

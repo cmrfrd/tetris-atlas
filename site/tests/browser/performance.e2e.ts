@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { setConnection, test } from './fixtures';
+import { enabledPosition, setConnection, test } from './fixtures';
 import { HISTORY_LIMIT } from '../../src/engine/session';
 import { stateId } from '../../src/engine/state-id';
 import { loadGame } from '../fixture';
@@ -107,7 +107,7 @@ async function inspectSequence(page: Page, preview: 'cold' | 'short' | number[])
     stateId({ board: new Uint32Array(columns), remaining }),
   );
   await page.goto('/');
-  await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await page.getByRole('button', { name: 'Find by State ID' }).press('Enter');
   const field = page.getByRole('textbox', { name: 'State ID' });
   await field.fill(ids[0]!);
@@ -166,7 +166,7 @@ async function inspectSequence(page: Page, preview: 'cold' | 'short' | number[])
       },
       { id: ids[i + 1]!, dwell: preview === 'short' ? SHORT_PREVIEW_MS : 0 },
     );
-    await expect(page.locator('#ordinal:enabled')).toHaveValue(/^\d+$/);
+    await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
     times.push(sample.elapsed);
     files.push(...sample.files);
     reads.push(sample.files.length);
@@ -217,7 +217,7 @@ test('indexed navigation releases old views after Back', async ({ page, browserN
   test.skip(browserName !== 'chromium', 'Page heap inspection uses Chromium DevTools.');
   await setConnection(page, { saveData: true, effectiveType: '4g' });
   await page.goto('/');
-  await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   const initial = await checkIndexedBoard(page);
   const client = await page.context().newCDPSession(page);
 
@@ -247,7 +247,7 @@ test('indexed navigation releases old views after Back', async ({ page, browserN
       },
       { cycles, visits: VISITS_PER_CYCLE },
     );
-    await expect(page.locator('#ordinal:enabled')).toHaveValue('1');
+    await expect(enabledPosition(page)).toHaveValue('1');
     expect(await checkIndexedBoard(page)).toBe(initial);
     await client.send('HeapProfiler.collectGarbage');
     return (await client.send('Runtime.getHeapUsage')).usedSize;

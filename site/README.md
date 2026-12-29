@@ -100,8 +100,8 @@ Gameplay runs in each browser. There is no application server, database
 or bucket to provision. See the [architecture diagram](docs/design.md#static-hosting).
 
 Run `bun run check:production` for a fresh build, the default and indexed
-Bun tests and both production suites. `bun run deploy:check` includes those steps and a
-Wrangler dry run. Both commands stay local and require no login.
+Bun tests and both production suites. `bun run deploy:check` includes those
+steps and a Wrangler dry run. Both commands stay local and require no login.
 
 Only `bun run deploy:production` publishes. Use the account that owns the
 [active zone](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
@@ -316,38 +316,44 @@ graph into small independent files for static hosting. See
 
 ## Test
 
+Choose the suite based on the files available. Run the commands from `site/`.
+
+| Command | Required graph | Coverage |
+|---|---|---|
+| `bun test` | None | Engine, UI logic, synthetic archives, packaging and property tests |
+| `bun run test:browser:standalone` | None | Portable build with no position index, including offline play |
+| `bun run test:indexed` | [Complete native graph](#build-the-optional-graph-index-once) | Lookups, transitions and replay against the recorded game |
+| `bun run test:browser` | Complete native graph | All local browser scenarios, including navigation and search |
+| `bun run test:viewer` | Packaged release | Rebuilt viewer using existing production assets |
+
+`bun test` has the same coverage whether a graph exists or not. Set
+`GOLDEN=full` for the full recording and `BENCH=1` for optional timings.
+Set `ATLAS_GRAPH` to use a native index outside the default directory.
+Both suites that require it fail before running cases if the index or
+required files are missing, incomplete or packaged for the website.
+
 ```sh
 bun run typecheck
-bun test
 GOLDEN=full BENCH=1 bun test
-bun run test:indexed
 bun --bun playwright install chromium
-bun run test:browser
 cargo fmt --manifest-path graph/Cargo.toml --all -- --check
 cargo clippy --manifest-path graph/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path graph/Cargo.toml --locked
 ```
 
-Both `bun run test:browser` and `bun run test:viewer` run two isolated browser
-tests at a time. Append `--workers=1` on a busy machine or `--grep "State ID"`
-to narrow a run. Production checks, performance benchmarks and live checks
-default to one worker.
+Local browser and viewer tests run two isolated contexts at a time. Append
+`--workers=1` on a busy machine. To run a [single feature](tests/browser/explorer),
+use e.g. `bun run test:browser explorer/state-id.e2e.ts`. Mark cases that need
+the index with `{ tag: '@indexed' }` so the standalone run excludes them.
+Production checks, performance benchmarks and live checks default to one worker.
 
 With Chrome already installed, use `CHROME_CHANNEL=chrome bun run test:browser`
 instead of installing Chromium. Local browser tests start a private preview server
-and write failures under `../artifacts/explorer/playwright`. The shared
-[browser fixture](tests/browser/fixtures.ts) blocks mail links during tests.
+and write failures under `../artifacts/explorer/playwright` or
+`../artifacts/explorer/playwright-standalone`. The shared
+[browser fixture](tests/browser/fixtures.ts) checks for uncaught errors and
+alerts and blocks mail links across tabs.
 Check contact and bug report addresses via their `href` without activating them.
-
-`bun test` uses recorded games and synthetic archive fixtures. Its coverage
-is independent of the local graph. Set `GOLDEN=full` for the full recording
-and `BENCH=1` for the optional timing checks.
-
-`bun run test:indexed` exercises the [complete native graph](#build-the-optional-graph-index-once)
-including sampled lookups, transitions and replay against the recording.
-Set `ATLAS_GRAPH` to the native index directory if it lives elsewhere.
-The suite fails before running cases if the index or required files are missing,
-incomplete or packaged for the website.
 
 For a shorter timing check, run
 `BENCH=1 bun test ./tests/bench-player.test.ts`.

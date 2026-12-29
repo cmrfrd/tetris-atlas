@@ -1,19 +1,19 @@
 import { expect, type Page } from '@playwright/test';
-import { setConnection, test, waitForLayer } from './fixtures';
+import { button, enabledPosition, setConnection, test, waitForLayer } from './fixtures';
 import { checkIndexedBoard } from './board';
 
 const bundles = '**/atlas/layer-*.bin';
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const rank = (page: Page) => page.locator('#ordinal:enabled');
 const choice = (page: Page, path: string) => page.locator(`.choice[data-path="${path}"]`);
 
 async function paused(page: Page, connection?: { saveData: boolean; effectiveType: string }) {
   await setConnection(page, connection);
   await page.goto('/');
+  // The controls mount before the game worker delivers its first scene.
+  await expect(page.locator('#board'), 'first game scene').toHaveAttribute('data-state', /.+/);
   await expect(button(page, 'Restart')).toBeEnabled();
   if (await page.evaluate(() => !matchMedia('(prefers-reduced-motion: reduce)').matches))
     await button(page, 'Restart').click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   const files: string[] = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
@@ -21,16 +21,6 @@ async function paused(page: Page, connection?: { saveData: boolean; effectiveTyp
   });
   return files;
 }
-
-test.beforeEach(async ({ page }) => {
-  page.on('pageerror', (error) => {
-    throw error;
-  });
-});
-
-test.afterEach(async ({ page }) => {
-  await expect(page.getByRole('alert')).toHaveCount(0);
-});
 
 test('passing across choices briefly never fetches their slices', async ({ page }) => {
   const files = await paused(page);
@@ -60,7 +50,7 @@ test('a manual draw without hover starts its lookup while the piece is still fal
   await expect(page.locator('.choice[aria-current=step]')).toHaveAttribute('data-piece', 'I');
   await page.clock.runFor(750);
   await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(files).toHaveLength(2);
 });
 
@@ -110,12 +100,12 @@ test('leaving Interactive retires its preview and reopening starts a fresh looku
   }
   await page.unrouteAll({ behavior: 'wait' });
   await button(page, 'Interactive').click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(files).toEqual([expect.stringContaining('/pages-')]);
   const target = await choice(page, 'O').getAttribute('data-target');
   await choice(page, 'O').click();
   await expect(page.locator('#board')).toHaveAttribute('data-state', target!);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe(target);
   expect(files.filter((path) => path.includes('/layer-'))).toHaveLength(1);
 });
@@ -132,12 +122,12 @@ test('prefetch follows just the aimed depth-three landing and works offline afte
   await Promise.all([waitForLayer(page), branch.focus()]);
   await expect(page.locator('.path-preview')).toContainText('I → J → L');
   expect(await checkIndexedBoard(page)).toBe('3Z');
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(files).toHaveLength(2);
   await context.setOffline(true);
   await branch.press('Enter');
   await expect(page.locator('#board')).toHaveAttribute('data-state', target!);
-  await expect(rank(page)).toHaveValue(/^\d+$/);
+  await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   expect(await checkIndexedBoard(page)).toBe(target);
   expect(files).toHaveLength(2);
 });
@@ -164,7 +154,7 @@ test('a bag hover and a click on the matching arrow share an unfinished slice', 
   } finally {
     gate.resolve();
   }
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('297X');
   expect(files).toEqual([expect.stringContaining('/pages-'), expect.stringContaining('/layer-')]);
 });
@@ -175,13 +165,13 @@ test('prefetching the next page leaves the original ordinal and history untouche
   const files = await paused(page);
   const next = button(page, 'Next page');
   await Promise.all([waitForLayer(page), next.hover()]);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await expect(button(page, 'Previous inspected position')).toHaveCount(0);
   await next.click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
   await button(page, 'Previous inspected position').click();
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('3Z');
   expect(files).toHaveLength(2);
 });
@@ -209,7 +199,7 @@ test('clicking a position dot adopts the pending preview without fetching the sl
   } finally {
     gate.resolve();
   }
-  await expect(rank(page)).toHaveValue('2');
+  await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
   expect(files).toHaveLength(2);
 });
@@ -238,7 +228,7 @@ test('a persistent gateway failure gets just one retry when a click takes over a
   expect(await checkIndexedBoard(page)).toBe('3Z');
   await page.unroute(bundles);
   await button(page, 'Retry').click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
 });
 
@@ -277,7 +267,7 @@ test('one deadline covers a preview adopted by a click, then Retry starts a fres
   expect(await checkIndexedBoard(page)).toBe('3Z');
   expect(files.filter((path) => path.includes('/layer-'))).toHaveLength(1);
   await button(page, 'Retry').click();
-  await expect(rank(page)).toHaveValue('201');
+  await expect(enabledPosition(page)).toHaveValue('201');
   await expect(button(page, 'Retry')).toHaveCount(0);
   expect(files.filter((path) => path.includes('/layer-'))).toHaveLength(2);
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
@@ -295,10 +285,10 @@ test('a corrupt speculative response is silent and the selected destination is f
   await target.locator('circle').hover();
   expect((await bad).status()).toBe(200);
   await expect(button(page, 'Retry')).toHaveCount(0);
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await target.click();
   await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
-  await expect(rank(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('1');
   await expect(button(page, 'Retry')).toHaveCount(0);
   expect(files.filter((path) => path.includes('/layer-'))).toHaveLength(2);
   expect(await checkIndexedBoard(page)).toBe('297X');
@@ -326,7 +316,7 @@ test('replacing a slow hover discards its response and never selects the wrong b
     await Promise.all([waitForLayer(page), target.hover()]);
     await target.click();
     await expect(page.locator('#board')).toHaveAttribute('data-state', id!);
-    await expect(rank(page)).toHaveValue('1');
+    await expect(enabledPosition(page)).toHaveValue('1');
   } finally {
     gate.resolve();
   }
@@ -351,7 +341,7 @@ for (const connection of [
     expect(files).toEqual([]);
     await choice(page, 'I').press('Enter');
     await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
-    await expect(rank(page)).toHaveValue('1');
+    await expect(enabledPosition(page)).toHaveValue('1');
     expect(await checkIndexedBoard(page)).toBe('297X');
     expect(files).toHaveLength(2);
   });

@@ -15,10 +15,20 @@ function server(command: string) {
   };
 }
 
+const explorer = ['**/explorer/*.e2e.ts', theme];
+const preview = 'bun run preview --host 127.0.0.1 --port 0';
 const targets = {
   local: {
-    testMatch: ['**/explorer.e2e.ts', theme],
-    webServer: server('bun run preview --host 127.0.0.1 --port 0'),
+    testMatch: explorer,
+    globalSetup: './tests/browser/require-graph.ts',
+    webServer: server(preview),
+  },
+  standalone: {
+    testMatch: explorer,
+    grepInvert: /@indexed/,
+    // A fresh portable build contains only index.html. Exercise Vite's real
+    // missing-index response even when the developer has a complete graph.
+    webServer: server(`ATLAS_GRAPH=./dist ${preview}`),
   },
   viewer: { testMatch: published, globalSetup: viewer },
   benchmark: { testMatch: benchmarks, globalSetup: viewer },
@@ -32,7 +42,7 @@ const targets = {
 const target = Bun.env.ATLAS_TARGET ?? 'local';
 if (!Object.hasOwn(targets, target)) throw new Error(`Unknown browser test target: ${target}`);
 // Isolated browser contexts share one local server. Serialize measurements and live traffic.
-const parallel = target === 'local' || target === 'viewer';
+const parallel = target === 'local' || target === 'standalone' || target === 'viewer';
 
 export default defineConfig({
   ...targets[target as keyof typeof targets],

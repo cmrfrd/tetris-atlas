@@ -16,6 +16,7 @@
     "test:fuzz": "bun test ./tests/fuzz.test.ts",
     "test:mutate": "FALLOW_CACHE_DIR=../artifacts/mutation-testing/site fallow mutation --runtime bun --config tests/mutation.json --all --allow-dirty",
     "test:browser": "bun run build && ATLAS_TARGET=local bun --bun playwright test",
+    "test:browser:standalone": "bun run build && ATLAS_TARGET=standalone bun --bun playwright test",
     "test:viewer": "ATLAS_TARGET=viewer bun --bun playwright test",
     "bench:viewer": "ATLAS_TARGET=benchmark bun --bun playwright test --reporter=list",
     "test:production": "ATLAS_TARGET=production bun --bun playwright test",
