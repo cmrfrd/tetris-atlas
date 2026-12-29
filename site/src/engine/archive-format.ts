@@ -9,6 +9,7 @@ export const GRAPH_READ_BYTES = 2 ** 20;
 // Keep a decompressed bundle within the same budget as a directory read.
 export const BUNDLE_PAGES = 40;
 
+/** Compact on-disk form. Each run and its directory digest have the same array index. */
 export interface Manifest {
   format: string;
   storage?: 'gzip-bundles';
@@ -17,7 +18,7 @@ export interface Manifest {
   pageRows: number;
   nodes: number;
   edges: number;
-  runs: [partition: number, depth: number, start: number, count: number, page: number][];
+  runs: [partition: number, depth: number, firstRow: number, count: number, firstPage: number][];
   hashes: string[];
 }
 

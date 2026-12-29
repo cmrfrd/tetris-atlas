@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import * as fc from 'fast-check';
 import { Archive, vertex } from '../src/engine/archive';
 import { KEY_BYTES } from '../src/engine/archive-format';
+import { indexManifest } from '../src/engine/archive-index';
 import { cellCount, COLUMNS, draw, nodeValid, play, ROWS, type Board } from '../src/engine/board';
 import { actions, FULL_BAG, PIECES, ROTATIONS, shape, type Move, type Piece } from '../src/engine/pieces';
 import { stateFromId, stateId } from '../src/engine/state-id';
@@ -130,6 +131,32 @@ test('a graph record rejects missing, extra and out-of-catalog replies', async (
       expect(() => vertex(record)).toThrow('Incorrect move');
       expect(() => vertex(first.subarray(0, at))).toThrow('Incorrect move');
       expect(() => vertex(Uint8Array.of(...first, ...bytes))).toThrow('Incorrect record length');
+    }),
+    cases,
+  );
+});
+
+test('run lengths advance layer rows and global pages independently', () => {
+  const count = fc.oneof(
+    fc.constantFrom(1, 1023, 1024, 1025, 40960, 40961),
+    fc.integer({ min: 1, max: 100000 }),
+  );
+  fc.assert(
+    fc.property(count, count, fc.boolean(), (a, b, corruptRow) => {
+      const { manifest } = singlePosition();
+      const pagesA = 1 + Math.floor((a - 1) / 1024);
+      const pagesB = 1 + Math.floor((b - 1) / 1024);
+      const last = 1 + pagesA + pagesB;
+      manifest.runs.push([316, 1, 0, a, 1], [348, 1, a, b, 1 + pagesA], [538, 2, 0, 1, last]);
+      manifest.hashes.push(...Array<string>(3).fill(manifest.hashes[0]!));
+      manifest.nodes += a + b + 1;
+      manifest.edges += (a + b) * 6 + 5;
+      const { runs } = indexManifest(manifest);
+      expect(runs[2]!.pageCount).toBe(pagesB);
+      expect(runs[3]!.firstPage).toBe(last);
+      if (corruptRow) manifest.runs[2]![2]--;
+      else manifest.runs[3]![4]++;
+      expect(() => indexManifest(manifest)).toThrow(/Atlas range/);
     }),
     cases,
   );

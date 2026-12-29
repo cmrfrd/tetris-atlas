@@ -303,10 +303,10 @@ The browser reads it in small ranges. Lowering `RAYON_NUM_THREADS` limits
 CPU use during generation. Each worker has a bounded search cache. The
 largest frontiers still need several gigabytes of shared memory.
 
-The native files stay local. Vite serves byte ranges for development.
-The production build converts the same graph into small independent
-files for static hosting. See [the design notes](docs/design.md#static-hosting)
-for the file layout and limits.
+The [native files](docs/design.md#full-graph-on-disk) stay local. Vite
+serves byte ranges for development. The production build converts the same
+graph into small independent files for static hosting. See
+[the design notes](docs/design.md#static-hosting) for the file layout and limits.
 
 ## Test
 
@@ -343,7 +343,7 @@ all current choices over ten bags and replay those bags after undo.
 ### Property-based fuzzing
 
 `bun test` includes [fast-check](https://fast-check.dev/) properties for hard
-drops, State IDs, damaged graph records and navigation. A separate cell
+drops, State IDs, graph records, run boundaries and navigation. A separate cell
 simulation checks the drop and clear logic. Random sequences of jumps,
 cancellations, misses, Back and Escape check the visible position and
 controls against a history of confirmed visits. Unit tests cover every
@@ -365,9 +365,9 @@ For this optional check, put the standalone `fallow` binary from
 [Fallow 4.1.0](https://github.com/fallow-rs/fallow/releases/tag/v4.1.0)
 on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
-[The configuration](tests/mutation.json) pairs the board, network, State ID
-and navigation modules with their deterministic Bun tests. The navigation
-fixtures run without a browser or a local graph. Run the properties
+[The configuration](tests/mutation.json) pairs the archive index, board,
+network, State ID and navigation modules with their deterministic Bun tests.
+These fixtures run without a browser or a local graph. Run the properties
 separately so Fallow can distinguish failed assertions from exceptions.
 
 ```sh

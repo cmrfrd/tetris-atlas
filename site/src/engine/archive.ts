@@ -2,9 +2,9 @@
 // identity is the complete board plus its normalized pre-draw mask.
 import { draw, nodeValid, type State } from './board';
 import { stateId } from './state-id';
-import { FAMILY_PIN, sha256Hex } from './family';
+import { sha256Hex } from './family';
 import { CorruptPage, GraphRequest } from './graph-request';
-import { classAfter, classOf, cycle, PARTITIONS, projectPartition } from './network';
+import { projectPartition } from './network';
 import { FULL_BAG, PIECES, actions, pieceMask, rustDegrees } from './pieces';
 import { placement, type Edge, type Vertex } from './routes';
 import {
@@ -13,11 +13,10 @@ import {
   KEY_BYTES,
   PAGE_ENTRY,
   PAGE_ROWS,
-  RUN_FORMAT,
   bundleName,
-  recordBytes,
   type Manifest,
 } from './archive-format';
+import { indexManifest, type Run } from './archive-index';
 
 const CACHE_BYTES = GRAPH_READ_BYTES;
 const COLUMN_BITS = 12n;
@@ -27,21 +26,6 @@ const CATALOG = PIECES.flatMap((piece) =>
     .sort((a, b) => rustDegrees(piece, a.rotation) - rustDegrees(piece, b.rotation))
     .map((move) => ({ piece, move })),
 );
-
-interface Range {
-  depth: number;
-  start: number;
-  count: number;
-  page: number;
-  digest: string;
-  offset: number;
-}
-
-export interface Collection {
-  id: number;
-  count: number;
-  runs: Range[];
-}
 
 export interface RecordNode extends Vertex {
   group: number;
@@ -117,78 +101,9 @@ function floorIndex(bytes: Uint8Array, stride: number, key: bigint) {
   return lo - 1;
 }
 
-/** Validate the directory independently of how the underlying bytes are served. */
-export function indexGroups(manifest: Manifest) {
-  // A network dot and a browser list share a single family-local address space.
-  const groups: Collection[] = cycle.map(({ id }) => ({ id, count: 0, runs: [] }));
-  const { format, storage, pageRows, family, runs, hashes, complete, nodes, edges } = manifest;
-  if (
-    format !== RUN_FORMAT ||
-    (storage !== undefined && storage !== 'gzip-bundles') ||
-    family !== FAMILY_PIN.sha256 ||
-    pageRows !== PAGE_ROWS ||
-    typeof complete !== 'boolean' ||
-    !Array.isArray(runs) ||
-    !Array.isArray(hashes) ||
-    runs.length !== hashes.length ||
-    !runs.length ||
-    !Number.isSafeInteger(nodes) ||
-    !Number.isSafeInteger(edges)
-  ) {
-    throw new Error('Incorrect Atlas directory');
-  }
-  let total = 0;
-  let links = 0;
-  let next = 0;
-  let layer = -1;
-  let row = 0;
-  for (const [i, record] of runs.entries()) {
-    const [partition, depth, start, count, page] = record;
-    const digest = hashes[i]!;
-    const residue = classOf(partition);
-    const target = cycle[partition];
-    if (
-      record.length !== 5 ||
-      !record.every(Number.isSafeInteger) ||
-      partition < 0 ||
-      partition >= PARTITIONS ||
-      !target ||
-      count < 1 ||
-      Math.ceil(count / PAGE_ROWS) * PAGE_ENTRY > GRAPH_READ_BYTES ||
-      depth < 0 ||
-      depth < layer ||
-      depth > layer + 1 ||
-      page !== next ||
-      target.edges.length !== recordBytes(depth) - KEY_BYTES ||
-      residue !== classAfter(depth) ||
-      typeof digest !== 'string' ||
-      !/^[\da-f]{64}$/.test(digest)
-    )
-      throw new Error('Invalid Atlas range');
-    if (depth !== layer) row = 0;
-    const group = groups[partition]!;
-    if (start !== row || group.runs.at(-1)?.depth === depth)
-      throw new Error('Overlapping Atlas ranges');
-    group.runs.push({ depth, start, count, page, digest, offset: group.count });
-    group.count += count;
-    layer = depth;
-    row += count;
-    total += count;
-    links += count * target.edges.length;
-    next += Math.ceil(count / PAGE_ROWS);
-  }
-  if (
-    runs[0]![3] !== 1 ||
-    total !== nodes ||
-    links !== edges ||
-    (complete && groups.some((part) => !part.count))
-  )
-    throw new Error('Graph counts differ');
-  return groups;
-}
-
 export class Archive {
-  readonly groups: Collection[];
+  readonly groups;
+  readonly runs;
   readonly complete: boolean;
   readonly nodes: number;
   readonly edges: number;
@@ -202,7 +117,9 @@ export class Archive {
     manifest: Manifest,
     private read: ReadBytes,
   ) {
-    this.groups = indexGroups(manifest);
+    const { groups, runs } = indexManifest(manifest);
+    this.groups = groups;
+    this.runs = runs;
     this.bundled = manifest.storage === 'gzip-bundles';
     this.nodes = manifest.nodes;
     this.edges = manifest.edges;
@@ -254,35 +171,34 @@ export class Archive {
     return data;
   }
 
-  private directory(run: Range, request: GraphRequest) {
+  private directory(run: Run, request: GraphRequest) {
     return this.load(
       this.bundled ? bundleName(run.digest) : 'pages',
-      this.bundled ? 0 : run.page * PAGE_ENTRY,
-      Math.ceil(run.count / PAGE_ROWS) * PAGE_ENTRY,
+      this.bundled ? 0 : run.firstPage * PAGE_ENTRY,
+      run.pageCount * PAGE_ENTRY,
       run.digest,
       request,
     );
   }
 
-  private async page(run: Range, table: Uint8Array, page: number, request: GraphRequest) {
-    const stride = recordBytes(run.depth);
+  private page(run: Run, table: Uint8Array, page: number, request: GraphRequest) {
+    const { stride } = run;
     const start = page * PAGE_ROWS;
     const n = Math.min(PAGE_ROWS, run.count - start);
     const digest = hex(table.subarray(page * PAGE_ENTRY + KEY_BYTES, (page + 1) * PAGE_ENTRY));
-    const rows = await this.load(
+    return this.load(
       this.bundled ? bundleName(run.digest, Math.floor(page / BUNDLE_PAGES)) : `layer-${run.depth}`,
-      (this.bundled ? (page % BUNDLE_PAGES) * PAGE_ROWS : run.start + start) * stride,
+      (this.bundled ? (page % BUNDLE_PAGES) * PAGE_ROWS : run.firstRow + start) * stride,
       n * stride,
       digest,
       request,
     );
-    return { rows, stride };
   }
 
-  private record(group: number, run: Range, local: number, bytes: Uint8Array): RecordNode {
+  private record(run: Run, local: number, bytes: Uint8Array): RecordNode {
     const node = vertex(bytes);
-    if (projectPartition(node.state) !== group) throw new Error('Mismatched Atlas position');
-    return { ...node, depth: run.depth, group, index: local + run.offset };
+    if (projectPartition(node.state) !== run.partition) throw new Error('Mismatched Atlas position');
+    return { ...node, depth: run.depth, group: run.partition, index: local + run.offset };
   }
 
   /** One slot per indexed position, in network partition order.
@@ -306,9 +222,10 @@ export class Archive {
     const local = index - run.offset;
     const request = signal instanceof GraphRequest ? signal : new GraphRequest(signal);
     const table = await this.directory(run, request);
-    const { rows, stride } = await this.page(run, table, Math.floor(local / PAGE_ROWS), request);
+    const rows = await this.page(run, table, Math.floor(local / PAGE_ROWS), request);
+    const { stride } = run;
     const i = (local % PAGE_ROWS) * stride;
-    return this.record(group, run, local, rows.subarray(i, i + stride));
+    return this.record(run, local, rows.subarray(i, i + stride));
   }
 
   /** A destination may have been reached much earlier on a different path.
@@ -323,11 +240,11 @@ export class Archive {
       const table = await this.directory(run, request);
       const page = floorIndex(table, PAGE_ENTRY, key);
       if (page < 0) continue;
-      const { rows, stride } = await this.page(run, table, page, request);
+      const rows = await this.page(run, table, page, request);
+      const { stride } = run;
       const i = floorIndex(rows, stride, key);
       if (i >= 0 && keyAt(rows, i * stride) === key) {
         return this.record(
-          group.id,
           run,
           page * PAGE_ROWS + i,
           rows.subarray(i * stride, (i + 1) * stride),
@@ -377,7 +294,7 @@ export async function openArchive(signal: AbortSignal): Promise<Archive | undefi
   const manifest: Manifest = JSON.parse(
     new TextDecoder().decode(await readBounded(index.body, GRAPH_READ_BYTES)),
   );
-  if (manifest.storage === 'gzip-bundles') {
+  if (manifest?.storage === 'gzip-bundles') {
     return new Archive(manifest, async (name, offset, size, request, cache) => {
       const response = await request.fetch(new URL(name, base), { cache });
       if (response.status !== 200 || !response.body) {

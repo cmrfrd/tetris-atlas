@@ -1,23 +1,23 @@
-import { Archive, indexGroups } from '../../src/engine/archive';
+import { Archive } from '../../src/engine/archive';
+import { indexManifest, type Run } from '../../src/engine/archive-index';
 import {
   BUNDLE_PAGES,
   bundleName,
   KEY_BYTES,
   GRAPH_READ_BYTES,
   PAGE_ENTRY,
-  recordBytes,
+  PAGE_ROWS,
   type Manifest,
 } from '../../src/engine/archive-format';
 import { initState } from '../../src/engine/board';
 import { graphFiles } from './source';
 
 /** Bound the inventory as well as the individual reads. */
-function graphAssets({ runs, hashes, pageRows }: Manifest, budget: number) {
+function graphAssets(runs: readonly Run[], budget: number) {
   const files = new Set(['index.json']);
-  for (const [i, [, , , count]] of runs.entries()) {
-    const digest = hashes[i]!;
+  for (const { digest, pageCount } of runs) {
     files.add(bundleName(digest));
-    const bundles = Math.ceil(count / (pageRows * BUNDLE_PAGES));
+    const bundles = Math.ceil(pageCount / BUNDLE_PAGES);
     for (let part = 0; part < bundles; part++) files.add(bundleName(digest, part));
     if (files.size > budget) throw new Error(`Graph exceeds file budget of ${budget}`);
   }
@@ -31,10 +31,10 @@ export async function packagedAssets(root: string, budget: number) {
     throw new Error('Missing production graph. Run bun run build:production first.');
   if (file.size > GRAPH_READ_BYTES) throw new Error('Oversized production directory');
   const index: Manifest = await file.json();
-  indexGroups(index);
+  const { runs } = indexManifest(index);
   if (index.storage !== 'gzip-bundles' || !index.complete)
     throw new Error(`Expected a packaged Atlas at ${root}`);
-  return graphAssets(index, budget);
+  return graphAssets(runs, budget);
 }
 
 async function writeFile(root: string, name: string, bytes: Uint8Array) {
@@ -45,21 +45,22 @@ async function writeFile(root: string, name: string, bytes: Uint8Array) {
 
 /** Keep each directory and its bundles independently readable on a plain static host.
  * A bundle never crosses a run, so its contents are pinned by one directory digest. */
-async function writeBundles(source: string, root: string, { runs, hashes, pageRows }: Manifest) {
+async function writeBundles(source: string, root: string, runs: readonly Run[]) {
   const pages = Bun.file(`${source}/pages`);
-  for (const [i, [, depth, start, count, page]] of runs.entries()) {
-    const digest = hashes[i]!;
-    const end = page + Math.ceil(count / pageRows);
-    const table = await pages.slice(page * PAGE_ENTRY, end * PAGE_ENTRY).bytes();
-    if (Bun.SHA256.hash(table, 'hex') !== digest) throw new Error(`Incorrect pages for run ${i}`);
+  for (const [i, run] of runs.entries()) {
+    const { depth, firstRow, count, firstPage, pageCount, stride, digest } = run;
+    const table = await pages
+      .slice(firstPage * PAGE_ENTRY, (firstPage + pageCount) * PAGE_ENTRY)
+      .bytes();
+    if (table.length !== pageCount * PAGE_ENTRY || Bun.SHA256.hash(table, 'hex') !== digest)
+      throw new Error(`Incorrect pages for run ${i}`);
     await writeFile(root, bundleName(digest), table);
 
     const layer = Bun.file(`${source}/layer-${depth}`);
-    const stride = recordBytes(depth);
-    const pageBytes = pageRows * stride;
-    const limit = (start + count) * stride;
-    for (let j = 0; j < end - page; j += BUNDLE_PAGES) {
-      const offset = start * stride + j * pageBytes;
+    const pageBytes = PAGE_ROWS * stride;
+    const limit = (firstRow + count) * stride;
+    for (let j = 0; j < pageCount; j += BUNDLE_PAGES) {
+      const offset = firstRow * stride + j * pageBytes;
       const stop = Math.min(limit, offset + BUNDLE_PAGES * pageBytes);
       if (stop - offset > GRAPH_READ_BYTES) throw new Error(`Oversized bundle in run ${i}`);
       const bytes = await layer.slice(offset, stop).bytes();
@@ -91,7 +92,7 @@ export async function packageGraph(source: string, root: string, maxFiles: numbe
   if (!files.has('index.json')) throw new Error('Expected a regular index.json file');
   if (index.size > GRAPH_READ_BYTES) throw new Error('Oversized Atlas directory');
   const manifest: Manifest = await index.json();
-  if (manifest.storage !== undefined) throw new Error('Expected the original graph directory');
+  if (manifest?.storage !== undefined) throw new Error('Expected the original graph directory');
   const archive = new Archive(manifest, (name, offset, size) =>
     Bun.file(`${source}/${name}`)
       .slice(offset, offset + size)
@@ -100,17 +101,17 @@ export async function packageGraph(source: string, root: string, maxFiles: numbe
   if (!archive.complete) throw new Error('Production requires a complete graph index');
 
   const sizes = new Map<string, number>();
-  for (const [, depth, start, count, page] of manifest.runs) {
-    sizes.set(`layer-${depth}`, (start + count) * recordBytes(depth));
-    sizes.set('pages', (page + Math.ceil(count / manifest.pageRows)) * PAGE_ENTRY);
+  for (const { depth, firstRow, count, stride, firstPage, pageCount } of archive.runs) {
+    sizes.set(`layer-${depth}`, (firstRow + count) * stride);
+    sizes.set('pages', (firstPage + pageCount) * PAGE_ENTRY);
   }
   for (const [name, size] of sizes) {
     if (!files.has(name)) throw new Error(`Missing graph file ${name}`);
     if (Bun.file(`${source}/${name}`).size !== size) throw new Error(`Incorrect size for ${name}`);
   }
-  graphAssets(manifest, maxFiles);
+  graphAssets(archive.runs, maxFiles);
   if (!(await archive.find(initState()))) throw new Error('Missing empty starting position');
-  await writeBundles(source, root, manifest);
+  await writeBundles(source, root, archive.runs);
   // Keep private build metadata out of the public manifest.
   const { format, family, complete, nodes, edges, pageRows, runs, hashes } = manifest;
   const packed = new TextEncoder().encode(

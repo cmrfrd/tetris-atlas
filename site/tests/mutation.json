@@ -2,6 +2,7 @@
   "ignoreCommandEntries": ["wrangler"],
   "ignorePatterns": [
     "tests/**/*.test.ts",
+    "!tests/archive-index.test.ts",
     "!tests/board.test.ts",
     "!tests/navigation.test.ts",
     "!tests/network.test.ts",
@@ -10,6 +11,7 @@
   "mutation": {
     "runner": "bun-test",
     "include": [
+      "src/engine/archive-index.ts",
       "src/engine/board.ts",
       "src/engine/network.ts",
       "src/engine/state-id.ts",

@@ -326,6 +326,21 @@ test('standalone play requires a local file or an explicit no-index response', a
   await expect(openArchive(signal)).rejects.toThrow('Atlas directory unavailable');
 });
 
+test('a null manifest or run fails before the browser requests a page', async () => {
+  const { manifest } = singlePosition();
+  const request = vi.fn();
+  using _browser = browserGlobals({
+    location: new URL('https://example.test/'),
+    fetch: request,
+  });
+  const signal = new AbortController().signal;
+  request.mockResolvedValueOnce(Response.json(null));
+  await expect(openArchive(signal)).rejects.toThrow('Incorrect Atlas directory');
+  request.mockResolvedValueOnce(Response.json({ ...manifest, runs: [null] }));
+  await expect(openArchive(signal)).rejects.toThrow('Invalid Atlas range');
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
 test('packed lookups reject unknown formats, missing files and invalid graph data', async () => {
   const { manifest, pages } = singlePosition();
   const request = vi.fn();

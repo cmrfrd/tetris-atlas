@@ -422,16 +422,21 @@ replays the drop and row compaction to derive the physical destination.
 - `pages` stores a 16-byte first key followed by a 32-byte SHA-256 digest
   for each page of at most 1,024 rows. A page never crosses a bag or layer.
 - `index.json` records format, family identity, completeness, totals, page
-  size, ranges and their directory digests. A range holds partition, depth,
-  first row, row count and first directory entry. The overview needs only
-  this manifest.
+  size, runs and their directory digests. The overview needs only this manifest.
+
+A run covers one partition at one depth. The [native writer](../graph/src/index.rs)
+keeps named fields until it writes `runs[i]` as
+`[partition, depth, firstRow, count, firstPage]`. Row numbers start over at
+each depth. Page numbers span the entire `pages` file. The writer reads
+one run’s directory at a time to compute `hashes[i]`.
 
 The partition number is `127 × (remainder / 2) + normalized bag mask − 1`.
 A complete index covers all 635 partitions. Each network dot uses one
-partition directly. The browser concatenates that partition’s runs in
-depth order, keeping a local offset for each run. Counts, browsing,
-previews and exact lookups use the same offsets. This grouping needs
-no archive regeneration.
+partition directly. The [manifest reader](../src/engine/archive-index.ts)
+validates the runs once and keeps two views of the same records. The packager
+uses file order. The position browser groups runs by partition in depth
+order. Each run’s local offset counts the rows in earlier runs of that
+partition, so a returning partition continues its previous numbering.
 
 In development the browser reads a directory slice and the needed row page
 by byte range.
@@ -507,7 +512,7 @@ cleanup runs even after a test failure.
 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 returns whole files for range requests. The [packager](../server/graph/package.ts)
 therefore splits each run into its own directory and independent gzip
-bundles. A run belongs to one partition at one depth. The JSON manifest
+bundles. The JSON manifest
 adds `storage: "gzip-bundles"` and keeps the native counts and digests.
 The [format](../src/engine/archive-format.ts) is shared by the browser,
 packager and local server.

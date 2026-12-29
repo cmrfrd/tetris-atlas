@@ -76,7 +76,13 @@ test('static files reconstruct every run and open without range requests', async
   });
   const names = new Set(new Bun.Glob('*').scanSync(output));
   expect(await packagedAssets(output, MAX_SITE_FILES)).toEqual(names);
-  expect(await Bun.file(output + '/index.json').json()).toEqual({
+  // Pin the original atlas/1 encoding, including the field order and the
+  // pairing of hashes with the run that ends in a one-row second bundle.
+  const packed = await Bun.file(output + '/index.json').bytes();
+  expect(Bun.SHA256.hash(packed, 'hex')).toBe(
+    '2926b06612d11d66cc0246517871912ad57789e72c01d4835dd13bc039027586',
+  );
+  expect(JSON.parse(new TextDecoder().decode(packed))).toEqual({
     ...index,
     storage: 'gzip-bundles',
   });
@@ -117,6 +123,23 @@ test('the file budget is checked before writing graph data', async () => {
   await expect(packageGraph(source, output, 1)).rejects.toThrow('budget');
   expect(await Bun.file(output + '/index.json').exists()).toBe(false);
   expect((await Bun.$`test -e ${output}`.quiet().nothrow()).exitCode).toBe(1);
+});
+
+test('both packaging paths reject a malformed final run before reading graph data', async () => {
+  const input = root + '/malformed';
+  const destination = root + '/not-published';
+  const runs = [...index.runs.slice(0, -1), null];
+  await Bun.write(input + '/index.json', JSON.stringify({ ...index, runs }));
+  await expect(packageGraph(input, destination, MAX_SITE_FILES)).rejects.toThrow(
+    'Invalid Atlas range',
+  );
+  expect((await Bun.$`test -e ${destination}`.quiet().nothrow()).exitCode).toBe(1);
+
+  await Bun.write(
+    input + '/index.json',
+    JSON.stringify({ ...index, runs, storage: 'gzip-bundles' }),
+  );
+  await expect(packagedAssets(input, MAX_SITE_FILES)).rejects.toThrow('Invalid Atlas range');
 });
 
 test('viewer-only rebuilds reject missing, incompatible or unpacked graphs', async () => {
@@ -184,6 +207,11 @@ test('a missing, partial, oversized or incompatible manifest cannot be published
   const output = root + '/failed';
   await expect(packageGraph(input, output, MAX_SITE_FILES)).rejects.toThrow('ATLAS_GRAPH');
   const file = input + '/index.json';
+  await Bun.write(file, 'null');
+  await expect(packageGraph(input, output, MAX_SITE_FILES)).rejects.toThrow(
+    'Incorrect Atlas directory',
+  );
+  await expect(packagedAssets(input, MAX_SITE_FILES)).rejects.toThrow('Incorrect Atlas directory');
   await Bun.write(file, JSON.stringify({ ...index, complete: false }));
   await expect(packageGraph(input, output, MAX_SITE_FILES)).rejects.toThrow('complete');
   await Bun.write(file, JSON.stringify({ ...index, family: 'wrong' }));
