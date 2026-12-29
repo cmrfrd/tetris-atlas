@@ -1,14 +1,14 @@
 import { initState, nodeValid, type State } from './board';
 import { stateId } from './state-id';
 import type { Family } from './family';
-import { available, FULL_BAG, PIECES, type Piece } from './pieces';
+import { available, BAG_SIZE, FULL_BAG, type Piece } from './pieces';
 import { randomIndex } from './random';
 import { choices, reply } from './player';
 import type { Vertex } from './routes';
 import { matchesBoard, settle, type Block } from './stack';
 
 export const HISTORY_LIMIT = 112;
-const RANDOM_WALK_DRAWS = 2 * PIECES.length;
+const RANDOM_WALK_DRAWS = 2 * BAG_SIZE;
 
 export interface IndexedStart {
   state: State;

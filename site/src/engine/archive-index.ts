@@ -82,7 +82,8 @@ export function indexManifest(manifest: Manifest): {
     const group = groups[partition];
     if (!group) throw new Error('Invalid Atlas range');
     const run = new Run(record, hashes[i]!, group.count);
-    const { depth, firstRow, count, firstPage, pageCount, stride, digest } = run;
+    const { depth, firstRow, count, firstPage, pageCount, digest } = run;
+    const replies = run.stride - KEY_BYTES;
     if (
       count < 1 ||
       pageCount * PAGE_ENTRY > GRAPH_READ_BYTES ||
@@ -90,7 +91,7 @@ export function indexManifest(manifest: Manifest): {
       depth < layer ||
       depth > layer + 1 ||
       firstPage !== nextPage ||
-      cycle[partition]!.edges.length !== stride - KEY_BYTES ||
+      cycle[partition]!.edges.length !== replies ||
       classOf(partition) !== classAfter(depth) ||
       typeof digest !== 'string' ||
       !/^[\da-f]{64}$/.test(digest)
@@ -107,7 +108,7 @@ export function indexManifest(manifest: Manifest): {
     nextRow += count;
     nextPage += pageCount;
     total += count;
-    links += count * (stride - KEY_BYTES);
+    links += count * replies;
   }
   if (
     ordered[0]!.count !== 1 ||

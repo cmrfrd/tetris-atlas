@@ -43,6 +43,7 @@ test('every bag of the recorded game ends on a listed board', () => {
 
 test('keys', () => {
   expect(boardKey(new Uint32Array(10))).toBe(0);
+  expect(boardKey(new Uint32Array(10).fill(63))).toBe(282475248);
   expect(boardKey(Uint32Array.from([1, 0, 0, 0, 0, 0, 0, 0, 0, 3]))).toBe(7 ** 9 + 2);
   expect(boardKey(Uint32Array.from([5, 0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull(); // a hole
   expect(boardKey(Uint32Array.from([127, 0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull(); // height 7

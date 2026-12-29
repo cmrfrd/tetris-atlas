@@ -11,7 +11,14 @@ import {
   ROWS,
 } from '../src/engine/board';
 import { stateFromId, stateId } from '../src/engine/state-id';
-import { EVERY_MOVE, FULL_BAG, actions, rustDegrees } from '../src/engine/pieces';
+import {
+  EVERY_MOVE,
+  FULL_BAG,
+  PIECES,
+  actions,
+  pieceMask,
+  rustDegrees,
+} from '../src/engine/pieces';
 import { loadGame } from './fixture';
 
 test('an Atlas node must be in bounds and already cleared', () => {
@@ -107,9 +114,25 @@ test('a move past the right wall is invalid, not a loss', () => {
   expect(play(draw(initState(), 'I')!, { rotation: 0, column: 7 }).kind).toBe('invalid');
 });
 
-test('catalog sizes', () => {
-  expect(actions('O').length).toBe(9);
-  expect(actions('I').length).toBe(17);
-  expect(actions('T').length).toBe(34);
-  expect(EVERY_MOVE.length).toBe(40);
+test('the standard board and bag agree with the native graph', () => {
+  expect(initState().board).toHaveLength(10);
+  expect(ROWS).toBe(20);
+  expect(initState().remaining).toBe(127);
+  expect(PIECES).toEqual(['O', 'I', 'S', 'Z', 'T', 'L', 'J']);
+  expect(PIECES.map(pieceMask)).toEqual([1, 2, 4, 8, 16, 32, 64]);
+});
+
+test('catalogs enumerate every fitting column in rotation order', () => {
+  // Independent counts for each distinct orientation, in player order.
+  function moves(...counts: number[]) {
+    return ([0, 1, 2, 3] as const).flatMap((rotation) =>
+      Array.from({ length: counts[rotation] ?? 0 }, (_, column) => ({ rotation, column })),
+    );
+  }
+  expect(actions('O')).toEqual(moves(9));
+  expect(actions('I')).toEqual(moves(7, 10));
+  for (const piece of ['S', 'Z'] as const) expect(actions(piece)).toEqual(moves(8, 9));
+  for (const piece of ['T', 'L', 'J'] as const) expect(actions(piece)).toEqual(moves(8, 9, 8, 9));
+  // The exhaustive fallback also tries out-of-bounds and repeated shapes.
+  expect(EVERY_MOVE).toEqual(moves(10, 10, 10, 10));
 });

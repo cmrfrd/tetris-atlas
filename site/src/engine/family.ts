@@ -1,7 +1,8 @@
 // The resting boards: every board the game may stand on when a bag ends.
 // They are hole-free with column heights 0..6, so a board is a ten-digit
 // base-7 number, its key, with the leftmost column most significant.
-import { COLUMNS, type Board } from './board';
+import type { Board } from './board';
+import { COLUMNS } from './geometry';
 
 /** Identifies the exact list this page plays in. Closure was checked elsewhere. */
 export const FAMILY_PIN = {
@@ -13,16 +14,17 @@ export const FAMILY_PIN = {
   boards: 1045374,
 } as const;
 
-/** 7^10: one key for every way to give ten columns a height from 0 to 6. */
-const KEY_SPACE = 282475249;
+const MAX_REFILL_HEIGHT = 6;
+const HEIGHT_RADIX = MAX_REFILL_HEIGHT + 1;
+const KEY_SPACE = HEIGHT_RADIX ** COLUMNS;
 
 /** Null unless every column is solid from the floor and at most six high. */
 export function boardKey(board: Board): number | null {
   let key = 0;
   for (let i = 0; i < COLUMNS; i++) {
     const bits = board[i]!;
-    if (bits >>> 6 !== 0 || (bits & (bits + 1)) !== 0) return null;
-    key = key * 7 + (32 - Math.clz32(bits));
+    if (bits >>> MAX_REFILL_HEIGHT !== 0 || (bits & (bits + 1)) !== 0) return null;
+    key = key * HEIGHT_RADIX + (32 - Math.clz32(bits));
   }
   return key;
 }
@@ -31,8 +33,8 @@ export function boardKey(board: Board): number | null {
 export function mirrorKey(key: number): number {
   let mirrored = 0;
   for (let i = 0; i < COLUMNS; i++) {
-    mirrored = mirrored * 7 + (key % 7);
-    key = Math.floor(key / 7);
+    mirrored = mirrored * HEIGHT_RADIX + (key % HEIGHT_RADIX);
+    key = Math.floor(key / HEIGHT_RADIX);
   }
   return mirrored;
 }

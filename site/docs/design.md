@@ -16,6 +16,12 @@ and current draw. Choosing a branch changes the draw. The placement still
 comes from the player. The game uses hard drops, ten columns, twenty
 playable rows, no hold and no lookahead.
 
+The viewer uses the [playable dimensions](../src/engine/geometry.ts) for
+board storage, placement bounds and graph decoding. The
+[piece catalog](../src/engine/pieces.ts) defines the bag and the number
+of draws left at each depth. The [refill keys](../src/engine/family.ts)
+use base seven because a resting column can have height zero through six.
+
 The [five-bag loop](../README.md#follow-a-loop) was found by tracing
 predecessors from the empty board through the first 35 layers. The player
 computes each placement as the visitor supplies the draws. The final O
@@ -401,7 +407,9 @@ The other 43 family members do not occur under this policy from empty.
 The browser gets its totals from the loaded manifest.
 
 The `atlas/1` files are little-endian. A binary layer contains fixed-width
-rows with no per-file header.
+rows with no per-file header. The [viewer](../src/engine/archive-format.ts)
+adds one reply byte per remaining piece to the key size. A fresh bag
+starts with a 23-byte row, and the last draw uses a 17-byte row.
 
 | Field | Layout |
 | --- | --- |

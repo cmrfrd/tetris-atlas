@@ -14,6 +14,8 @@ import {
 import type { Family } from './family';
 import {
   EVERY_MOVE,
+  FULL_BAG,
+  PIECE_CELLS,
   PIECES,
   actions,
   available,
@@ -28,7 +30,6 @@ import { stateId } from './state-id';
 const CATALOG = PIECES.map((piece) => actions(piece));
 const SLOTS = 1 << 14;
 const RECENT_MOVES = 512;
-const PIECE_CELLS = 4;
 const SUBSETS = 1 << COLUMNS;
 const CACHE_MISS = 0;
 const LOSS = -1;
@@ -58,9 +59,9 @@ function required(board: Board, left: number) {
 // bag, trying every shift of that width and ignoring vertical alignment.
 // Failure is conclusive. Success only permits a real placement test.
 function spans() {
-  const can = new Uint8Array((1 << PIECES.length) * SUBSETS);
+  const can = new Uint8Array((FULL_BAG + 1) * SUBSETS);
   can[0] = 1;
-  for (let mask = 1; mask < 1 << PIECES.length; mask++) {
+  for (let mask = 1; mask <= FULL_BAG; mask++) {
     const piece = PIECES[31 - Math.clz32(mask)]!;
     const width = shapeWidth(piece, 0);
     const rest = (mask ^ pieceMask(piece)) * SUBSETS;

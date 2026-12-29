@@ -1,6 +1,6 @@
 // Random access to the breadth-first files produced by site/graph. State
 // identity is the complete board plus its normalized pre-draw mask.
-import { draw, nodeValid, type State } from './board';
+import { COLUMNS, draw, nodeValid, type State } from './board';
 import { stateId } from './state-id';
 import { sha256Hex } from './family';
 import { CorruptPage, GraphRequest } from './graph-request';
@@ -63,7 +63,7 @@ export function physicalKey(state: State) {
 }
 
 function decode(key: bigint): State {
-  const board = new Uint32Array(10);
+  const board = new Uint32Array(COLUMNS);
   for (let i = 0; i < board.length; i++) {
     board[i] = Number(key & COLUMN_MASK);
     key >>= COLUMN_BITS;

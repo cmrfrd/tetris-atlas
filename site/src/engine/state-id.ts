@@ -1,15 +1,15 @@
 // A public ID must work without the graph index. Encode the ten physical
 // columns exactly, then append the seven bits for the bag before the draw.
 import { COLUMNS, ROWS, columnHeight, inBounds, type Board, type State } from './board.ts';
-import { FULL_BAG, PIECES } from './pieces.ts';
+import { BAG_SIZE, FULL_BAG } from './pieces.ts';
 
-const BAG_BITS = BigInt(PIECES.length);
+const BAG_BITS = BigInt(BAG_SIZE);
 const BAG_MASK = BigInt(FULL_BAG);
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const NUMERIC_PREFIX = 'U'; // Outside the Crockford alphabet. Bare digits are legacy decimal IDs.
 const ESCAPE = 7;
 const CHUNKS = Math.ceil(ROWS / 3);
-const MAX_LENGTH = Math.ceil((COLUMNS * (3 + 4 * CHUNKS) + PIECES.length) / 5) + 1;
+const MAX_LENGTH = Math.ceil((COLUMNS * (3 + 4 * CHUNKS) + BAG_SIZE) / 5) + 1;
 const DECIMAL_BITS = BigInt(COLUMNS * ROWS) + BAG_BITS;
 
 /** Read columns from the low end. Heights 0..6 need just three bits.

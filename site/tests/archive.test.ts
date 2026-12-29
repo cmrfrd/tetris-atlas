@@ -30,6 +30,19 @@ test('a graph record has one reply per draw and a full physical identity', () =>
   }
 });
 
+test('the last column stays separate from the bag and its final reply', () => {
+  // A native layer-13 row. The O fills the gap, clears two rows and ends the bag.
+  const row = Uint8Array.fromHex('7ff0030ff0000ff0000d000003f00f0107');
+  const { state, edges } = vertex(row);
+  expect([...state.board]).toEqual([127, 63, 15, 15, 15, 15, 13, 0, 3, 255]);
+  expect(state.remaining).toBe(1);
+  expect(physicalKey(state)).toBe(0x010ff00300000d00f00f00f00f03f07fn);
+  expect(edges).toHaveLength(1);
+  expect(edges[0]).toMatchObject({ piece: 'O', move: { rotation: 0, column: 7 }, lines: 2 });
+  expect(edges[0]!.after.remaining).toBe(0);
+  expect([...edges[0]!.after.board]).toEqual([31, 15, 3, 3, 3, 3, 1, 0, 3, 63]);
+});
+
 test('a single global position skips empty bags and rejects invalid ranks before any read', async () => {
   const { manifest, pages } = singlePosition();
   const read = vi.fn<ReadBytes>(async (name) => (name === 'pages' ? pages : first));

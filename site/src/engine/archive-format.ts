@@ -1,5 +1,5 @@
 // File layout shared by the native index reader, Vite and the static packager.
-import { PIECES } from './pieces.ts';
+import { piecesLeft } from './pieces.ts';
 
 export const RUN_FORMAT = 'atlas/1';
 export const KEY_BYTES = 16;
@@ -23,7 +23,7 @@ export interface Manifest {
 }
 
 export function recordBytes(depth: number) {
-  return KEY_BYTES + PIECES.length - (depth % PIECES.length);
+  return KEY_BYTES + piecesLeft(depth);
 }
 
 /** Directory digests also identify all of the pages they cover. */

@@ -1,21 +1,27 @@
 // The network and position browser share the same families. Within a
 // remaining bag, each cell class has its own network dot and list.
 import { cellCount, COLUMNS, type State } from './board.ts';
-import { available, FULL_BAG, pieceMask, type Piece } from './pieces.ts';
+import { available, FULL_BAG, PIECE_CELLS, pieceMask, type Piece } from './pieces.ts';
+
+// Four cells per placement and ten per clear keep occupancy even.
+const CELL_STEP = 2;
 
 export const GROUPS = FULL_BAG;
-export const CELL_CLASSES = [0, 2, 4, 6, 8] as const;
+export const CELL_CLASSES: readonly number[] = Array.from(
+  { length: COLUMNS / CELL_STEP },
+  (_, i) => i * CELL_STEP,
+);
 export const PARTITIONS = GROUPS * CELL_CLASSES.length;
 
 /** A drop adds four cells. Cleared rows remove whole multiples of ten. */
 export function classAfter(draws: number) {
-  return (4 * draws) % COLUMNS;
+  return (PIECE_CELLS * draws) % COLUMNS;
 }
 
 /** Same numbering as the on-disk archive. A partition refines a bag
  * group by the number of occupied cells modulo the board width. */
 export function partition(group: number, residue: number) {
-  return GROUPS * (residue / 2) + group;
+  return GROUPS * (residue / CELL_STEP) + group;
 }
 
 export function classOf(id: number) {

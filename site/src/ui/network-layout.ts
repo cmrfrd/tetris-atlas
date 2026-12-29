@@ -7,7 +7,7 @@ import {
   network,
   type Arc,
 } from '../engine/network';
-import { BAG_ORDER, FULL_BAG, pieceMask } from '../engine/pieces';
+import { BAG_ORDER, BAG_SIZE, FULL_BAG, pieceMask, piecesLeft } from '../engine/pieces';
 
 interface Point {
   x: number;
@@ -22,7 +22,6 @@ export interface Link extends Arc {
   d: string;
 }
 
-export const BAG_SIZE = BAG_ORDER.length;
 export const PERIOD = BAG_SIZE * CELL_CLASSES.length;
 export const RIM = 1220;
 const ROW_STEP = 22;
@@ -54,7 +53,7 @@ export function polar(draw: number, radius: number): Point {
 const phases = Array.from({ length: PERIOD }, (_, draw) => ({
   draw,
   bag: Math.floor(draw / BAG_SIZE),
-  left: BAG_SIZE - (draw % BAG_SIZE),
+  left: piecesLeft(draw),
   residue: classAfter(draw),
 }));
 const phasesById = cycle.map(({ id, edges }) =>

@@ -1,11 +1,9 @@
-// The fixed game: 10 columns by 20 rows, hard drop, no hold, no preview.
-// A board is ten column masks, left to right, with bit 0 at the floor.
+// Hard drop, no hold, no preview. Column masks run left to right with bit 0 at the floor.
 // Ported from proofs-bend/Tetris/Game.bend.
+import { COLUMNS, ROWS } from './geometry.ts';
 import { FULL_BAG, pieceMask, shape, type Move, type Piece } from './pieces.ts';
 
-export const COLUMNS = 10;
-export const ROWS = 20;
-
+export { COLUMNS, ROWS };
 export type Board = Uint32Array;
 
 /** `remaining` uses bits 0..6. Zero means the next draw opens a fresh bag. */

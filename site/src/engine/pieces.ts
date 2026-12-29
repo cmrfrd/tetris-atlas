@@ -1,6 +1,8 @@
 // Pieces, their shapes and the move catalogs. Order and geometry follow
 // proofs-bend/Tetris/Game.bend, which follows crates/tetris-game.
+import { COLUMNS } from './geometry.ts';
 
+export const PIECE_CELLS = 4;
 export const PIECES = ['O', 'I', 'S', 'Z', 'T', 'L', 'J'] as const;
 export type Piece = (typeof PIECES)[number];
 
@@ -13,8 +15,14 @@ export interface Move {
   column: number;
 }
 
-export const FULL_BAG = 127;
+export const BAG_SIZE = PIECES.length;
+export const FULL_BAG = (1 << BAG_SIZE) - 1;
 export const BAG_ORDER: readonly Piece[] = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+
+/** The next draw after a bag boundary sees a full bag. */
+export function piecesLeft(draws: number) {
+  return BAG_SIZE - (draws % BAG_SIZE);
+}
 
 export function available(remaining: number): Piece[] {
   return BAG_ORDER.filter((piece) => !remaining || (remaining & pieceMask(piece)) !== 0);
@@ -99,7 +107,7 @@ const DISTINCT: Record<Piece, readonly Rotation[]> = {
 function catalog(piece: Piece): readonly Move[] {
   const moves: Move[] = [];
   for (const rotation of DISTINCT[piece]) {
-    const last = 10 - shapeWidth(piece, rotation);
+    const last = COLUMNS - shapeWidth(piece, rotation);
     for (let column = 0; column <= last; column++) moves.push({ rotation, column });
   }
   return moves;
@@ -120,9 +128,9 @@ export function actions(piece: Piece): readonly Move[] {
   return ACTIONS[piece];
 }
 
-/** All four rotations at all ten columns, including moves that do not fit. */
+/** All rotations at every column, including moves that do not fit. */
 export const EVERY_MOVE: readonly Move[] = ROTATIONS.flatMap((rotation) =>
-  Array.from({ length: 10 }, (_, column) => ({ rotation, column })),
+  Array.from({ length: COLUMNS }, (_, column) => ({ rotation, column })),
 );
 
 /** The rotation as the canonical Rust engine names it; vertical J is swapped. */

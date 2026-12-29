@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
+import { recordBytes } from '../src/engine/archive-format';
 import { indexManifest } from '../src/engine/archive-index';
 import { repeatingManifest, singlePosition } from './graph-fixture';
+
+test('graph rows shrink by one reply per draw and reset at each refill', () => {
+  for (const start of [0, 7, 35, 56]) {
+    const widths = Array.from({ length: 8 }, (_, draw) => recordBytes(start + draw));
+    expect(widths).toEqual([23, 22, 21, 20, 19, 18, 17, 23]);
+  }
+});
 
 // Two bags in one layer, followed by a new layer. The second bag spans
 // a full bundle and one extra row. The page numbers never restart.

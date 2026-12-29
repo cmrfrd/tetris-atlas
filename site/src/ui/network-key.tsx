@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import { COLUMNS } from '../engine/board';
 import { CELL_CLASSES } from '../engine/network';
+import { BAG_SIZE } from '../engine/pieces';
 import { Hint } from './action';
-import { BAG_SIZE, diagram, PERIOD, phase, polar, RIM } from './network-layout';
+import { diagram, PERIOD, phase, polar, RIM } from './network-layout';
 
 const HUB = 260;
 const BAND_WIDTH = 140;
