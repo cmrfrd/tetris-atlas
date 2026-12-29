@@ -1,5 +1,6 @@
 //! Build, replay and index the directed graph for the Atlas website.
 mod index;
+mod layer;
 mod policy;
 mod walk;
 

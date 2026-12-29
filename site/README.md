@@ -296,9 +296,10 @@ builder="$CARGO_TARGET_DIR/release/atlas-graph"
 bun run dev
 ```
 
-The limit bounds the number of breadth-first layers. A nonempty frontier
-at the limit is an incomplete traversal. Rerunning `walk` resumes from the
-last finished layer. The `index` command replays all stored moves, requires
+The limit bounds the number of breadth-first layers. If the frontier is
+still open at the limit, `walk` reports the position and move counts and
+exits without writing a completion record. Rerunning `walk` resumes from
+the last finished layer. The `index` command replays all stored moves, requires
 closure and then publishes the range index. Run `check DIR` for a separate
 read-only replay. During generation, `preview DIR N` makes the first N
 finished layers browsable with a **partial** label. Never use a preview

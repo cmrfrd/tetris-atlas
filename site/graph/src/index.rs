@@ -1,8 +1,9 @@
 //! Make exact states addressable without copying the graph. Each depth has
 //! a fixed row width and is sorted by (bag, physical board). Store one
 //! directory entry per page, and one run per bag at that depth.
-use crate::policy::{FAMILY_DIGEST, FULL};
-use crate::walk::{self, KEY_BYTES};
+use crate::layer::{CELL_CLASSES, CELL_STEP, KEY_BYTES, RowLayout};
+use crate::policy::{COLUMNS, FAMILY_DIGEST, FULL, PIECE_CELLS};
+use crate::walk;
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -15,7 +16,7 @@ use std::{
 const PAGE_ROWS: usize = 1024;
 const PAGE_ENTRY_BYTES: usize = KEY_BYTES + 32;
 const MAX_DIRECTORY_BYTES: usize = 1 << 20;
-const GROUPS: usize = FULL as usize * 5;
+const GROUPS: usize = FULL as usize * CELL_CLASSES;
 const FORMAT: &str = "atlas/1";
 
 /// A contiguous part of one layer. Row numbers restart at each depth.
@@ -44,8 +45,7 @@ struct Directory {
 
 impl Directory {
     fn append(&mut self, root: &Path, depth: usize, out: &mut impl Write) -> Result<()> {
-        let choices = 7 - depth % 7;
-        let stride = KEY_BYTES + choices;
+        let RowLayout { replies, stride } = RowLayout::at_depth(depth);
         let layer = File::open(root.join(format!("layer-{depth}")))?;
         let bytes = usize::try_from(layer.metadata()?.len())?;
         ensure!(
@@ -68,7 +68,7 @@ impl Directory {
             let key = u128::from_le_bytes(row[..KEY_BYTES].try_into()?);
             let bag = row[KEY_BYTES - 1];
             ensure!(
-                bag <= FULL && bag.count_ones() as usize == choices,
+                bag <= FULL && bag.count_ones() as usize == replies,
                 "invalid bag"
             );
             ensure!(previous.is_none_or(|p| key > p), "unsorted keys");
@@ -95,7 +95,7 @@ impl Directory {
             &buffer[..count % PAGE_ROWS * stride],
         )?;
         self.rows += bytes / stride;
-        self.draws += bytes / stride * choices;
+        self.draws += bytes / stride * replies;
         Ok(())
     }
 
@@ -111,7 +111,8 @@ impl Directory {
         if !last.is_empty() {
             page(out, last)?;
         }
-        let partition = depth * 4 % 10 / 2 * FULL as usize + mask as usize - 1;
+        let residue = depth * PIECE_CELLS as usize % COLUMNS;
+        let partition = residue / CELL_STEP * FULL as usize + mask as usize - 1;
         ensure!(partition < GROUPS);
         let run = Run {
             partition,

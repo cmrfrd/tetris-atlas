@@ -407,9 +407,11 @@ The other 43 family members do not occur under this policy from empty.
 The browser gets its totals from the loaded manifest.
 
 The `atlas/1` files are little-endian. A binary layer contains fixed-width
-rows with no per-file header. The [viewer](../src/engine/archive-format.ts)
-adds one reply byte per remaining piece to the key size. A fresh bag
-starts with a 23-byte row, and the last draw uses a 17-byte row.
+rows with no per-file header. Traversal, replay and indexing share the
+[native row layout](../graph/src/layer.rs). The
+[viewer](../src/engine/archive-format.ts) computes the same width independently.
+Each remaining piece adds one reply byte to the key. A fresh bag starts
+with a 23-byte row, and the last draw uses a 17-byte row.
 
 | Field | Layout |
 | --- | --- |

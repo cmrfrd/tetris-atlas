@@ -1,7 +1,8 @@
 //! Breadth-first traversal from empty. Positions with the same available
 //! pieces and occupied cell count modulo ten fall in one of 35 phases.
 //! Revisits can only occur a multiple of 35 steps later.
-use crate::policy::{Board, FULL, Piece, Policy};
+use crate::layer::{CELL_CLASSES, KEY_BYTES, RowLayout};
+use crate::policy::{BAG_SIZE, Board, COLUMNS, FULL, Piece, Policy};
 use anyhow::{Context, Result, bail, ensure};
 use rayon::prelude::*;
 use std::{
@@ -11,11 +12,14 @@ use std::{
     time::Instant,
 };
 
-const PHASES: usize = 35;
+// The two periods (seven draws and five cell classes) are coprime.
+const PHASES: usize = BAG_SIZE * CELL_CLASSES;
 const COLUMN_BITS: u32 = 12;
-const BAG_SHIFT: u32 = 10 * COLUMN_BITS;
+const BAG_SHIFT: u32 = COLUMNS as u32 * COLUMN_BITS;
 const COLUMN_MASK: u32 = (1 << COLUMN_BITS) - 1;
-pub const KEY_BYTES: usize = size_of::<u128>();
+// The index reads the final byte of each key as the entire bag.
+const _: () = assert!(BAG_SHIFT + u8::BITS == u128::BITS);
+
 const BATCH: usize = 16_384;
 const MAX_CANDIDATES: usize = 175_000_000;
 const MAX_NODES: usize = 950_000_000;
@@ -108,9 +112,8 @@ fn expand(policy: &Policy, batch: &[Key]) -> Result<(Vec<Key>, Vec<u8>)> {
 fn unseen(mut candidates: Vec<Key>, root: &Path, depth: usize) -> Result<Vec<Key>> {
     candidates.par_sort_unstable();
     candidates.dedup();
-    // One drop adds four cells mod ten and removes one piece mod seven.
-    // Thus every possible older copy has this depth modulo lcm(5, 7).
-    let stride = KEY_BYTES + 7 - depth % 7;
+    // Earlier copies must have the same bag size and cell class.
+    let stride = RowLayout::at_depth(depth).stride;
     for i in (depth % PHASES..depth).step_by(PHASES) {
         let previous = fs::read(root.join(format!("layer-{i}")))?;
         ensure!(previous.len().is_multiple_of(stride), "truncated layer {i}");
@@ -135,12 +138,17 @@ fn unseen(mut candidates: Vec<Key>, root: &Path, depth: usize) -> Result<Vec<Key
 
 /// Reconstruct every child with the workspace game. The verifier reads
 /// placement IDs, independently of the selector and its pruning and cache.
-fn replay_layer(policy: &Policy, source: &[Key], layer: &[u8], width: usize) -> Result<Vec<Key>> {
+fn replay_layer(
+    policy: &Policy,
+    source: &[Key],
+    layer: &[u8],
+    edge_count: usize,
+) -> Result<Vec<Key>> {
     ensure!(
-        layer.len() == KEY_BYTES * source.len() + width,
+        layer.len() == KEY_BYTES * source.len() + edge_count,
         "malformed graph layer"
     );
-    let mut next = Vec::with_capacity(width);
+    let mut next = Vec::with_capacity(edge_count);
     let mut bytes = layer;
     for &key in source {
         ensure!(
@@ -179,12 +187,12 @@ fn generate_layer(
     frontier: &[Key],
     layer: &Path,
     depth: usize,
-    width: usize,
+    edge_count: usize,
 ) -> Result<Vec<Key>> {
     let start = Instant::now();
     let temporary = layer.with_extension("partial");
     let mut file = BufWriter::new(File::create(&temporary)?);
-    let mut next = Vec::with_capacity(width);
+    let mut next = Vec::with_capacity(edge_count);
     let mut progress = Instant::now();
     for (b, batch) in frontier.chunks(BATCH).enumerate() {
         let parts = batch
@@ -227,12 +235,14 @@ fn traverse(root: &Path, depth_limit: usize, task: Task) -> Result<Counts> {
         let t = Instant::now();
         let count = frontier.len();
         let layer = root.join(format!("layer-{depth}"));
-        let width = (7 - depth % 7) * count;
+        let row = RowLayout::at_depth(depth);
+        let edge_count = row.replies * count;
+        let layer_bytes = row.stride * count;
         ensure!(
-            width <= MAX_CANDIDATES
+            edge_count <= MAX_CANDIDATES
                 && counts.nodes + count <= MAX_NODES
-                && (counts.nodes + count) * KEY_BYTES + counts.edges + width <= MAX_BYTES,
-            "graph budget reached at layer {depth}, nodes={count}, arcs={width}"
+                && counts.nodes * KEY_BYTES + counts.edges + layer_bytes <= MAX_BYTES,
+            "graph budget reached at layer {depth}, nodes={count}, arcs={edge_count}"
         );
         let next = if matches!(task, Task::Check) || layer.is_file() {
             ensure!(
@@ -240,17 +250,17 @@ fn traverse(root: &Path, depth_limit: usize, task: Task) -> Result<Counts> {
                     .metadata()
                     .with_context(|| format!("missing layer {depth}"))?
                     .len()
-                    == (KEY_BYTES * count + width) as u64,
+                    == layer_bytes as u64,
                 "wrong size for layer {depth}"
             );
-            replay_layer(&policy, &frontier, &fs::read(&layer)?, width)
+            replay_layer(&policy, &frontier, &fs::read(&layer)?, edge_count)
                 .with_context(|| format!("replaying layer {depth}"))?
         } else {
-            generate_layer(&policy, &frontier, &layer, depth, width)?
+            generate_layer(&policy, &frontier, &layer, depth, edge_count)?
         };
-        ensure!(next.len() == width);
+        ensure!(next.len() == edge_count);
         counts.nodes += count;
-        counts.edges += width;
+        counts.edges += edge_count;
         counts.layers += 1;
         drop(frontier);
         frontier = unseen(next, root, depth + 1)?;
@@ -267,7 +277,11 @@ fn traverse(root: &Path, depth_limit: usize, task: Task) -> Result<Counts> {
             return Ok(counts);
         }
     }
-    bail!("nonempty frontier at depth {depth_limit}, traversal incomplete")
+    bail!(
+        "nonempty frontier at depth {depth_limit}, traversal incomplete ({} positions, {} moves)",
+        counts.nodes,
+        counts.edges
+    )
 }
 
 pub fn walk(root: &Path, depth_limit: usize) -> Result<()> {
@@ -298,6 +312,7 @@ mod tests {
 
     #[test]
     fn physical_key_keeps_all_columns_and_the_bag() -> Result<()> {
+        assert_eq!(Key::new(Board::new(), FULL)?.0, 127_u128 << 120);
         let board = Board::from_limbs([1, 0, 9, 36, 17, 7, 11, 256, 15, 4095]);
         for bag in 1..=FULL {
             let key = Key::new(board, bag)?;
@@ -305,6 +320,40 @@ mod tests {
             assert_eq!(key.board(), board);
         }
         assert!(Key::new(Board::from_limbs([4096, 0, 0, 0, 0, 0, 0, 0, 0, 0]), FULL).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn first_bag_has_the_same_rows_on_generation_and_replay() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("atlas-first-bag-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let result = check_first_bag(&root);
+        fs::remove_dir_all(&root)?;
+        result
+    }
+
+    fn check_first_bag(root: &Path) -> Result<()> {
+        // A bounded walk leaves a nonempty frontier, even at a bag boundary.
+        let error = walk(root, 7).unwrap_err();
+        assert!(error.to_string().contains("4069 positions, 7616 moves"));
+        assert!(!root.join("complete").exists());
+        assert_eq!(fs::read(root.join("layer-0"))?, FIRST);
+        let sizes = [23, 154, 882, 3900, 12426, 26010, 29325];
+        for (depth, bytes) in sizes.into_iter().enumerate() {
+            assert_eq!(
+                fs::metadata(root.join(format!("layer-{depth}")))?.len(),
+                bytes
+            );
+        }
+        crate::index::build(root, Some(7))?;
+        let preview: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join("index.json"))?)?;
+        assert_eq!(preview["nodes"], 4069);
+        assert_eq!(preview["edges"], 7616);
+        assert_eq!(preview["complete"], false);
+        // Even a matching summary cannot certify the open frontier.
+        fs::write(root.join("complete"), "4069 7616 7\n")?;
+        assert_eq!(check(root).unwrap_err().to_string(), error.to_string());
         Ok(())
     }
 

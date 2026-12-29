@@ -2,26 +2,33 @@
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 pub use tetris_game::TetrisPiece as Piece;
+use tetris_game::{StandardTetris, TetrisGameConfig, TetrisPieceBagState};
 
-pub type Board = tetris_game::TetrisBoard<10, 20>;
-type Move = tetris_game::TetrisPiecePlacement<10>;
-pub const FULL: u8 = 127;
-const KEY_SPACE: usize = 7_usize.pow(10);
+pub const COLUMNS: usize = StandardTetris::COLS;
+pub type Board = tetris_game::TetrisBoard<COLUMNS, { StandardTetris::ROWS }>;
+type Move = tetris_game::TetrisPiecePlacement<COLUMNS>;
+pub const BAG_SIZE: usize = Piece::all().len();
+pub const FULL: u8 = TetrisPieceBagState::FULL_MASK;
+pub const PIECE_CELLS: u32 = 4;
+
+// Each digit stores one solid column's height, including the empty column.
+const MAX_REFILL_HEIGHT: u32 = 6;
+const HEIGHT_RADIX: usize = MAX_REFILL_HEIGHT as usize + 1;
+const KEY_SPACE: usize = HEIGHT_RADIX.pow(COLUMNS as u32);
+const REFILL_BOARDS: u32 = 1_045_374;
 pub const FAMILY_DIGEST: &str = "ecfbe731f7daa8e7cb470a328fbbe70e56521b2cdeb820a8ea327ba3d28285b3";
 
 // A bounded per-worker memo. A collision only evicts an answer, and a hit
 // requires equality of every column and the remaining pieces.
 const SLOTS: usize = 1 << 15;
 const HASH_MULTIPLIER: u64 = 0x9e37_79b9_7f4a_7c15;
-const SUBSETS: usize = 1 << 10;
+const SUBSETS: usize = 1 << COLUMNS;
 const BAGS: usize = FULL as usize + 1;
-const REFILL_BOARDS: u32 = 1_045_374;
 const RECORDED_TURNS: usize = 3584;
-const PIECE_CELLS: u32 = 4;
 
 // To test whether *all* draws can be answered, try awkward shapes first.
 // This order never changes the placement order for the actual draw.
-const DRAW_ORDER: [Piece; 7] = [
+const DRAW_ORDER: [Piece; BAG_SIZE] = [
     Piece::O,
     Piece::S,
     Piece::Z,
@@ -34,7 +41,7 @@ const DRAW_ORDER: [Piece; 7] = [
 // Each entry is either zero or a single bit in that piece's catalog. A
 // placement found on one branch is often useful after a different draw.
 // A hint affects search order only. Each candidate still has to win.
-type Hints = [u64; 7];
+type Hints = [u64; BAG_SIZE];
 
 #[derive(Clone, Copy)]
 struct Answer {
@@ -65,10 +72,10 @@ struct Spans {
 }
 
 impl Spans {
-    fn new(catalog: &[Vec<Move>; 7]) -> Self {
+    fn new(catalog: &[Vec<Move>; BAG_SIZE]) -> Self {
         let mut covered = vec![[false; SUBSETS]; BAGS];
         covered[0][0] = true;
-        let mut allowed = vec![[0; SUBSETS]; 7 * BAGS];
+        let mut allowed = vec![[0; SUBSETS]; BAG_SIZE * BAGS];
         for mask in 1..=FULL {
             for piece in Piece::all() {
                 let flag = piece.mask();
@@ -76,7 +83,7 @@ impl Spans {
                     continue;
                 }
                 let rest = (mask ^ flag) as usize;
-                let row = &mut allowed[mask as usize * 7 + piece.index() as usize];
+                let row = &mut allowed[mask as usize * BAG_SIZE + piece.index() as usize];
                 for (ordinal, m) in catalog[piece.index() as usize].iter().enumerate() {
                     let width = piece.width(m.orientation.rotation);
                     let span = ((1 << width) - 1) << m.orientation.column.inner();
@@ -96,7 +103,7 @@ impl Spans {
 pub struct Policy {
     spans: Spans,
     membership: Vec<u64>,
-    catalog: [Vec<Move>; 7],
+    catalog: [Vec<Move>; BAG_SIZE],
 }
 
 impl Policy {
@@ -118,9 +125,9 @@ impl Policy {
             let key = 2 * half;
             let mut mirror = 0;
             let mut digits = key;
-            for _ in 0..10 {
-                mirror = 7 * mirror + digits % 7;
-                digits /= 7;
+            for _ in 0..COLUMNS {
+                mirror = HEIGHT_RADIX * mirror + digits % HEIGHT_RADIX;
+                digits /= HEIGHT_RADIX;
             }
             for k in [key, mirror] {
                 membership[k / 64] |= 1 << (k % 64);
@@ -153,10 +160,10 @@ impl Policy {
     pub fn listed(&self, board: Board) -> bool {
         let mut key = 0;
         for &bits in board.as_limbs() {
-            if bits >= 64 || bits & (bits + 1) != 0 {
+            if bits >> MAX_REFILL_HEIGHT != 0 || bits & (bits + 1) != 0 {
                 return false;
             }
-            key = key * 7 + bits.count_ones() as usize;
+            key = key * HEIGHT_RADIX + bits.count_ones() as usize;
         }
         self.membership[key / 64] & (1 << (key % 64)) != 0
     }
@@ -184,7 +191,8 @@ impl Policy {
         // The span table leaves every absent draw with zero allowed moves.
         // The actual draw must always take the first winning placement
         // in catalog order, regardless of previous boards or worker order.
-        self.reply(board, mask, piece, forced(board, mask)?, &mut [0; 7])
+        let gaps = forced(board, mask)?;
+        self.reply(board, mask, piece, gaps, &mut Hints::default())
     }
 
     fn reply(
@@ -197,7 +205,7 @@ impl Policy {
     ) -> Option<(Move, Board)> {
         let remaining = mask ^ piece.mask();
         let p = piece.index() as usize;
-        let mut allowed = self.spans.allowed[mask as usize * 7 + p][gaps];
+        let mut allowed = self.spans.allowed[mask as usize * BAG_SIZE + p][gaps];
 
         if remaining == 0 {
             // No recursive call or hints are needed on the final draw.
