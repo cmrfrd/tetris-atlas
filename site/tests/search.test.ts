@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'bun:test';
-import { draw, initState, play, type State, type Turn } from '../src/engine/board';
+import * as game from '../src/engine/board';
+import { draw, initState, play, ROWS, type State, type Turn } from '../src/engine/board';
 import { Family } from '../src/engine/family';
 import {
   actions,
@@ -46,8 +47,75 @@ test('the first winning placement must answer both orders of the last two draws'
     { rotation: 3, column: 3 },
   ]);
   const original = turn.board.slice();
+  using drops = vi.spyOn(game, 'dropInto');
   expect(choose(turn, family)).toEqual(winners[0]!);
   expect(turn.board).toEqual(original);
+
+  // Z at column six worked under the tempting L. On the next branch the
+  // hint fails, so the search must still try every other Z exactly once.
+  const attempts = drops.mock.calls;
+  const start = attempts.findIndex(([, piece, move]) => piece === 'L' && move.rotation === 1);
+  const catalog = actions('Z');
+  const hint = catalog[6]!;
+  const retry = attempts.slice(start + 2, start + 2 + catalog.length);
+  expect(retry.every(([, piece]) => piece === 'Z')).toBe(true);
+  expect(retry.map(([, , move]) => move)).toEqual([hint, ...catalog.filter((m) => m !== hint)]);
+});
+
+test('a winning continuation is shared across different moves reaching the same board and bag', () => {
+  const family = Family.decode(readGaps());
+  const has = vi.spyOn(family, 'has');
+  const remaining = pieceMask('T');
+  const first: Move = { rotation: 0, column: 0 };
+  // O clears two rows. I clears one. Both leave an empty board with T left.
+  const twoRows = initState().board.fill(3, 2);
+  const oneRow = initState().board.fill(1, 4);
+  expect(choose({ board: twoRows, current: 'O', remaining }, family)).toEqual(first);
+  expect(has).toHaveBeenCalled();
+  has.mockClear();
+  expect(choose({ board: oneRow, current: 'I', remaining }, family)).toEqual(first);
+  expect(has).not.toHaveBeenCalled();
+});
+
+test('both L and O can cover the gap after T at the right wall', () => {
+  const family = Family.decode(readGaps());
+  const turn: Turn = {
+    board: Uint32Array.of(3, 3, 3, 0, 15, 7, 7, 3, 1, 1),
+    current: 'T',
+    remaining: pieceMask('L') | pieceMask('O'),
+  };
+  // Draw 131. A wrong span lookup skips this winner and returns a later T.
+  expect(choose(turn, family)).toEqual({ rotation: 0, column: 7 });
+});
+
+test('the first recorded O prunes unreachable fills before dropping the remaining pieces', () => {
+  const family = Family.decode(readGaps());
+  const turn: Turn = {
+    board: Uint32Array.of(1, 1, 3, 7, 4, 3, 1, 1, 0, 0),
+    current: 'O',
+    remaining: pieceMask('L') | pieceMask('T') | pieceMask('Z'),
+  };
+  using drops = vi.spyOn(game, 'dropInto');
+  expect(choose(turn, family)).toEqual({ rotation: 0, column: 0 });
+  // A cold search needs 42 drops. Missing either the material or placement
+  // span check takes over 190. Bound the work independently of clock speed.
+  expect(drops.mock.calls.length).toBeLessThan(100);
+  const boards = new Set(drops.mock.calls.map(([, , , out]) => out));
+  expect(boards.size).toBe(4);
+  expect(boards.has(turn.board)).toBe(false);
+});
+
+test('neither a top-out now nor one on the next draw can reach a refill', () => {
+  const family = Family.decode(readGaps());
+  const has = vi.spyOn(family, 'has');
+  const { board } = initState();
+  // Only vertical I can fit. No O can follow it, even on the retry.
+  for (let i = 0; i < board.length; i += 2) board[i] = (1 << ROWS) - 1;
+  expect(() => choose({ board, current: 'O', remaining: 0 }, family)).toThrow('no legal reply');
+  expect(() => choose({ board, current: 'I', remaining: pieceMask('O') }, family)).toThrow(
+    'no legal reply',
+  );
+  expect(has).not.toHaveBeenCalled();
 });
 
 // An O at column eight overhangs this ten-cell tower. The last I cannot
@@ -71,6 +139,13 @@ test('a failed search retries every rotation at both depths, even with cached lo
   has.mockClear();
   expect(() => choose(turn, family)).toThrow('no legal reply');
   expect(has).toHaveBeenCalledTimes(exhaustive);
+});
+
+test('the last O tries distinct placements before retrying all four rotations', () => {
+  const family = Family.decode(readGaps());
+  const has = vi.spyOn(family, 'has');
+  expect(() => choose({ ...tower(), remaining: 0 }, family)).toThrow('no legal reply');
+  expect(has).toHaveBeenCalledTimes(9 + 4 * 9);
 });
 
 test('the exhaustive retry can return a move pruned by the solid-column assumption', () => {
