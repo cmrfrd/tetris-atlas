@@ -28,7 +28,6 @@ import { DRAW_DEPTHS, placement, type DrawDepth, type Edge, type Vertex } from '
 import { stateId } from './state-id';
 
 const CATALOG = PIECES.map(actions);
-const EXHAUSTIVE_CATALOG = PIECES.map(() => EVERY_MOVE);
 const SLOTS = 1 << 14;
 const RECENT_MOVES = 512;
 const SUBSETS = 1 << COLUMNS;
@@ -119,71 +118,82 @@ function index(board: Board, bag: number) {
 const caches = new WeakMap<Family, Answers>();
 const scratch: Board[] = PIECES.map(() => new Uint32Array(COLUMNS));
 
-// Only the optimized pass can reuse answers. The retry must establish
-// every continuation independently, even after a cached loss.
+// The exhaustive retry cannot reuse answers from the pruned search.
 type SearchPass =
   | { mode: 'optimized'; family: Family; memo: Answers }
   | { mode: 'exhaustive'; family: Family };
 
-function firstWinning(turn: Turn, drawsLeft: number, search: SearchPass): Move | null {
-  // Only continuations can try a hint first. The visible move must always
-  // be the first winner in selection order, even after an undo.
-  const catalog = search.mode === 'optimized' ? CATALOG : EXHAUSTIVE_CATALOG;
+function wins(
+  pass: SearchPass,
+  left: number,
+  board: Board,
+  bag: number,
+  hints: Uint8Array,
+): boolean {
+  if (bag === 0) return pass.family.has(board);
+  if (pass.mode === 'exhaustive') return answersEveryDraw(pass, left, board, bag, hints, 0);
+
+  const gaps = required(board, left);
+  if (gaps < 0 || !cover[bag * SUBSETS + gaps]) return false;
+  const slot = index(board, bag);
+  const saved = pass.memo.get(slot, board, bag);
+  if (saved !== CACHE_MISS) return saved === WIN;
+  const won = answersEveryDraw(pass, left, board, bag, hints, gaps);
+  return pass.memo.put(slot, board, bag, won);
+}
+
+function answersEveryDraw(
+  pass: SearchPass,
+  left: number,
+  board: Board,
+  bag: number,
+  hints: Uint8Array,
+  gaps: number,
+): boolean {
+  // Every remaining piece needs a reply. A hint can change the order
+  // of the placements we try for that piece, never the visible choice.
+  const next = scratch[left - 1]!;
+  for (let p = 0; p < PIECES.length; p++) {
+    const bit = 1 << p;
+    if ((bag & bit) === 0) continue;
+    const piece = PIECES[p]!;
+    const moves = pass.mode === 'optimized' ? CATALOG[p]! : EVERY_MOVE;
+    const rest = bag ^ bit;
+    const offset = rest * SUBSETS;
+    const spans = footprint[p]!;
+    let answered = false;
+    // Try the last success first, then each other move in order.
+    const first = hints[p]!;
+    for (let i = 0; i < moves.length; i++) {
+      const m = i === 0 ? first : i <= first ? i - 1 : i;
+      if (gaps && !cover[offset + (gaps & ~spans[m]!)]) continue;
+      if (!dropInto(board, piece, moves[m]!, next)) continue;
+      clearRows(next, fullRows(next));
+      if (isLost(next)) continue;
+      if (wins(pass, left - 1, next, rest, hints)) {
+        hints[p] = m;
+        answered = true;
+        break;
+      }
+    }
+    if (!answered) return false;
+  }
+  return true;
+}
+
+function firstWinning(turn: Turn, left: number, pass: SearchPass): Move | null {
+  // Each search has its own hints. The visible answer must still be
+  // the first winning move in catalog order, even after an undo.
+  const moves = pass.mode === 'optimized' ? actions(turn.current) : EVERY_MOVE;
   const hints = new Uint8Array(PIECES.length);
-  const landed = scratch[drawsLeft]!;
-  for (const move of catalog[PIECES.indexOf(turn.current)]!) {
-    if (!dropInto(turn.board, turn.current, move, landed)) continue;
-    clearRows(landed, fullRows(landed));
-    if (isLost(landed)) continue;
-    if (wins(drawsLeft, landed, turn.remaining)) return move;
+  const next = scratch[left]!;
+  for (const move of moves) {
+    if (!dropInto(turn.board, turn.current, move, next)) continue;
+    clearRows(next, fullRows(next));
+    if (isLost(next)) continue;
+    if (wins(pass, left, next, turn.remaining, hints)) return move;
   }
   return null;
-
-  function wins(left: number, board: Board, bag: number): boolean {
-    if (bag === 0) return search.family.has(board);
-    if (search.mode === 'exhaustive') return answersEveryDraw(left, board, bag, 0);
-
-    const gaps = required(board, left);
-    if (gaps < 0 || !cover[bag * SUBSETS + gaps]) return false;
-    const slot = index(board, bag);
-    const saved = search.memo.get(slot, board, bag);
-    if (saved !== CACHE_MISS) return saved === WIN;
-    const won = answersEveryDraw(left, board, bag, gaps);
-    return search.memo.put(slot, board, bag, won);
-  }
-
-  // Each possible draw needs one reply. Zero gaps disables span filtering.
-  function answersEveryDraw(left: number, board: Board, bag: number, gaps: number): boolean {
-    const next = scratch[left - 1]!;
-    for (let p = 0; p < PIECES.length; p++) {
-      const bit = 1 << p;
-      if ((bag & bit) === 0) continue;
-      const piece = PIECES[p]!;
-      const moves = catalog[p]!;
-      const rest = bag ^ bit;
-      const offset = rest * SUBSETS;
-      const spans = footprint[p]!;
-      let answered = false;
-      // Prefer the last success for this shape. A placement in the same
-      // columns may work after other draws. Check it as usual, then try
-      // every other catalog entry once in the original order.
-      const first = hints[p]!;
-      for (let i = 0; i < moves.length; i++) {
-        const m = i === 0 ? first : i <= first ? i - 1 : i;
-        if (gaps && !cover[offset + (gaps & ~spans[m]!)]) continue;
-        if (!dropInto(board, piece, moves[m]!, next)) continue;
-        clearRows(next, fullRows(next));
-        if (isLost(next)) continue;
-        if (wins(left - 1, next, rest)) {
-          hints[p] = m;
-          answered = true;
-          break;
-        }
-      }
-      if (!answered) return false;
-    }
-    return true;
-  }
 }
 
 /** First legal answer that can return to the family for every bag order. */
