@@ -340,20 +340,30 @@ cannot replace it.
 
 The inlined worker verifies the length and SHA-256 of the resting-board
 file before decoding it. Sorted half-keys are split into prefix offsets
-and paired 12-bit suffixes. The membership index takes 922,102 bytes. A
-bounded cache matches the full board and mask before reusing any search
-result. It stores at most 16,384 answers, with ten 32-bit columns and two
-one-byte fields per answer. A separate table determines whether the
-remaining pieces have enough horizontal reach to cover missing cells on
-rows that must clear. Counting stops as soon as the missing cells exceed
-the remaining material. The unpruned selector remains available if the
-fast search finds no placement.
-
-The worker also remembers up to 512 recent placements per family for
+and paired 12-bit suffixes. The membership index takes 922,102 bytes.
+The worker remembers up to 512 recent placements per family for
 undo, replay and repeated visits. The key includes all ten columns, the
 drawn piece and the remaining pieces. It saves just the catalog move,
 so the game still performs the drop and line clears on each visit.
-Old entries leave in insertion order. A miss runs the normal search.
+Old entries leave in insertion order.
+
+On a miss the [player](../src/engine/player.ts) tries two search modes in order.
+The selected mode applies to the current piece and every subsequent draw
+until the bag empties.
+
+1. **Optimized** tries distinct in-bounds placements. It rejects continuations
+   when the remaining pieces have too few cells or too little horizontal reach
+   to fill the rows that must clear. A cache stores up to 16,384 answers.
+   A hit requires the same ten 32-bit columns and bag mask. The mask and
+   answer each take one byte.
+2. **Exhaustive** runs only when the first pass finds no reply. It starts
+   with fresh hints, tries all rotations at every column and skips the
+   pruning and answer cache. The drop itself rejects out-of-bounds moves.
+
+Both passes clear rows before checking for a loss, require a reply to every
+possible remaining draw and check family membership at the end of the bag.
+Each depth reuses a single scratch board. The [search tests](../tests/search.test.ts)
+exercise move order, the independent retry and the work saved by pruning.
 
 Both players try the current draw in a fixed catalog order. Only the
 recursive search for a continuation can try a recent winning placement
