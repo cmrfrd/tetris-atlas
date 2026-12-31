@@ -581,7 +581,7 @@ impl ProofSolver {
         };
         solver.board_features.insert(
             solver.config.root.board,
-            solver.compute_board_features(solver.config.root.board),
+            Self::compute_board_features_for(solver.config.root.board),
         );
         solver.root_bag = solver.intern_bag(root_key);
         solver
@@ -3451,10 +3451,6 @@ impl ProofSolver {
     }
 
     #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
-    #[allow(
         clippy::cast_possible_truncation,
         reason = "Node IDs are checked when interned; extracted graphs are subsets, and each piece has at most the fixed engine placement count of children."
     )]
@@ -3563,184 +3559,38 @@ impl ProofSolver {
         self.largest_scc_bags = largest_template_scc_bags;
         self.largest_scc_pieces = largest_template_scc_pieces;
 
-        if root_reaches_family {
-            let mut result = self.extract_target_proof(&target, total_start, discover_start)?;
-            result.root_result.conclusion = SolveConclusion::Yes;
-            result.metrics.template_member_bags = member_bags.len();
-            result.metrics.template_member_pieces = member_piece_count;
-            result.metrics.template_signature_count = signatures.len();
-            result.metrics.largest_template_scc_bags = largest_template_scc_bags;
-            result.metrics.largest_template_scc_pieces = largest_template_scc_pieces;
-            result.metrics.root_reaches_template_family = true;
-            result.metrics.template_attractor_bags = attractor_bags;
-            result.metrics.template_closure_failed_piece_counts = failed_piece_counts;
-            return Ok(result);
-        }
-
-        let (
-            optimistic_activated_live_bags,
-            optimistic_dormant_child_targets,
-            optimistic_activated_frontier,
-        ) = self.optimistic_activation_metrics();
-        let metrics = ProofMetrics {
-            solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
-            bag_node_count: self.bag_nodes.len(),
-            piece_node_count: self.piece_nodes.len(),
-            winning_count: self
-                .bag_nodes
-                .iter()
-                .filter(|node| node.resolution == NodeResolution::Won)
-                .count(),
-            losing_count: self
-                .bag_nodes
-                .iter()
-                .filter(|node| node.resolution == NodeResolution::Lost)
-                .count(),
-            piece_winning_count: self
-                .piece_nodes
-                .iter()
-                .filter(|node| node.resolution == NodeResolution::Won)
-                .count(),
-            piece_losing_count: self
-                .piece_nodes
-                .iter()
-                .filter(|node| node.resolution == NodeResolution::Lost)
-                .count(),
-            dependency_count: self.dependency_count(),
-            deduped_edge_count: self.deduped_edges,
-            cache_hits: self.cache_hits,
-            cache_misses: self.cache_misses,
-            geometry_cache_hits: self.geometry_cache_hits.load(AtomicOrdering::Relaxed),
-            geometry_cache_misses: self.geometry_cache_misses.load(AtomicOrdering::Relaxed),
-            board_feature_cache_hits: self.board_feature_cache_hits.load(AtomicOrdering::Relaxed),
-            board_feature_cache_misses: self
-                .board_feature_cache_misses
-                .load(AtomicOrdering::Relaxed),
-            bags_expanded: self.bags_expanded,
-            skipped_dead_bags: self.skipped_dead_bags,
-            parallel_batches_processed: self.parallel_batches_processed,
-            parallel_batch_size: Self::EXPAND_BATCH_SIZE,
-            branches_expanded: self.branches_expanded,
-            branches_skipped_due_to_parent_death: self.branches_skipped_due_to_parent_death,
-            bags_killed_by_first_failed_branch: self.bags_killed_by_first_failed_branch,
-            avg_branches_expanded_per_bag: if self.bags_expanded == 0 {
-                0.0
-            } else {
-                self.branches_expanded as f64 / self.bags_expanded as f64
-            },
-            staged_branches_processed: self.staged_branches_processed,
-            batch_unique_piece_keys: self.batch_unique_piece_keys,
-            batch_unique_bag_keys: self.batch_unique_bag_keys,
-            resolved_children_processed: self.resolved_children_processed,
-            batched_parent_links_appended: self.batched_parent_links_appended,
-            parent_segments_allocated: self.parent_segments.len(),
-            parent_links_stored: self.parent_edges.len(),
-            avg_parent_segments_per_bag: if self.bag_nodes.is_empty() {
-                0.0
-            } else {
-                self.parent_segments.len() as f64 / self.bag_nodes.len() as f64
-            },
-            optimistic_policy_entries: self.optimistic_policy.len(),
-            optimistic_ranked_policy_entries: self.optimistic_policy.len(),
-            optimistic_ranked_policy_capacity: Self::OPTIMISTIC_POLICY_CAPACITY,
-            optimistic_policy_hits: self.optimistic_policy_hits,
-            optimistic_policy_misses: self.optimistic_policy_misses,
-            optimistic_repairs_attempted: self.optimistic_repairs_attempted,
-            optimistic_repairs_succeeded: self.optimistic_repairs_succeeded,
-            optimistic_repairs_failed: self.optimistic_repairs_failed,
-            optimistic_repairs_promoted: self.optimistic_repairs_promoted,
-            optimistic_repairs_demoted: self.optimistic_repairs_demoted,
-            optimistic_reused_ranked_candidates: self.optimistic_reused_ranked_candidates,
-            optimistic_active_parent_links: self.optimistic_active_parent_links,
-            optimistic_popularity_nonzero_bags: self
-                .optimistic_successor_popularity
-                .iter()
-                .filter(|&&value| value > 0)
-                .count(),
-            optimistic_max_successor_popularity: self
-                .optimistic_successor_popularity
-                .iter()
-                .copied()
-                .max()
-                .unwrap_or(0),
-            optimistic_avg_successor_popularity: {
-                let nonzero = self
-                    .optimistic_successor_popularity
-                    .iter()
-                    .copied()
-                    .filter(|&value| value > 0)
-                    .collect::<Vec<_>>();
-                if nonzero.is_empty() {
-                    0.0
-                } else {
-                    nonzero.iter().sum::<usize>() as f64 / nonzero.len() as f64
-                }
-            },
-            optimistic_reorders_using_popularity: self.optimistic_reorders_using_popularity,
-            optimistic_avg_candidates_scanned_per_repair: if self.optimistic_repairs_attempted == 0
-            {
-                0.0
-            } else {
-                self.optimistic_repair_candidates_scanned as f64
-                    / self.optimistic_repairs_attempted as f64
-            },
-            optimistic_avg_rank_position_chosen: if self.optimistic_rank_position_count == 0 {
-                0.0
-            } else {
-                self.optimistic_rank_position_sum as f64
-                    / self.optimistic_rank_position_count as f64
-            },
-            optimistic_max_repairs_on_single_piece: self.optimistic_max_repairs_on_single_piece,
-            optimistic_activated_live_bags,
-            optimistic_dormant_child_targets,
-            optimistic_activated_frontier,
-            optimistic_novel_activations: self.optimistic_novel_activations,
-            optimistic_reuse_activations: self.optimistic_reuse_activations,
-            optimistic_repairs_reusing_known_successor: self
-                .optimistic_repairs_reusing_known_successor,
-            optimistic_repairs_forcing_novel_activation: self
-                .optimistic_repairs_forcing_novel_activation,
-            optimistic_fallback_triggered: self.optimistic_fallback_triggered,
-            optimistic_expand_proposal_secs: self.optimistic_expand_proposal_secs,
-            optimistic_repair_proposal_secs: self.optimistic_repair_proposal_secs,
-            optimistic_repair_batches_processed: self.optimistic_repair_batches_processed,
-            optimistic_expand_proposals_revalidated: self.optimistic_expand_proposals_revalidated,
-            optimistic_repair_proposals_revalidated: self.optimistic_repair_proposals_revalidated,
-            candidate_core_count: usize::from(!member_bags.is_empty()),
-            largest_scc_bags: largest_template_scc_bags,
-            largest_scc_pieces: largest_template_scc_pieces,
-            closed_core_found: family_closed,
-            core_certification_secs: self.core_certification_secs,
-            bridge_search_secs: self.bridge_search_secs,
-            stage_secs: self.total_stage_secs,
-            commit_secs: self.total_commit_secs,
-            template_member_bags: member_bags.len(),
-            template_member_pieces: member_piece_count,
-            template_signature_count: signatures.len(),
-            largest_template_scc_bags,
-            largest_template_scc_pieces,
-            root_reaches_template_family: false,
-            template_attractor_bags: attractor_bags,
-            template_closure_failed_piece_counts: failed_piece_counts,
+        let mut result = if root_reaches_family {
+            self.extract_target_proof(&target, total_start, discover_start)?
+        } else {
+            let metrics = self.compute_metrics();
+            ProofSolveResult {
+                solve_mode: self.solve_mode,
+                used_full_fallback: self.used_full_fallback,
+                root_bag: self.root_bag,
+                bag_nodes: self.materialized_bag_nodes(),
+                piece_nodes: self.piece_nodes,
+                metrics,
+                discover_secs: discover_start.elapsed().as_secs_f64(),
+                propagate_secs: 0.0,
+                total_secs: total_start.elapsed().as_secs_f64(),
+                root_result: RootProofResult {
+                    conclusion: SolveConclusion::Unresolved,
+                    result: NodeResolution::Lost,
+                    best_action: [None; 7],
+                    failing_pieces: Vec::new(),
+                },
+            }
         };
-        Ok(ProofSolveResult {
-            solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
-            root_bag: self.root_bag,
-            bag_nodes: self.materialized_bag_nodes(),
-            piece_nodes: self.piece_nodes,
-            metrics,
-            discover_secs: discover_start.elapsed().as_secs_f64(),
-            propagate_secs: 0.0,
-            total_secs: total_start.elapsed().as_secs_f64(),
-            root_result: RootProofResult {
-                conclusion: SolveConclusion::Unresolved,
-                result: NodeResolution::Lost,
-                best_action: [None; 7],
-                failing_pieces: Vec::new(),
-            },
-        })
+        let metrics = &mut result.metrics;
+        metrics.template_member_bags = member_bags.len();
+        metrics.template_member_pieces = member_piece_count;
+        metrics.template_signature_count = signatures.len();
+        metrics.largest_template_scc_bags = largest_template_scc_bags;
+        metrics.largest_template_scc_pieces = largest_template_scc_pieces;
+        metrics.root_reaches_template_family = root_reaches_family;
+        metrics.template_attractor_bags = attractor_bags;
+        metrics.template_closure_failed_piece_counts = failed_piece_counts;
+        Ok(result)
     }
 
     fn compute_member_scc_metrics(
@@ -3828,10 +3678,6 @@ impl ProofSolver {
         (largest_bags, largest_pieces)
     }
 
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
     #[allow(
         clippy::cast_possible_truncation,
         reason = "Node IDs are checked when interned; extracted graphs are subsets, and each piece has at most the fixed engine placement count of children."
@@ -3928,139 +3774,15 @@ impl ProofSolver {
             }
         }
 
-        let winning_count = bag_nodes.len();
-        let piece_winning_count = piece_nodes.len();
-        let dependency_count = bag_nodes.iter().map(|node| node.parents.len()).sum();
-        let (
-            optimistic_activated_live_bags,
-            optimistic_dormant_child_targets,
-            optimistic_activated_frontier,
-        ) = self.optimistic_activation_metrics();
+        // Every exported node is in the selected winning set. Count only its retained edges.
         let metrics = ProofMetrics {
-            solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
             bag_node_count: bag_nodes.len(),
             piece_node_count: piece_nodes.len(),
-            winning_count,
-            losing_count: 0,
-            piece_winning_count,
-            piece_losing_count: 0,
-            dependency_count,
+            winning_count: bag_nodes.len(),
+            piece_winning_count: piece_nodes.len(),
+            dependency_count: deduped_edges,
             deduped_edge_count: deduped_edges,
-            cache_hits: self.cache_hits,
-            cache_misses: self.cache_misses,
-            geometry_cache_hits: self.geometry_cache_hits.load(AtomicOrdering::Relaxed),
-            geometry_cache_misses: self.geometry_cache_misses.load(AtomicOrdering::Relaxed),
-            board_feature_cache_hits: self.board_feature_cache_hits.load(AtomicOrdering::Relaxed),
-            board_feature_cache_misses: self
-                .board_feature_cache_misses
-                .load(AtomicOrdering::Relaxed),
-            bags_expanded: self.bags_expanded,
-            skipped_dead_bags: self.skipped_dead_bags,
-            parallel_batches_processed: self.parallel_batches_processed,
-            parallel_batch_size: Self::EXPAND_BATCH_SIZE,
-            branches_expanded: self.branches_expanded,
-            branches_skipped_due_to_parent_death: self.branches_skipped_due_to_parent_death,
-            bags_killed_by_first_failed_branch: self.bags_killed_by_first_failed_branch,
-            avg_branches_expanded_per_bag: if self.bags_expanded == 0 {
-                0.0
-            } else {
-                self.branches_expanded as f64 / self.bags_expanded as f64
-            },
-            staged_branches_processed: self.staged_branches_processed,
-            batch_unique_piece_keys: self.batch_unique_piece_keys,
-            batch_unique_bag_keys: self.batch_unique_bag_keys,
-            resolved_children_processed: self.resolved_children_processed,
-            batched_parent_links_appended: self.batched_parent_links_appended,
-            parent_segments_allocated: self.parent_segments.len(),
-            parent_links_stored: self.parent_edges.len(),
-            avg_parent_segments_per_bag: if self.bag_nodes.is_empty() {
-                0.0
-            } else {
-                self.parent_segments.len() as f64 / self.bag_nodes.len() as f64
-            },
-            optimistic_policy_entries: self.optimistic_policy.len(),
-            optimistic_ranked_policy_entries: self.optimistic_policy.len(),
-            optimistic_ranked_policy_capacity: Self::OPTIMISTIC_POLICY_CAPACITY,
-            optimistic_policy_hits: self.optimistic_policy_hits,
-            optimistic_policy_misses: self.optimistic_policy_misses,
-            optimistic_repairs_attempted: self.optimistic_repairs_attempted,
-            optimistic_repairs_succeeded: self.optimistic_repairs_succeeded,
-            optimistic_repairs_failed: self.optimistic_repairs_failed,
-            optimistic_repairs_promoted: self.optimistic_repairs_promoted,
-            optimistic_repairs_demoted: self.optimistic_repairs_demoted,
-            optimistic_reused_ranked_candidates: self.optimistic_reused_ranked_candidates,
-            optimistic_active_parent_links: self.optimistic_active_parent_links,
-            optimistic_popularity_nonzero_bags: self
-                .optimistic_successor_popularity
-                .iter()
-                .filter(|&&value| value > 0)
-                .count(),
-            optimistic_max_successor_popularity: self
-                .optimistic_successor_popularity
-                .iter()
-                .copied()
-                .max()
-                .unwrap_or(0),
-            optimistic_avg_successor_popularity: {
-                let nonzero = self
-                    .optimistic_successor_popularity
-                    .iter()
-                    .copied()
-                    .filter(|&value| value > 0)
-                    .collect::<Vec<_>>();
-                if nonzero.is_empty() {
-                    0.0
-                } else {
-                    nonzero.iter().sum::<usize>() as f64 / nonzero.len() as f64
-                }
-            },
-            optimistic_reorders_using_popularity: self.optimistic_reorders_using_popularity,
-            optimistic_avg_candidates_scanned_per_repair: if self.optimistic_repairs_attempted == 0
-            {
-                0.0
-            } else {
-                self.optimistic_repair_candidates_scanned as f64
-                    / self.optimistic_repairs_attempted as f64
-            },
-            optimistic_avg_rank_position_chosen: if self.optimistic_rank_position_count == 0 {
-                0.0
-            } else {
-                self.optimistic_rank_position_sum as f64
-                    / self.optimistic_rank_position_count as f64
-            },
-            optimistic_max_repairs_on_single_piece: self.optimistic_max_repairs_on_single_piece,
-            optimistic_activated_live_bags,
-            optimistic_dormant_child_targets,
-            optimistic_activated_frontier,
-            optimistic_novel_activations: self.optimistic_novel_activations,
-            optimistic_reuse_activations: self.optimistic_reuse_activations,
-            optimistic_repairs_reusing_known_successor: self
-                .optimistic_repairs_reusing_known_successor,
-            optimistic_repairs_forcing_novel_activation: self
-                .optimistic_repairs_forcing_novel_activation,
-            optimistic_fallback_triggered: self.optimistic_fallback_triggered,
-            optimistic_expand_proposal_secs: self.optimistic_expand_proposal_secs,
-            optimistic_repair_proposal_secs: self.optimistic_repair_proposal_secs,
-            optimistic_repair_batches_processed: self.optimistic_repair_batches_processed,
-            optimistic_expand_proposals_revalidated: self.optimistic_expand_proposals_revalidated,
-            optimistic_repair_proposals_revalidated: self.optimistic_repair_proposals_revalidated,
-            candidate_core_count: self.candidate_core_count,
-            largest_scc_bags: self.largest_scc_bags,
-            largest_scc_pieces: self.largest_scc_pieces,
-            closed_core_found: self.closed_core_found,
-            core_certification_secs: self.core_certification_secs,
-            bridge_search_secs: self.bridge_search_secs,
-            stage_secs: self.total_stage_secs,
-            commit_secs: self.total_commit_secs,
-            template_member_bags: 0,
-            template_member_pieces: 0,
-            template_signature_count: 0,
-            largest_template_scc_bags: 0,
-            largest_template_scc_pieces: 0,
-            root_reaches_template_family: false,
-            template_attractor_bags: 0,
-            template_closure_failed_piece_counts: [0; 7],
+            ..self.search_metrics()
         };
         let root_bag = bag_remap[self.root_bag as usize]
             .ok_or_else(|| anyhow::anyhow!("root bag missing from target proof"))?;
@@ -4094,10 +3816,6 @@ impl ProofSolver {
         })
     }
 
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
     fn compute_metrics(&self) -> ProofMetrics {
         let winning_count = self
             .bag_nodes
@@ -4111,7 +3829,25 @@ impl ProofSolver {
             .filter(|node| node.resolution == NodeResolution::Won)
             .count();
         let piece_losing_count = self.piece_nodes.len().saturating_sub(piece_winning_count);
-        let dependency_count = self.dependency_count();
+        ProofMetrics {
+            bag_node_count: self.bag_nodes.len(),
+            piece_node_count: self.piece_nodes.len(),
+            winning_count,
+            losing_count,
+            piece_winning_count,
+            piece_losing_count,
+            dependency_count: self.dependency_count(),
+            deduped_edge_count: self.deduped_edges,
+            ..self.search_metrics()
+        }
+    }
+
+    /// Work performed by the entire search, independent of which graph is exported.
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "The average branch count is an approximate reporting statistic."
+    )]
+    fn search_metrics(&self) -> ProofMetrics {
         let (
             optimistic_activated_live_bags,
             optimistic_dormant_child_targets,
@@ -4121,14 +3857,6 @@ impl ProofSolver {
         ProofMetrics {
             solve_mode: self.solve_mode,
             used_full_fallback: self.used_full_fallback,
-            bag_node_count: self.bag_nodes.len(),
-            piece_node_count: self.piece_nodes.len(),
-            winning_count,
-            losing_count,
-            piece_winning_count,
-            piece_losing_count,
-            dependency_count,
-            deduped_edge_count: self.deduped_edges,
             cache_hits: self.cache_hits,
             cache_misses: self.cache_misses,
             geometry_cache_hits: self.geometry_cache_hits.load(AtomicOrdering::Relaxed),
@@ -4235,14 +3963,7 @@ impl ProofSolver {
             bridge_search_secs: self.bridge_search_secs,
             stage_secs: self.total_stage_secs,
             commit_secs: self.total_commit_secs,
-            template_member_bags: 0,
-            template_member_pieces: 0,
-            template_signature_count: 0,
-            largest_template_scc_bags: 0,
-            largest_template_scc_pieces: 0,
-            root_reaches_template_family: false,
-            template_attractor_bags: 0,
-            template_closure_failed_piece_counts: [0; 7],
+            ..ProofMetrics::default()
         }
     }
 
@@ -4282,19 +4003,6 @@ impl ProofSolver {
             + self.parent_segments.len() * std::mem::size_of::<ParentSegment>()
     }
 
-    fn compute_board_features(&self, board: TetrisBoard<10, 20>) -> BoardFeatures {
-        let heights = board.heights();
-        BoardFeatures {
-            height: board.height(),
-            holes: board.total_holes(),
-            cells: board.count(),
-            roughness: board_surface_roughness(board),
-            height_spread: board_height_spread(board),
-            turning_points: Self::count_turning_points(heights),
-            max_well_depth: Self::max_well_depth(heights),
-        }
-    }
-
     fn board_features(&self, board: TetrisBoard<10, 20>) -> BoardFeatures {
         if let Some(features) = self.board_features.get(&board) {
             self.board_feature_cache_hits
@@ -4303,7 +4011,7 @@ impl ProofSolver {
         }
         self.board_feature_cache_misses
             .fetch_add(1, AtomicOrdering::Relaxed);
-        let features = self.compute_board_features(board);
+        let features = Self::compute_board_features_for(board);
         self.board_features.insert(board, features);
         features
     }
@@ -6325,6 +6033,27 @@ mod tests {
     }
 
     #[test]
+    fn board_feature_cache_computes_once_and_reports_hits_and_misses() {
+        let solver = ProofSolver::new(single_o_config());
+        let mut board = solver.config.root.board;
+        let before = solver.compute_metrics();
+        let placement = <TetrisPiecePlacement<10>>::all_from_piece(TetrisPiece::O)[0];
+        assert!(!board.apply_piece_placement(placement).is_lost);
+        let expected = ProofSolver::compute_board_features_for(board);
+        assert_eq!(solver.board_features(board), expected);
+        assert_eq!(solver.board_features(board), expected);
+        let after = solver.compute_metrics();
+        assert_eq!(
+            after.board_feature_cache_misses,
+            before.board_feature_cache_misses + 1
+        );
+        assert_eq!(
+            after.board_feature_cache_hits,
+            before.board_feature_cache_hits + 1
+        );
+    }
+
+    #[test]
     fn extracted_graph_counts_exclude_unselected_nodes_but_keep_search_work() -> Result<()> {
         // A synthetic graph isolates accounting from geometric reachability.
         let mut solver = ProofSolver::new(SolverConfig::default());
@@ -6434,5 +6163,30 @@ mod tests {
         assert_eq!(result.solve_mode, SolveMode::TemplateKernel);
         assert_eq!(result.root_result.conclusion, SolveConclusion::Unresolved);
         assert!(!result.metrics.root_reaches_template_family);
+        let metrics = &result.metrics;
+        assert_eq!(metrics.bag_node_count, result.bag_nodes.len());
+        assert_eq!(metrics.piece_node_count, result.piece_nodes.len());
+        assert_eq!(
+            metrics.losing_count,
+            result
+                .bag_nodes
+                .iter()
+                .filter(|bag| bag.resolution == NodeResolution::Lost)
+                .count()
+        );
+        assert_eq!(
+            metrics.piece_losing_count,
+            result
+                .piece_nodes
+                .iter()
+                .filter(|piece| piece.resolution == NodeResolution::Lost)
+                .count()
+        );
+        assert_eq!(metrics.solve_mode, SolveMode::TemplateKernel);
+        assert_eq!(metrics.largest_scc_bags, metrics.largest_template_scc_bags);
+        assert_eq!(
+            metrics.largest_scc_pieces,
+            metrics.largest_template_scc_pieces
+        );
     }
 }

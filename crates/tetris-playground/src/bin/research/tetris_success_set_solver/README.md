@@ -41,6 +41,10 @@ completed-certificate claim.
 the configuration, root, source revision, verification output, and artifacts together. A positive
 result at the empty/full-bag seed must include verified closure over every legal next piece.
 
+Node, edge and dependency counts describe the exported graph. Cache, expansion and timing
+statistics cover all search work, including states outside an extracted winning set. Template
+statistics describe the sampled family even when its closure remains unresolved.
+
 ## Modules
 
 | File | Responsibility |
