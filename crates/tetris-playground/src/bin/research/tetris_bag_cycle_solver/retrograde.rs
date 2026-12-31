@@ -1,10 +1,11 @@
 use rustc_hash::FxHashMap;
 use tetris_game::{TetrisBoard, TetrisPieceBagState};
 
+use tetris_playground::bags::PIECES_PER_BAG;
+
 use crate::config::SolverConfig;
 use crate::solver::{
-    RootDiagnostics, RootPieceDiagnostic, RootPieceStatus, RootProgress, SolveResult, SolveStats,
-    WitnessEntry,
+    RootDiagnostics, RootPieceStatus, RootProgress, SolveResult, SolveStats, WitnessEntry,
 };
 use crate::state::{BoardCache, BoardId, WitnessKey};
 use crate::transition::TransitionCache;
@@ -97,7 +98,7 @@ impl RetrogradeSolver {
         self.expand_universe();
 
         let mut winning = vec![false; self.states.len()];
-        let mut depth = vec![u32::MAX; self.states.len()];
+        let mut root_diagnostics = None;
         let mut policy = FxHashMap::default();
         let mut target_hits = 0;
         let mut root_progress = RootProgress::default();
@@ -109,81 +110,62 @@ impl RetrogradeSolver {
             let state = self.states[state_id as usize];
             let board = self.boards.boards[state.board_id as usize];
             if state.plies_remaining == 0 {
-                if self.config.target_contains(&board) {
-                    winning[state_id as usize] = true;
-                    depth[state_id as usize] = 0;
-                }
+                winning[state_id as usize] = self.config.target_contains(&board);
                 continue;
             }
 
-            let mut witnesses = Vec::new();
-            let mut worst_child_depth = 0;
-            let mut state_is_winning = true;
-
+            // Every edge consumes one ply and only depth zero can reach the target.
+            // All winning replies have the same depth. Keep the first in catalog order.
+            let mut replies = [None; PIECES_PER_BAG];
+            let mut all_proven = true;
             for piece in state.bag.iter_pieces() {
-                let piece_edges =
-                    &self.edges[state_id as usize].piece_edges[piece.index() as usize];
-                let best = piece_edges
-                    .iter()
-                    .filter(|edge| winning[edge.succ as usize])
-                    .min_by_key(|edge| depth[edge.succ as usize])
-                    .copied();
-
-                let Some(best) = best else {
-                    state_is_winning = false;
-                    break;
-                };
-
-                let child_state = self.states[best.succ as usize];
-                let terminal = child_state.plies_remaining == 0;
-                witnesses.push((
-                    piece,
-                    WitnessEntry {
-                        placement_index: best.placement_index,
-                        child_board_id: (!terminal).then_some(child_state.board_id),
+                let index = piece.index() as usize;
+                let edges = &self.edges[state_id as usize].piece_edges[index];
+                if let Some(edge) = edges.iter().find(|edge| winning[edge.succ as usize]) {
+                    let child = self.states[edge.succ as usize];
+                    let terminal = child.plies_remaining == 0;
+                    replies[index] = Some(WitnessEntry {
+                        placement_index: edge.placement_index,
+                        child_board_id: (!terminal).then_some(child.board_id),
                         terminal,
-                    },
-                ));
-                worst_child_depth = worst_child_depth.max(depth[best.succ as usize]);
+                    });
+                } else {
+                    all_proven = false;
+                    if state_id != root_state_id {
+                        break;
+                    }
+                }
             }
 
-            if state_is_winning {
-                winning[state_id as usize] = true;
-                depth[state_id as usize] = worst_child_depth.saturating_add(1);
-                if let Some(cycles_remaining) =
-                    cycles_remaining_from_plies(state.plies_remaining, state.bag)
-                {
-                    for (piece, witness) in witnesses {
-                        if witness.terminal {
-                            target_hits += 1;
-                        }
-                        policy.insert(
-                            WitnessKey::new(state.board_id, state.bag, cycles_remaining, piece),
-                            witness,
-                        );
-                    }
-                }
-                if state_id == root_state_id {
-                    for piece in state.bag.iter_pieces() {
-                        root_progress.statuses[piece.index() as usize] = RootPieceStatus::Proven;
-                    }
-                }
-            } else if state_id == root_state_id {
-                for piece in state.bag.iter_pieces() {
-                    let piece_edges =
-                        &self.edges[state_id as usize].piece_edges[piece.index() as usize];
-                    let piece_is_proven =
-                        piece_edges.iter().any(|edge| winning[edge.succ as usize]);
-                    root_progress.statuses[piece.index() as usize] = if piece_is_proven {
+            // Report individual replies even when a different draw loses the root.
+            if state_id == root_state_id {
+                root_diagnostics = Some(RootDiagnostics::from_witnesses(state.bag, |branch| {
+                    let index = branch.piece.index() as usize;
+                    root_progress.statuses[index] = if replies[index].is_some() {
                         RootPieceStatus::Proven
                     } else {
                         RootPieceStatus::Failed
                     };
+                    replies[index]
+                }));
+            }
+            if !all_proven {
+                continue;
+            }
+            winning[state_id as usize] = true;
+            if let Some(cycles) = cycles_remaining_from_plies(state.plies_remaining, state.bag) {
+                for piece in state.bag.iter_pieces() {
+                    let reply = replies[piece.index() as usize].expect("every draw has a reply");
+                    target_hits += u64::from(reply.terminal);
+                    policy.insert(
+                        WitnessKey::new(state.board_id, state.bag, cycles, piece),
+                        reply,
+                    );
                 }
             }
         }
 
-        let mut stats = SolveStats {
+        let stats = SolveStats {
             nodes_explored: self.states.len() as u64,
             target_hits,
             deepest_ply_reached: plies_remaining,
@@ -200,14 +182,6 @@ impl RetrogradeSolver {
             transition: self.transitions.stats(),
             ..SolveStats::default()
         };
-        stats.transition_cache_entries = self.transitions.len();
-
-        let root_diagnostics = Some(root_diagnostics_from_policy(
-            root_board_id,
-            initial_bag,
-            plies_remaining,
-            &policy,
-        ));
 
         SolveResult {
             winning: winning[root_state_id as usize],
@@ -286,53 +260,6 @@ fn cycles_remaining_from_plies(plies_remaining: u32, bag: TetrisPieceBagState) -
     Some(completed_full_bags / 7 + 1)
 }
 
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-)]
-fn root_diagnostics_from_policy(
-    root_board_id: BoardId,
-    root_bag: TetrisPieceBagState,
-    root_plies_remaining: u32,
-    policy: &FxHashMap<WitnessKey, WitnessEntry>,
-) -> RootDiagnostics {
-    let cycles_remaining = cycles_remaining_from_plies(root_plies_remaining, root_bag).unwrap_or(0);
-    let mut pieces = Vec::new();
-    let mut proven_pieces = 0;
-
-    for piece in root_bag.iter_pieces() {
-        let witness = policy.get(&WitnessKey::new(
-            root_board_id,
-            root_bag,
-            cycles_remaining,
-            piece,
-        ));
-        if witness.is_some() {
-            proven_pieces += 1;
-        }
-        pieces.push(RootPieceDiagnostic {
-            piece_index: piece.index(),
-            piece_name: piece.to_string(),
-            proven: witness.is_some(),
-            placement_index: witness.map(|entry| entry.placement_index),
-        });
-    }
-
-    let total_pieces = pieces.len();
-    let piece_coverage = if total_pieces == 0 {
-        1.0
-    } else {
-        proven_pieces as f64 / total_pieces as f64
-    };
-
-    RootDiagnostics {
-        proven_pieces,
-        total_pieces,
-        piece_coverage,
-        pieces,
-    }
-}
-
 #[cfg(test)]
 mod tests {
 
@@ -395,5 +322,76 @@ mod tests {
 
         assert_eq!(result.lines_cleared, 1);
         assert_eq!(board, TetrisBoard::<10, 20>::new());
+    }
+
+    #[test]
+    fn reports_each_initial_draw_even_when_the_other_order_fails() {
+        let config = SolverConfig {
+            bag_cycles: 1,
+            admissibility: BoardAdmissibility {
+                max_height: 2,
+                max_holes: 0,
+                ..BoardAdmissibility::default()
+            },
+            target_mode: TargetMode::LowClean,
+            closed_set_admissibility: BoardAdmissibility::default(),
+        };
+        let mut mixed = 0;
+        let mut checked = 0;
+        for first in TetrisPiece::all() {
+            for second in TetrisPiece::all() {
+                if first.index() >= second.index() {
+                    continue;
+                }
+                checked += 1;
+                let bag = TetrisPieceBagState::from_pieces([first, second]);
+                let result = solve_state_with_retrograde(config, TetrisBoard::new(), bag, 2);
+                let root = result.root_diagnostics.expect("two possible draws");
+                assert_eq!(root.pieces.len(), 2);
+                assert_eq!(root.total_pieces, 2);
+                let mut expected = 0;
+                for (entry, (a, b)) in root.pieces.iter().zip([(first, second), (second, first)]) {
+                    // Replay both placements directly. No cache, branch ordering or policy lookup.
+                    let mut valid = Vec::new();
+                    for &move_a in <TetrisPiecePlacement<10>>::all_from_piece(a) {
+                        let mut board = TetrisBoard::<10, 20>::new();
+                        if board.apply_piece_placement(move_a).is_lost
+                            || board.height() > 2
+                            || board.total_holes() != 0
+                        {
+                            continue;
+                        }
+                        if <TetrisPiecePlacement<10>>::all_from_piece(b)
+                            .iter()
+                            .any(|&move_b| {
+                                let mut next = board;
+                                !next.apply_piece_placement(move_b).is_lost
+                                    && next.height() <= 2
+                                    && next.total_holes() == 0
+                            })
+                        {
+                            valid.push(move_a.index());
+                        }
+                    }
+                    assert_eq!(entry.piece_index, a.index());
+                    assert_eq!(entry.piece_name, a.to_string());
+                    assert_eq!(entry.proven, !valid.is_empty(), "order {a} then {b}");
+                    assert_eq!(entry.placement_index, valid.first().copied());
+                    expected += usize::from(!valid.is_empty());
+                }
+                mixed += usize::from(expected == 1);
+                assert_eq!(root.proven_pieces, expected);
+                assert_eq!(root.piece_coverage, [0.0, 0.5, 1.0][expected]);
+                assert_eq!(result.root_progress.proven_count(), expected);
+                assert_eq!(result.root_progress.failed_count(), 2 - expected);
+                assert_eq!(result.winning, expected == 2);
+                for piece in [first, second] {
+                    let key = WitnessKey::new(0, bag, 1, piece);
+                    assert_eq!(result.policy.contains_key(&key), result.winning);
+                }
+            }
+        }
+        assert_eq!(checked, 21);
+        assert!(mixed > 0);
     }
 }

@@ -4,6 +4,8 @@ use rustc_hash::FxHashMap;
 use serde::Serialize;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
 
+use tetris_playground::bags::{PIECES_PER_BAG, PieceBranch, piece_branches};
+
 use crate::config::SolverConfig;
 use crate::state::{BoardCache, BoardId, MemoKey, WitnessKey};
 use crate::transition::{BoardTransition, TransitionCache, TransitionStats};
@@ -56,6 +58,37 @@ pub struct RootDiagnostics {
     pub pieces: Vec<RootPieceDiagnostic>,
 }
 
+impl RootDiagnostics {
+    pub fn from_witnesses(
+        bag: TetrisPieceBagState,
+        mut witness: impl FnMut(PieceBranch) -> Option<WitnessEntry>,
+    ) -> Self {
+        let total = bag.count();
+        let mut proven = 0u8;
+        let mut pieces = Vec::with_capacity(usize::from(total));
+        for branch in piece_branches(bag) {
+            let placement_index = witness(branch).map(|entry| entry.placement_index);
+            proven += u8::from(placement_index.is_some());
+            pieces.push(RootPieceDiagnostic {
+                piece_index: branch.piece.index(),
+                piece_name: branch.piece.to_string(),
+                proven: placement_index.is_some(),
+                placement_index,
+            });
+        }
+        Self {
+            proven_pieces: usize::from(proven),
+            total_pieces: usize::from(total),
+            piece_coverage: if total == 0 {
+                1.0
+            } else {
+                f64::from(proven) / f64::from(total)
+            },
+            pieces,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum RootPieceStatus {
     NotStarted,
@@ -77,13 +110,13 @@ impl RootPieceStatus {
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct RootProgress {
-    pub statuses: [RootPieceStatus; 7],
+    pub statuses: [RootPieceStatus; PIECES_PER_BAG],
 }
 
 impl Default for RootProgress {
     fn default() -> Self {
         Self {
-            statuses: [RootPieceStatus::NotStarted; 7],
+            statuses: [RootPieceStatus::NotStarted; PIECES_PER_BAG],
         }
     }
 }
@@ -398,48 +431,14 @@ impl Solver {
         })
     }
 
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
     fn diagnose_root_piece_coverage(&mut self) -> RootDiagnostics {
         let bag = TetrisPieceBagState::full();
         let cycles = self.config.bag_cycles;
         let board_id = self.empty_board_id;
         let board = self.boards.boards[board_id as usize];
-        let mut pieces = Vec::new();
-        let mut proven_pieces = 0;
-        for piece in bag.iter_pieces() {
-            let mut next_bag = bag;
-            next_bag.remove(piece);
-            if next_bag.empty() {
-                next_bag.fill();
-            }
-            let witness = self.prove_piece_branch(board_id, board, bag, cycles, piece, next_bag);
-            if witness.is_some() {
-                proven_pieces += 1;
-            }
-            pieces.push(RootPieceDiagnostic {
-                piece_index: piece.index(),
-                piece_name: piece.to_string(),
-                proven: witness.is_some(),
-                placement_index: witness.map(|entry| entry.placement_index),
-            });
-        }
-
-        let total_pieces = pieces.len();
-        let piece_coverage = if total_pieces == 0 {
-            1.0
-        } else {
-            proven_pieces as f64 / total_pieces as f64
-        };
-
-        RootDiagnostics {
-            proven_pieces,
-            total_pieces,
-            piece_coverage,
-            pieces,
-        }
+        RootDiagnostics::from_witnesses(bag, |branch| {
+            self.prove_piece_branch(board_id, board, bag, cycles, branch.piece, branch.next_bag)
+        })
     }
 
     #[allow(

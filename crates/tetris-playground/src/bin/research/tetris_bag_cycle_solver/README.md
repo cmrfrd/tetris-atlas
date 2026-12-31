@@ -136,6 +136,13 @@ count of distinct terminal witness branches in the final policy that reach the
 empty board. The solver does not enumerate every possible player path; it stores
 one witness placement per proven obligation.
 
+For either algorithm, `root_coverage` counts initial draws with a reply that
+covers all later draws through the target horizon. A single losing draw makes
+the root lose, even if other draws have replies. Retrograde reports these
+individual replies separately and stores policy entries only for states where
+every draw succeeds. DFS `root_status` describes the initial short-circuit
+search and can leave draws unvisited before its separate coverage pass.
+
 The periodic DFS progress line also reports partial completion signals:
 
 ```text
