@@ -20,7 +20,10 @@
 //! | cell_count          | u32 LE      | 4     |
 //!
 //! The board is serialized as a flat 200-element array (10 cols x 20 rows,
-//! column-major order) of 0/1 values.
+//! column-major order) of 0/1 values, bottom row first. Board and cell count
+//! describe the state before the move. Height and both line counts describe the
+//! result. The piece is its one-hot mask and the placement is its orientation index.
+//! Keep the layout in sync with the companion Python reader in trajectory.py.
 //!
 //! ## Usage
 //!
@@ -48,26 +51,17 @@ const LOG_EVERY: usize = 10_000;
 const FLUSH_EVERY: usize = 1_000;
 const OUTPUT_FILE: &str = "artifacts/data/state_trajectory.bin";
 
-/// Per-record size in bytes: 200 (board) + 1 (piece) + 1 (placement) + 4*4 (u32 fields) = 218
-const RECORD_SIZE: usize = 200 + 1 + 1 + 4 * 4;
+const BOARD_CELLS: usize = StandardTetris::COLS * StandardTetris::ROWS;
+const RECORD_SIZE: usize = BOARD_CELLS + 2 + 4 * size_of::<u32>();
 
-const fn filter_fn(state: &BeamTetrisState) -> bool {
-    let _ = state;
-    true
-}
-
-#[allow(
-    clippy::needless_range_loop,
-    reason = "Indices align board coordinates or parallel buffers; retain the existing traversal and independent reference calculation."
-)]
-fn board_to_flat_array(board: TetrisBoard<10, 20>) -> [u8; 200] {
-    let limbs = board.as_limbs();
-    let mut flat = [0u8; 200];
-    let mut i = 0;
-    for col in 0..StandardTetris::COLS {
-        for row in 0..StandardTetris::ROWS {
-            flat[i] = ((limbs[col] >> row) & 1) as u8;
-            i += 1;
+fn board_to_flat_array(board: TetrisBoard<10, 20>) -> [u8; BOARD_CELLS] {
+    let mut flat = [0; BOARD_CELLS];
+    for (dest, &column) in flat
+        .chunks_exact_mut(StandardTetris::ROWS)
+        .zip(board.as_limbs())
+    {
+        for (row, cell) in dest.iter_mut().enumerate() {
+            *cell = ((column >> row) & 1) as u8;
         }
     }
     flat
@@ -75,8 +69,8 @@ fn board_to_flat_array(board: TetrisBoard<10, 20>) -> [u8; 200] {
 
 /// Write one record as raw bytes into the buffer.
 fn write_record(
-    writer: &mut BufWriter<File>,
-    board: &[u8; 200],
+    writer: &mut impl Write,
+    board: &[u8; BOARD_CELLS],
     piece: u8,
     placement: u8,
     height: u32,
@@ -85,8 +79,7 @@ fn write_record(
     cell_count: u32,
 ) -> std::io::Result<()> {
     writer.write_all(board)?;
-    writer.write_all(&[piece])?;
-    writer.write_all(&[placement])?;
+    writer.write_all(&[piece, placement])?;
     writer.write_all(&height.to_le_bytes())?;
     writer.write_all(&lines_cleared.to_le_bytes())?;
     writer.write_all(&cumulative_lines.to_le_bytes())?;
@@ -103,8 +96,7 @@ fn main() {
 
     let mut game = <TetrisGame>::new();
     let mut search =
-        TetrisBeamSearch::<BEAM_WIDTH, MAX_DEPTH, MAX_MOVES>::new(height_mse_beam_tetris_score)
-            .with_filter(filter_fn);
+        TetrisBeamSearch::<BEAM_WIDTH, MAX_DEPTH, MAX_MOVES>::new(height_mse_beam_tetris_score);
 
     // Ensure output directory exists
     if let Some(parent) = std::path::Path::new(OUTPUT_FILE).parent() {
@@ -182,4 +174,40 @@ fn main() {
     let file_size_mb = (total_steps as f64 * RECORD_SIZE as f64) / (1024.0 * 1024.0);
     println!("Recorded {total_steps} steps in {elapsed:.1}s ({file_size_mb:.1} MB)");
     println!("Wrote trajectory to {OUTPUT_FILE}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trajectory_offsets_match_the_python_reader() -> std::io::Result<()> {
+        let mut board = TetrisBoard::new();
+        board.set_bit(0, 0);
+        board.set_bit(3, 9);
+        board.set_bit(9, 19);
+        let mut bytes = vec![];
+        write_record(
+            &mut bytes,
+            &board_to_flat_array(board),
+            64,
+            37,
+            19,
+            2,
+            0x1234_5678,
+            3,
+        )?;
+        assert_eq!(bytes.len(), RECORD_SIZE);
+        assert_eq!(bytes.len(), 218);
+        for (index, &cell) in bytes[..200].iter().enumerate() {
+            assert_eq!(cell, u8::from(matches!(index, 0 | 69 | 199)));
+        }
+        assert_eq!(
+            &bytes[200..],
+            &[
+                64, 37, 19, 0, 0, 0, 2, 0, 0, 0, 0x78, 0x56, 0x34, 0x12, 3, 0, 0, 0
+            ]
+        );
+        Ok(())
+    }
 }

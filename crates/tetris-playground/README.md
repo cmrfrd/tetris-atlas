@@ -69,6 +69,17 @@ show that its sequence is impossible.
 | `tetris_state_trajectory` | State-trajectory visualization | None |
 | `tetris_cli` | Interactive ML-backed game CLI | `ml` |
 
+The [trajectory recorder](src/bin/visualizations/state_trajectory/main.rs) writes
+`artifacts/data/state_trajectory.bin`. Run the companion scripts from the workspace root with
+`uv run --script`. All four views share [record decoding and PCA](src/bin/visualizations/state_trajectory/trajectory.py).
+The reader rejects partial records. Pass `--no-show` to the 3D plot script for headless HTML export.
+Its axes describe variation about zero after scaling
+the features, including transitions at the walls, floor and ceiling.
+
+```sh
+uv run --script crates/tetris-playground/src/bin/visualizations/state_trajectory/test_trajectory.py
+```
+
 ## Atlas builders
 
 | Binary | Purpose | Required features |
