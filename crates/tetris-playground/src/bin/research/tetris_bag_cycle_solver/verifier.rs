@@ -151,42 +151,12 @@ pub fn verify_witness_policy(
 #[cfg(test)]
 mod tests {
     use rustc_hash::FxHashMap;
-    use tetris_game::{TetrisBoard, TetrisPiece};
+    use tetris_game::TetrisPiece;
 
-    use crate::config::{BoardAdmissibility, TargetMode};
+    use crate::fixtures::{empty_target_config, single_i_bag, single_i_clear_board};
     use crate::solver::WitnessEntry;
 
     use super::*;
-
-    fn single_i_clear_board() -> TetrisBoard<10, 20> {
-        let mut board = TetrisBoard::<10, 20>::new();
-        for col in 4..10 {
-            board.set_bit(col, 0);
-        }
-        board
-    }
-
-    fn single_i_bag() -> TetrisPieceBagState {
-        TetrisPieceBagState::try_from(TetrisPiece::I.mask()).expect("valid bag mask")
-    }
-
-    fn single_i_horizontal_left() -> TetrisPiecePlacement<10> {
-        <TetrisPiecePlacement<10>>::all_from_piece(TetrisPiece::I)[0]
-    }
-
-    fn empty_target_config() -> SolverConfig {
-        SolverConfig {
-            bag_cycles: 1,
-            admissibility: BoardAdmissibility {
-                max_height: 1,
-                max_holes: 0,
-                max_roughness: u32::MAX,
-                max_count: 6,
-            },
-            target_mode: TargetMode::Empty,
-            closed_set_admissibility: BoardAdmissibility::default(),
-        }
-    }
 
     #[test]
     fn verifier_accepts_terminal_empty_reset_witness() {
@@ -194,7 +164,7 @@ mod tests {
         let mut boards = BoardCache::new();
         let root_id = boards.get_or_insert(single_i_clear_board());
         let bag = single_i_bag();
-        let placement = single_i_horizontal_left();
+        let placement = <TetrisPiecePlacement<10>>::all_from_piece(TetrisPiece::I)[0];
         let mut policy = FxHashMap::default();
         policy.insert(
             WitnessKey::new(root_id, bag, 1, TetrisPiece::I),

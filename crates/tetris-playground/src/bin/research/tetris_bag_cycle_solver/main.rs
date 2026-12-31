@@ -415,3 +415,36 @@ fn command_output(program: &str, args: &[&str]) -> Option<String> {
     }
     Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
+
+#[cfg(test)]
+mod fixtures {
+    use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState};
+
+    use crate::config::{BoardAdmissibility, SolverConfig, TargetMode};
+
+    pub fn single_i_clear_board() -> TetrisBoard<10, 20> {
+        let mut board = TetrisBoard::<10, 20>::new();
+        for col in 4..10 {
+            board.set_bit(col, 0);
+        }
+        board
+    }
+
+    pub fn single_i_bag() -> TetrisPieceBagState {
+        TetrisPieceBagState::from_pieces([TetrisPiece::I])
+    }
+
+    pub fn empty_target_config() -> SolverConfig {
+        SolverConfig {
+            bag_cycles: 1,
+            admissibility: BoardAdmissibility {
+                max_height: 1,
+                max_holes: 0,
+                max_count: 6,
+                ..BoardAdmissibility::default()
+            },
+            target_mode: TargetMode::Empty,
+            closed_set_admissibility: BoardAdmissibility::default(),
+        }
+    }
+}

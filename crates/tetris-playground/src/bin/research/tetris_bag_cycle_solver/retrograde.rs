@@ -262,25 +262,13 @@ fn cycles_remaining_from_plies(plies_remaining: u32, bag: TetrisPieceBagState) -
 
 #[cfg(test)]
 mod tests {
-
     use tetris_game::{TetrisPiece, TetrisPiecePlacement};
 
     use crate::config::{BoardAdmissibility, TargetMode};
+    use crate::fixtures::{empty_target_config, single_i_bag, single_i_clear_board};
     use crate::verifier::verify_witness_policy;
 
     use super::*;
-
-    fn single_i_clear_board() -> TetrisBoard<10, 20> {
-        let mut board = TetrisBoard::<10, 20>::new();
-        for col in 4..10 {
-            board.set_bit(col, 0);
-        }
-        board
-    }
-
-    fn single_i_bag() -> TetrisPieceBagState {
-        TetrisPieceBagState::try_from(TetrisPiece::I.mask()).expect("valid bag mask")
-    }
 
     #[test]
     fn cycles_remaining_from_plies_tracks_partial_bag_state() {
@@ -294,18 +282,7 @@ mod tests {
 
     #[test]
     fn retrograde_solves_one_piece_empty_reset() {
-        let config = SolverConfig {
-            bag_cycles: 1,
-            admissibility: BoardAdmissibility {
-                max_height: 1,
-                max_holes: 0,
-                max_roughness: u32::MAX,
-                max_count: 6,
-            },
-            target_mode: TargetMode::Empty,
-            closed_set_admissibility: BoardAdmissibility::default(),
-        };
-
+        let config = empty_target_config();
         let result = solve_state_with_retrograde(config, single_i_clear_board(), single_i_bag(), 1);
 
         assert!(result.winning);
