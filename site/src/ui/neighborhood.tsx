@@ -116,7 +116,7 @@ const Choice = memo(function Choice({
     <g
       className="choice"
       role="button"
-      tabIndex={tabIndex}
+      tabIndex={disabled ? -1 : tabIndex}
       data-piece={piece}
       data-path={code}
       data-target={edge.to}
@@ -149,6 +149,7 @@ const Choice = memo(function Choice({
         if (!next) return;
         // Consume boundary arrows too, so they never trigger game shortcuts.
         e.preventDefault();
+        if (disabled) return;
         e.currentTarget.ownerSVGElement
           ?.querySelector<SVGGElement>(`.choice[data-path="${next.code}"]`)
           ?.focus({ preventScroll: true });
@@ -218,7 +219,6 @@ export function Neighborhood() {
     trace,
     attach,
     active,
-    disabled,
     preview,
     expansion: current,
     layout: { root, branches },
@@ -229,7 +229,7 @@ export function Neighborhood() {
     size: { width, height },
   } = Camera.get();
   const { visible: node, live, next } = Inspection.get();
-  const { drawDepth: depth } = Explorer.get();
+  const { drawDepth: depth, canDraw } = Explorer.get();
   const { displayed, awaitingPosition } = Navigation.get();
   const main = displayed?.selected;
   const matches = preview ? branches.filter((b) => b.edge.to === preview.edge.to) : [];
@@ -261,7 +261,7 @@ export function Neighborhood() {
                     branch={b}
                     tabIndex={b === tabStop ? 0 : -1}
                     live={live}
-                    disabled={disabled}
+                    disabled={!canDraw}
                     selected={main === b.edge || b === active}
                     highlighted={b === preview}
                     playing={b.edge === next}
@@ -282,7 +282,7 @@ export function Neighborhood() {
           </g>
         </svg>
         {active && <PathPreview branch={active} matches={matches} ref={attach} key={active.code} />}
-        {depth > 1 && !disabled && !current?.replies && (
+        {depth > 1 && canDraw && !current?.replies && (
           <span className="depth-status" role="status">
             {current ? 'Couldn’t load later draws.' : 'Tracing draws…'}
           </span>

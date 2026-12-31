@@ -1,4 +1,4 @@
-import { Model } from '@expressive/mvc';
+import { def, Model } from '@expressive/mvc';
 import { stateId } from '../engine/state-id';
 import type { RecordNode } from '../engine/archive';
 import { projectPartition, routeTo } from '../engine/network';
@@ -42,6 +42,16 @@ export class Explorer extends Model {
   private _motion = 0;
   private _draw = new Set<(time: number, fraction: number) => void>();
 
+  // Commands can run twice before Expressive flushes a render. Read the live
+  // flags on every access, just like Navigation.awaitingPosition.
+  readonly canDraw = def<boolean>(() => ({
+    get(model) {
+      const { navigation, busy, moving, error } = model as Explorer;
+      return !!navigation.displayed && !navigation.awaitingPosition && !busy && !moving && !error;
+    },
+    set: false,
+  }));
+
   private request(command: PlayCommand) {
     this.navigation.cancel();
     this._clock?.stop();
@@ -61,10 +71,10 @@ export class Explorer extends Model {
   }
 
   private fail(message: string) {
+    this.busy = false;
     this.pause();
     this.navigation.cancel();
     this.error = message;
-    this.busy = false;
     window.clearTimeout(this._timeout);
     this._worker?.terminate();
   }
@@ -173,14 +183,14 @@ export class Explorer extends Model {
 
   selectPath(path: readonly Edge[], inspectOnly = this.navigation.browsing) {
     const { navigation } = this;
-    if (navigation.awaitingPosition || this.busy || this.error) return;
     if (inspectOnly) {
-      if (!navigation.archive) return;
+      // Inspecting a successor may pause an in-flight piece without playing it.
+      if (!navigation.archive || navigation.awaitingPosition || this.busy || this.error) return;
       const opening = navigation.follow(path);
       if (opening) this.pause();
       return;
     }
-    if (this.moving || !navigation.accepts(path)) return;
+    if (!this.canDraw || !navigation.accepts(path)) return;
     if (path.length === 1) return this.step(path[0]!.piece);
     this.pause();
     this.route = undefined;
@@ -217,8 +227,8 @@ export class Explorer extends Model {
   }
 
   preview(piece: Piece) {
-    const { displayed, awaitingPosition, browsing, select } = this.navigation;
-    if (awaitingPosition || this.busy || this.playing || this.moving) return;
+    const { displayed, browsing, select } = this.navigation;
+    if (!this.canDraw || this.playing) return;
     if (!displayed || displayed.selected?.piece === piece) return;
     const selected = displayed.current.edges.find((edge) => edge.piece === piece);
     if (!selected) return;
@@ -230,8 +240,8 @@ export class Explorer extends Model {
   }
 
   step(piece?: Piece) {
-    const { displayed, awaitingPosition, browsing, select } = this.navigation;
-    if (!displayed || awaitingPosition || this.moving || this.busy || this.error) return;
+    const { displayed, browsing, select } = this.navigation;
+    if (!displayed || !this.canDraw) return;
 
     // Each remaining piece has one edge. Hover changes the preview only.
     const { edges } = displayed.current;
@@ -256,7 +266,7 @@ export class Explorer extends Model {
 
   private travel(path: Piece[]) {
     const scene = this.navigation.scene;
-    if (!scene || this.busy || this.moving || this.error) return;
+    if (!scene || !this.canDraw) return;
     this.pause();
     this.navigation.close();
     this.route = undefined;

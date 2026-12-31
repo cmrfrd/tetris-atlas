@@ -2,7 +2,52 @@ import { expect } from '@playwright/test';
 import { button, enabledPosition, test } from '../fixtures';
 import { PARTITIONS, partition } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
-import { neighborhood, marker, nativeIndex, nextSamples, openExplorer, start } from './support';
+import {
+  neighborhood,
+  marker,
+  nativeIndex,
+  nextSamples,
+  openExplorer,
+  openNetwork,
+  start,
+} from './support';
+
+test(
+  'Network locks outgoing draws while Random is waiting and restores the new bag',
+  { tag: '@indexed' },
+  async ({ page }) => {
+    await openNetwork(page);
+    await expect(button(page, 'Random')).toBeEnabled();
+    await nextSamples(page, 0);
+    const gate = Promise.withResolvers<void>();
+    await page.route('**/atlas/layer-*', async (route) => {
+      await gate.promise;
+      await route.continue();
+    }, { times: 1 });
+    const outgoing = page.locator('.outgoing');
+    try {
+      const pending = page.waitForRequest('**/atlas/layer-*');
+      await button(page, 'Random').click();
+      await pending;
+      await expect(button(page, 'Step forward')).toBeDisabled();
+      await expect(page.locator('.draw:enabled')).toHaveCount(0);
+      await expect(outgoing.locator('[aria-disabled=true]')).toHaveCount(7);
+      await expect(outgoing.locator('[tabindex="0"]')).toHaveCount(0);
+      const arrow = outgoing.locator('[data-piece=I]');
+      await arrow.dispatchEvent('click');
+      await arrow.press('Enter');
+      await page.keyboard.press('ArrowRight');
+      await expect(marker(page)).toHaveAttribute('data-state', start);
+    } finally {
+      gate.resolve();
+    }
+    await expect(marker(page)).toHaveAttribute('data-state', 'U1');
+    await expect(button(page, 'Step forward')).toBeEnabled();
+    await expect(outgoing.locator('[tabindex="0"]')).toHaveCount(1);
+    await outgoing.locator('[data-piece=O]').press('Enter');
+    await expect(button(page, 'Back one piece')).toBeEnabled();
+  },
+);
 
 test(
   'Random waits for the position index without delaying Interactive or Restart',

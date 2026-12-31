@@ -16,6 +16,50 @@ import {
   start,
 } from './support';
 
+test('a failed draw disables both diagrams and shortcuts until reload', async ({ page }) => {
+  const failure = await page.addInitScript(() => {
+    window.Worker = class extends Worker {
+      postMessage(message: { type: string }) {
+        if (message.type !== 'draw') return super.postMessage(message);
+        const data = { type: 'failed', reason: 'play' };
+        queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
+      }
+    };
+  });
+  await openExplorer(page);
+  await button(page, 'Step forward').click();
+  await expect(page.getByRole('alert')).toContainText('Could not verify this move');
+  await expect(button(page, 'Step forward')).toBeDisabled();
+  await expect(page.locator('.draw:enabled')).toHaveCount(0);
+  await expect(page.locator('.choice[aria-disabled=true]')).toHaveCount(7);
+  await expect(page.locator('.choice[tabindex="0"]')).toHaveCount(0);
+  await button(page, 'Network view').click();
+  await expect(page.locator('.outgoing [aria-disabled=true]')).toHaveCount(7);
+  await expect(page.locator('.outgoing [tabindex="0"]')).toHaveCount(0);
+  await page.keyboard.press('I');
+  await expect(marker(page)).toHaveAttribute('data-state', start);
+  await failure.dispose();
+  await button(page, 'Reload').click();
+  await expect(button(page, 'Step forward')).toBeEnabled();
+  await expect(page.locator('.choice[aria-disabled=false]')).toHaveCount(7);
+  await button(page, 'Play I').click();
+  await expect(neighborhood(page)).toHaveAttribute('data-state', '297X');
+});
+
+test('two draw commands in one event commit only the first piece', async ({ page }) => {
+  await openExplorer(page);
+  await page.evaluate(() => {
+    for (const key of ['I', 'O']) {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    }
+  });
+  await expect(neighborhood(page)).toHaveAttribute('data-state', '297X');
+  await expect(page.locator('.draw:enabled')).toHaveCount(6);
+  await button(page, 'Back one piece').click();
+  await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+});
+
 test('switching views during a draw preserves the selected piece and undo path', async ({
   page,
 }) => {

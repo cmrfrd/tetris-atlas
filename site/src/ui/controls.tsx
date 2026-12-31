@@ -36,8 +36,8 @@ export function NewGame() {
 }
 
 export function Transport() {
-  const { playing, busy, moving, back, toggle, step, error, speed, changeSpeed } = Explorer.get();
-  const { scene, browsing, awaitingPosition, canBack } = Navigation.get();
+  const { playing, busy, canDraw, back, toggle, step, error, speed, changeSpeed } = Explorer.get();
+  const { browsing, awaitingPosition, canBack } = Navigation.get();
   return (
     <div className="transport">
       <span className="control-label">Playback</span>
@@ -72,7 +72,7 @@ export function Transport() {
         </Action>
         <Action
           onClick={() => step()}
-          disabled={!scene || awaitingPosition || moving || busy || !!error}
+          disabled={!canDraw}
           aria-label="Step forward"
           hint="Draw a random piece · →"
         >
@@ -103,8 +103,8 @@ export function Transport() {
 }
 
 export function Draws() {
-  const { previewBag, step, busy, moving, error } = Explorer.get();
-  const { displayed: position, awaitingPosition } = Navigation.get();
+  const { previewBag, step, canDraw } = Explorer.get();
+  const { displayed: position } = Navigation.get();
   const lastDraw = position?.lastDraw;
   return (
     <div className="choose">
@@ -133,7 +133,7 @@ export function Draws() {
               aria-pressed={position?.selected?.piece === piece}
               aria-description={lastDraw === piece ? 'Last piece drawn' : undefined}
               data-last={!position?.selected && lastDraw === piece}
-              disabled={!available || awaitingPosition || moving || busy || !!error}
+              disabled={!available || !canDraw}
               data-used={!available}
               onClick={() => step(piece)}
               onPointerEnter={(e) => {

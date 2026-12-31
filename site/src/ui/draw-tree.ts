@@ -57,15 +57,6 @@ export class DrawTree extends Model {
     return drawLayout(visible, this.expansion?.replies ?? EMPTY, drawDepth, width, height);
   }
 
-  get disabled() {
-    const {
-      busy,
-      moving,
-      navigation: { awaitingPosition },
-    } = this.inspector.game;
-    return busy || moving || awaitingPosition;
-  }
-
   /** When depth shrinks, keep the nearest visible draw in the same path. */
   get tabStop() {
     const { branches } = this.layout;
@@ -78,7 +69,7 @@ export class DrawTree extends Model {
 
   get aimed() {
     if (
-      !this.disabled &&
+      this.inspector.game.canDraw &&
       !this.inspector.next &&
       this.hover &&
       this.layout.branches.includes(this.hover)
@@ -96,10 +87,11 @@ export class DrawTree extends Model {
       next,
       game: {
         bagPreview,
+        canDraw,
         navigation: { displayed },
       },
     } = this.inspector;
-    if (bagPreview && !next && !this.disabled && bagPreview === displayed?.selected)
+    if (bagPreview && !next && canDraw && bagPreview === displayed?.selected)
       return this.layout.branches.find((b) => b.edge === bagPreview);
   }
 
@@ -125,11 +117,12 @@ export class DrawTree extends Model {
             drawDepth: depth,
             expand,
             busy,
+            error,
             navigation: { awaitingPosition },
           },
         },
       }) => {
-        if (depth === 1 || awaitingPosition || busy || expansion) return;
+        if (depth === 1 || awaitingPosition || busy || error || expansion) return;
         return expand(visible, depth, (replies) => {
           this.result = { root: visible, depth, replies };
         });

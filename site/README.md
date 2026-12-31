@@ -251,6 +251,10 @@ In standalone mode, it plays a short random sequence from empty and
 opens the resulting position. Both buttons pause on the new board,
 clear undo history and keep the current view and speed.
 
+While a position opens, the bag, Step forward and both diagrams disable
+draws together. If the game worker stops, use **Reload** to start again.
+An unavailable position index alone still allows ordinary play.
+
 Tab into the Interactive diagram once at any depth. Left and right cycle
 through possible draws from the same board. Up returns to the preceding
 draw and down previews the next one. Enter or Space follows the focused path.

@@ -267,8 +267,8 @@ h1 { font: 400 1em/1 var(--serif); letter-spacing: -.04em; }
 .camera [aria-pressed=true] { color: var(--live); background: var(--sky); }
 .travel { position: absolute; bottom: 22px; left: 18px; font-size: var(--ui-size); color: var(--accent); }
 .surface[inert] { visibility: hidden; }
-.outgoing [role=button], .choice { cursor: pointer; }
-.outgoing [role=button]:focus-visible circle, .outgoing [role=button]:hover circle { stroke-width: 3; }
+.outgoing [role=button][aria-disabled=false], .choice[aria-disabled=false] { cursor: pointer; }
+.outgoing [aria-disabled=false]:is(:focus-visible, :hover) circle { stroke-width: 3; }
 .detail {
   position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -464,8 +464,8 @@ h1 { font: 400 1em/1 var(--serif); letter-spacing: -.04em; }
 .choice, .outgoing [role=button] { -webkit-tap-highlight-color: transparent; }
 .choice:focus, .outgoing [role=button]:focus { outline: none; }
 .choice { color: var(--silhouette); }
-.choice:is(:hover, :active, :focus-visible, [data-preview]) { color: var(--accent); }
-.choice:is(:hover, :active, :focus-visible, [data-preview]) .cutout { fill: var(--sky); }
+.choice[aria-disabled=false]:is(:hover, :active, :focus-visible, [data-preview]) { color: var(--accent); }
+.choice[aria-disabled=false]:is(:hover, :active, :focus-visible, [data-preview]) .cutout { fill: var(--sky); }
 .neighborhood[data-playing] .choice:not([aria-current]) { opacity: .54; }
 .choice[aria-current=step] { color: var(--accent); }
 .choice[aria-current=step] .cutout { fill: var(--sky); rx: .55px; }

@@ -145,7 +145,7 @@ function Base() {
 function Choices() {
   const { detail } = Camera.get();
   const { preview: onHover, links } = NetworkFocus.get();
-  const { preview, step, follow, busy, moving } = Explorer.get();
+  const { preview, step, follow, canDraw } = Explorer.get();
   const { scene, archive } = Navigation.get();
   if (!scene) return null;
   return (
@@ -161,7 +161,7 @@ function Choices() {
           else if (archive) follow(edge);
         };
         const point = (event: ReactPointerEvent) => {
-          if (event.pointerType === 'touch' || event.buttons || moving || busy) return;
+          if (event.pointerType === 'touch' || event.buttons || !canDraw) return;
           preview(edge.piece);
           onHover({ group: to, x: event.clientX, y: event.clientY, edge });
         };
@@ -173,8 +173,8 @@ function Choices() {
             className={selected ? 'selected' : ''}
             aria-label={`Draw ${edge.piece}`}
             role="button"
-            aria-disabled={busy || moving}
-            tabIndex={busy || moving ? -1 : 0}
+            aria-disabled={!canDraw}
+            tabIndex={canDraw ? 0 : -1}
             onPointerMove={point}
             onPointerLeave={() => onHover()}
             onFocus={() => preview(edge.piece)}
