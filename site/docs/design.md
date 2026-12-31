@@ -455,8 +455,10 @@ replays the drop and row compaction to derive the physical destination.
 A run covers one partition at one depth. The [native writer](../graph/src/index.rs)
 keeps named fields until it writes `runs[i]` as
 `[partition, depth, firstRow, count, firstPage]`. Row numbers start over at
-each depth. Page numbers span the entire `pages` file. The writer reads
-one run’s directory at a time to compute `hashes[i]`.
+each depth. Page numbers span the entire `pages` file. When the bag changes,
+the writer finishes the previous page and moves the new run’s first row
+to the start of the same buffer. It reads one run’s directory at a time
+to compute `hashes[i]`.
 
 The partition number is `127 × (remainder / 2) + normalized bag mask − 1`.
 A complete index covers all 635 partitions. Each network dot uses one

@@ -74,9 +74,10 @@ impl Directory {
             ensure!(previous.is_none_or(|p| key > p), "unsorted keys");
             previous = Some(key);
             if mask != 0 && bag != mask {
-                let saved = row.to_vec();
                 self.finish(out, depth, offset, mask, count, &buffer[..start])?;
-                buffer[..stride].copy_from_slice(&saved);
+                // The new run's first row is already in the buffer. At an
+                // exact page boundary it is already at offset zero.
+                buffer.copy_within(start..start + stride, 0);
                 offset += count;
                 count = 0;
             }
@@ -246,6 +247,53 @@ mod tests {
         assert!(error.to_string().contains("browser limit"));
         drop(pages);
         fs::remove_file(path)?;
+        Ok(())
+    }
+
+    #[test]
+    fn every_page_keeps_its_first_key_and_exact_reply_bytes() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("atlas-rows-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let result = check_page_bytes(&root);
+        fs::remove_dir_all(&root)?;
+        result
+    }
+
+    fn check_page_bytes(root: &Path) -> Result<()> {
+        const REPLIES: usize = 6;
+        const STRIDE: usize = KEY_BYTES + REPLIES;
+        // Each mask gets a fresh page even if the previous page has spare room.
+        // Nonzero replies catch a key-only copy at the start of a run.
+        let mut layer = Vec::new();
+        let mut expected = Vec::new();
+        for (bag, rows) in [
+            (63_u128, 1),
+            (95, PAGE_ROWS - 1),
+            (111, PAGE_ROWS),
+            (119, PAGE_ROWS + 1),
+            (123, 2 * PAGE_ROWS),
+            (125, 2 * PAGE_ROWS + 2),
+            (126, 1),
+        ] {
+            let start = layer.len();
+            for row in 0..rows {
+                let key = (bag << 120) | row as u128;
+                layer.extend(key.to_le_bytes());
+                layer.extend([bag as u8, row as u8, 2, 3, 4, 5]);
+            }
+            for page in layer[start..].chunks(PAGE_ROWS * STRIDE) {
+                expected.extend_from_slice(&page[..KEY_BYTES]);
+                expected.extend(Sha256::digest(page));
+            }
+        }
+        fs::write(root.join("layer-1"), &layer)?;
+        let mut directory = Directory::default();
+        let mut actual = Vec::new();
+        directory.append(root, 1, &mut actual)?;
+        assert_eq!(actual, expected);
+        assert_eq!(directory.rows, layer.len() / STRIDE);
+        assert_eq!(directory.draws, directory.rows * REPLIES);
+        assert_eq!(directory.runs.len(), 7);
         Ok(())
     }
 
