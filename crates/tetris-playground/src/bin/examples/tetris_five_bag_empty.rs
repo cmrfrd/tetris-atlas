@@ -17,16 +17,13 @@ use rustc_hash::{FxHashMap, FxHasher};
 use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
+use tetris_playground::bags::{BAG_PERMUTATION_COUNT, PIECES_PER_BAG};
+use tetris_playground::five_bag::{
+    BAG_COUNT, TOTAL_FIVE_BAG_SEQUENCES, TOTAL_PIECES, bag_tuple_from_ordinal, build_sequence,
+};
 use tetris_search::{
     TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
 };
-
-const BAG_COUNT: usize = 5;
-const PIECES_PER_BAG: usize = 7;
-const TOTAL_PIECES: usize = BAG_COUNT * PIECES_PER_BAG;
-
-const BAG_PERMUTATION_COUNT: usize = 5_040;
-const TOTAL_FIVE_BAG_SEQUENCES: u128 = pow_usize_as_u128(BAG_PERMUTATION_COUNT, BAG_COUNT);
 
 const DEFAULT_MCTS_RESTARTS: u64 = 1;
 const DEFAULT_MCTS_EXPLORATION: f32 = 1.4;
@@ -39,11 +36,6 @@ const DEFAULT_MCTS_PROGRESS_EVERY: u64 = 25_000;
     reason = "StandardTetris has twenty playable rows."
 )]
 const DEFAULT_MAX_HEIGHT: u32 = StandardTetris::ROWS as u32;
-
-type ForcedBag = [TetrisPiece; PIECES_PER_BAG];
-
-static ALL_BAG_PERMUTATIONS: [ForcedBag; BAG_PERMUTATION_COUNT] =
-    generate_forced_bag_permutations();
 
 const DEFAULT_PLACEMENT: TetrisPiecePlacement<10> = <TetrisPiecePlacement<10>>::from_index(0);
 const DEFAULT_CANDIDATE: Candidate = Candidate {
@@ -589,73 +581,6 @@ impl<'a> PuctSearch<'a> {
     }
 }
 
-const fn pow_usize_as_u128(base: usize, exponent: usize) -> u128 {
-    let mut out = 1u128;
-    let mut i = 0usize;
-    while i < exponent {
-        out *= base as u128;
-        i += 1;
-    }
-    out
-}
-
-const fn advance_permutation(indices: &mut [u8; PIECES_PER_BAG]) -> bool {
-    let mut pivot = PIECES_PER_BAG - 2;
-    loop {
-        if indices[pivot] < indices[pivot + 1] {
-            break;
-        }
-        if pivot == 0 {
-            return false;
-        }
-        pivot -= 1;
-    }
-
-    let mut successor = PIECES_PER_BAG - 1;
-    while indices[pivot] >= indices[successor] {
-        successor -= 1;
-    }
-
-    let tmp = indices[pivot];
-    indices[pivot] = indices[successor];
-    indices[successor] = tmp;
-
-    let mut left = pivot + 1;
-    let mut right = PIECES_PER_BAG - 1;
-    while left < right {
-        let tmp = indices[left];
-        indices[left] = indices[right];
-        indices[right] = tmp;
-        left += 1;
-        right -= 1;
-    }
-
-    true
-}
-
-const fn generate_forced_bag_permutations() -> [ForcedBag; BAG_PERMUTATION_COUNT] {
-    let mut permutations = [[TetrisPiece::O; PIECES_PER_BAG]; BAG_PERMUTATION_COUNT];
-    let mut indices = [0u8, 1, 2, 3, 4, 5, 6];
-    let mut out_idx = 0usize;
-
-    loop {
-        let mut bag = [TetrisPiece::O; PIECES_PER_BAG];
-        let mut i = 0usize;
-        while i < PIECES_PER_BAG {
-            bag[i] = TetrisPiece::all()[indices[i] as usize];
-            i += 1;
-        }
-        permutations[out_idx] = bag;
-        out_idx += 1;
-
-        if !advance_permutation(&mut indices) {
-            break;
-        }
-    }
-
-    permutations
-}
-
 fn main() -> Result<()> {
     let cli = Cli::parse();
     validate_cli(&cli)?;
@@ -757,8 +682,7 @@ fn scan_all_tuples(cli: &Cli) -> Result<()> {
             ordinal: Some(ordinal),
         };
         let tuple = bag_tuple_from_ordinal(ordinal);
-        let mut pieces = [TetrisPiece::O; TOTAL_PIECES];
-        fill_five_bag_sequence(tuple, &mut pieces);
+        let pieces = build_sequence(tuple);
 
         let attempt = run_puct_for_sequence(&pieces, cli, ordinal_seed(ordinal), scan_position);
         stats.record_attempt(&attempt);
@@ -811,8 +735,7 @@ fn scan_all_tuples(cli: &Cli) -> Result<()> {
 
 fn run_one_tuple(cli: &Cli, tuple: [usize; BAG_COUNT]) -> Result<()> {
     let started = Instant::now();
-    let mut pieces = [TetrisPiece::O; TOTAL_PIECES];
-    fill_five_bag_sequence(tuple, &mut pieces);
+    let pieces = build_sequence(tuple);
 
     print_bag_tuple(tuple);
     print_piece_sequence(&pieces);
@@ -928,26 +851,6 @@ fn parse_bag_tuple(input: &str) -> Result<[usize; BAG_COUNT]> {
     }
 
     Ok(tuple)
-}
-
-fn bag_tuple_from_ordinal(mut ordinal: u128) -> [usize; BAG_COUNT] {
-    let mut tuple = [0usize; BAG_COUNT];
-    let base = BAG_PERMUTATION_COUNT as u128;
-    let mut idx = 0usize;
-    while idx < BAG_COUNT {
-        tuple[idx] = (ordinal % base) as usize;
-        ordinal /= base;
-        idx += 1;
-    }
-    tuple
-}
-
-fn fill_five_bag_sequence(tuple: [usize; BAG_COUNT], out: &mut [TetrisPiece; TOTAL_PIECES]) {
-    for (bag_idx, &perm_idx) in tuple.iter().enumerate() {
-        let bag = ALL_BAG_PERMUTATIONS[perm_idx];
-        let start = bag_idx * PIECES_PER_BAG;
-        out[start..start + PIECES_PER_BAG].copy_from_slice(&bag);
-    }
 }
 
 #[allow(
@@ -1364,57 +1267,6 @@ mod tests {
             max_children: <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT,
             noise_seed: 1,
         }
-    }
-
-    #[test]
-    fn permutation_table_has_expected_edges() {
-        assert_eq!(ALL_BAG_PERMUTATIONS.len(), BAG_PERMUTATION_COUNT);
-        assert_eq!(
-            ALL_BAG_PERMUTATIONS[0],
-            [
-                TetrisPiece::O,
-                TetrisPiece::I,
-                TetrisPiece::S,
-                TetrisPiece::Z,
-                TetrisPiece::T,
-                TetrisPiece::L,
-                TetrisPiece::J,
-            ]
-        );
-        assert_eq!(
-            ALL_BAG_PERMUTATIONS[BAG_PERMUTATION_COUNT - 1],
-            [
-                TetrisPiece::J,
-                TetrisPiece::L,
-                TetrisPiece::T,
-                TetrisPiece::Z,
-                TetrisPiece::S,
-                TetrisPiece::I,
-                TetrisPiece::O,
-            ]
-        );
-    }
-
-    #[test]
-    fn ordinal_mapping_is_base_5040() {
-        assert_eq!(bag_tuple_from_ordinal(0), [0, 0, 0, 0, 0]);
-        assert_eq!(bag_tuple_from_ordinal(1), [1, 0, 0, 0, 0]);
-        assert_eq!(
-            bag_tuple_from_ordinal(BAG_PERMUTATION_COUNT as u128),
-            [0, 1, 0, 0, 0]
-        );
-    }
-
-    #[test]
-    fn explicit_tuple_fills_sequence() {
-        let tuple = [0, 1, 2, 3, 4];
-        let mut pieces = [TetrisPiece::O; TOTAL_PIECES];
-        fill_five_bag_sequence(tuple, &mut pieces);
-        assert_eq!(&pieces[0..PIECES_PER_BAG], &ALL_BAG_PERMUTATIONS[0]);
-        assert_eq!(
-            &pieces[PIECES_PER_BAG..2 * PIECES_PER_BAG],
-            &ALL_BAG_PERMUTATIONS[1]
-        );
     }
 
     #[test]

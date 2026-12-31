@@ -23,6 +23,9 @@
 //! - `tetris_invariant_synthesis` - Controlled-invariant synthesis prototype
 //! - `tetris_success_set_solver` - Closed winning-set solver prototype
 
+pub mod bags;
+pub mod five_bag;
+
 // Re-export common types for bin convenience
 pub use tetris_game::{
     PlacementResult, TetrisBoard, TetrisGame, TetrisPiece, TetrisPieceBagState,

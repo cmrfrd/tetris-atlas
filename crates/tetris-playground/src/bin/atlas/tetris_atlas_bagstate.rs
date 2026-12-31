@@ -22,9 +22,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
-use tetris_game::{
-    Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPieceBagState,
-};
+use tetris_game::{Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPieceBagState};
+use tetris_playground::bags::{BAG_PERMUTATION_COUNT, BAG_PERMUTATIONS};
 use tetris_search::{BeamTetrisState, TetrisMultiBeamSearch, height_mse_beam_tetris_score};
 use tetris_utils::repeat_idx_unroll;
 
@@ -55,70 +54,6 @@ const CF_LOOKUP: &str = "lookup";
 const CF_FRONTIER: &str = "frontier";
 const CF_SEEDED: &str = "seeded"; // tracks which boards have been seeded with 5040 perms
 const CF_META: &str = "meta";
-
-// ---------------------------------------------------------------------------
-// Compile-time permutation generation
-// ---------------------------------------------------------------------------
-
-const NUM_PERMS: usize = 5040;
-type Bag = [TetrisPiece; 7];
-
-const fn advance_permutation(indices: &mut [u8; 7]) -> bool {
-    let n = 7;
-    if n < 2 {
-        return false;
-    }
-    let mut pivot = n - 2;
-    loop {
-        if indices[pivot] < indices[pivot + 1] {
-            break;
-        }
-        if pivot == 0 {
-            return false;
-        }
-        pivot -= 1;
-    }
-    let mut successor = n - 1;
-    while indices[pivot] >= indices[successor] {
-        successor -= 1;
-    }
-    let tmp = indices[pivot];
-    indices[pivot] = indices[successor];
-    indices[successor] = tmp;
-    let mut left = pivot + 1;
-    let mut right = n - 1;
-    while left < right {
-        let tmp = indices[left];
-        indices[left] = indices[right];
-        indices[right] = tmp;
-        left += 1;
-        right -= 1;
-    }
-    true
-}
-
-const fn generate_all_permutations() -> [Bag; NUM_PERMS] {
-    let mut permutations = [[TetrisPiece::O; 7]; NUM_PERMS];
-    let mut indices = [0u8, 1, 2, 3, 4, 5, 6];
-    let mut out_idx = 0usize;
-    loop {
-        let mut bag = [TetrisPiece::O; 7];
-        let mut i = 0usize;
-        while i < 7 {
-            bag[i] = TetrisPiece::all()[indices[i] as usize];
-            i += 1;
-        }
-        permutations[out_idx] = bag;
-        out_idx += 1;
-        if !advance_permutation(&mut indices) {
-            break;
-        }
-    }
-    permutations
-}
-
-/// All 5040 bag permutations, computed at compile time.
-static ALL_PERMUTATIONS: [Bag; NUM_PERMS] = generate_all_permutations();
 
 // ---------------------------------------------------------------------------
 // Key/Value types
@@ -318,19 +253,22 @@ impl AtlasDB {
         self.db.put_cf(&cf_seeded, board_bytes, [1u8])?;
 
         // Add all 5040 permutations to frontier
-        for perm_idx in 0..NUM_PERMS as u16 {
+        for perm_idx in 0..BAG_PERMUTATION_COUNT as u16 {
             let fk = make_frontier_key(board, perm_idx);
             let fv = make_frontier_value(board, perm_idx);
             self.db.put_cf(&cf_frontier, fk, fv)?;
         }
         self.frontier_enqueued
-            .fetch_add(NUM_PERMS as u64, Ordering::Relaxed);
+            .fetch_add(BAG_PERMUTATION_COUNT as u64, Ordering::Relaxed);
         Ok(true)
     }
 
     fn seed_starting_state(&self) -> Result<(), Box<dyn std::error::Error>> {
         let empty = TetrisBoard::<10, 20>::new();
-        println!("Seeding {} permutations from empty board...", NUM_PERMS);
+        println!(
+            "Seeding {} permutations from empty board...",
+            BAG_PERMUTATION_COUNT
+        );
         self.seed_board(empty)?;
         println!("Seeded.");
         Ok(())
@@ -452,7 +390,7 @@ impl AtlasDB {
                                     boards_expanded.fetch_add(1, Ordering::Relaxed);
 
                                     let (board, perm_idx) = parse_frontier_value(value.as_ref());
-                                    let perm = &ALL_PERMUTATIONS[perm_idx as usize];
+                                    let perm = &BAG_PERMUTATIONS[perm_idx as usize];
 
                                     // Check if already in lookup
                                     let lk = make_lookup_key(board, perm_idx);
@@ -564,15 +502,17 @@ impl AtlasDB {
                                             if passes_filter && !already {
                                                 // Mark seeded first to prevent races
                                                 wb.put_cf(&cf_seeded, board_bytes, [1u8]);
-                                                for next_perm in 0..NUM_PERMS as u16 {
+                                                for next_perm in 0..BAG_PERMUTATION_COUNT as u16 {
                                                     let nfk =
                                                         make_frontier_key(sim_board, next_perm);
                                                     let nfv =
                                                         make_frontier_value(sim_board, next_perm);
                                                     wb.put_cf(&cf_frontier, nfk, nfv);
                                                 }
-                                                frontier_enqueued
-                                                    .fetch_add(NUM_PERMS as u64, Ordering::Relaxed);
+                                                frontier_enqueued.fetch_add(
+                                                    BAG_PERMUTATION_COUNT as u64,
+                                                    Ordering::Relaxed,
+                                                );
                                             }
                                         }
                                     }
@@ -692,23 +632,23 @@ fn run_explore(db_path: &str) {
 
     let empty = TetrisBoard::<10, 20>::new();
     let mut covered = 0u32;
-    for perm_idx in 0..NUM_PERMS as u16 {
+    for perm_idx in 0..BAG_PERMUTATION_COUNT as u16 {
         let lk = make_lookup_key(empty, perm_idx);
         if atlas.db.get_cf(&cf_lookup, lk).ok().flatten().is_some() {
             covered += 1;
         }
     }
     println!(
-        "Empty board: {covered}/{NUM_PERMS} permutations covered ({:.1}%)",
-        covered as f64 / NUM_PERMS as f64 * 100.0
+        "Empty board: {covered}/{BAG_PERMUTATION_COUNT} permutations covered ({:.1}%)",
+        covered as f64 / BAG_PERMUTATION_COUNT as f64 * 100.0
     );
 
     // Show a sample plan
     if covered > 0 {
-        for perm_idx in 0..NUM_PERMS as u16 {
+        for perm_idx in 0..BAG_PERMUTATION_COUNT as u16 {
             let lk = make_lookup_key(empty, perm_idx);
             if let Ok(Some(value)) = atlas.db.get_cf(&cf_lookup, lk) {
-                let perm = &ALL_PERMUTATIONS[perm_idx as usize];
+                let perm = &BAG_PERMUTATIONS[perm_idx as usize];
                 println!("\nSample plan for perm {perm_idx}:");
                 print!("  Pieces: ");
                 for p in perm {

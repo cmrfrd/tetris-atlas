@@ -27,71 +27,11 @@ use rustc_hash::FxHasher;
 use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
+use tetris_playground::bags::BAG_PERMUTATION_COUNT;
+use tetris_playground::five_bag::{BAG_COUNT, TOTAL_PIECES, build_sequence};
 use tetris_search::{
     TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
 };
-
-const BAG_COUNT: usize = 5;
-const PIECES_PER_BAG: usize = 7;
-const TOTAL_PIECES: usize = BAG_COUNT * PIECES_PER_BAG;
-const BAG_PERMUTATION_COUNT: usize = 5_040;
-
-// --- Bag generation ---
-
-const fn advance_permutation(indices: &mut [u8; PIECES_PER_BAG]) -> bool {
-    let mut pivot = PIECES_PER_BAG - 2;
-    loop {
-        if indices[pivot] < indices[pivot + 1] {
-            break;
-        }
-        if pivot == 0 {
-            return false;
-        }
-        pivot -= 1;
-    }
-    let mut successor = PIECES_PER_BAG - 1;
-    while indices[pivot] >= indices[successor] {
-        successor -= 1;
-    }
-    let tmp = indices[pivot];
-    indices[pivot] = indices[successor];
-    indices[successor] = tmp;
-    let mut left = pivot + 1;
-    let mut right = PIECES_PER_BAG - 1;
-    while left < right {
-        let tmp = indices[left];
-        indices[left] = indices[right];
-        indices[right] = tmp;
-        left += 1;
-        right -= 1;
-    }
-    true
-}
-
-type ForcedBag = [TetrisPiece; PIECES_PER_BAG];
-
-const fn generate_forced_bag_permutations() -> [ForcedBag; BAG_PERMUTATION_COUNT] {
-    let mut permutations = [[TetrisPiece::O; PIECES_PER_BAG]; BAG_PERMUTATION_COUNT];
-    let mut indices = [0u8, 1, 2, 3, 4, 5, 6];
-    let mut out_idx = 0usize;
-    loop {
-        let mut bag = [TetrisPiece::O; PIECES_PER_BAG];
-        let mut i = 0usize;
-        while i < PIECES_PER_BAG {
-            bag[i] = TetrisPiece::all()[indices[i] as usize];
-            i += 1;
-        }
-        permutations[out_idx] = bag;
-        out_idx += 1;
-        if !advance_permutation(&mut indices) {
-            break;
-        }
-    }
-    permutations
-}
-
-static ALL_BAG_PERMUTATIONS: [ForcedBag; BAG_PERMUTATION_COUNT] =
-    generate_forced_bag_permutations();
 
 /// Simple splitmix64 PRNG for deterministic bag selection.
 struct Rng(u64);
@@ -116,16 +56,6 @@ impl Rng {
     fn next_bag_index(&mut self) -> usize {
         (self.next_u64() as usize) % BAG_PERMUTATION_COUNT
     }
-}
-
-fn build_sequence(bag_indices: &[usize; BAG_COUNT]) -> [TetrisPiece; TOTAL_PIECES] {
-    let mut pieces = [TetrisPiece::O; TOTAL_PIECES];
-    for (bag_idx, &perm_idx) in bag_indices.iter().enumerate() {
-        let bag = ALL_BAG_PERMUTATIONS[perm_idx];
-        let start = bag_idx * PIECES_PER_BAG;
-        pieces[start..start + PIECES_PER_BAG].copy_from_slice(&bag);
-    }
-    pieces
 }
 
 // --- PUCT/MCTS search (same as bench, but with tree-pruning support) ---
@@ -732,7 +662,7 @@ fn cmd_run(per_seq_timeout: u64, global_timeout: u64, seed: u64) {
     for b in &mut bag_indices {
         *b = rng.next_bag_index();
     }
-    let mut search = PuctSearch::new(build_sequence(&bag_indices));
+    let mut search = PuctSearch::new(build_sequence(bag_indices));
     search.set_filter(empty_cycle_filter);
 
     loop {
@@ -744,7 +674,7 @@ fn cmd_run(per_seq_timeout: u64, global_timeout: u64, seed: u64) {
         for b in &mut bag_indices {
             *b = rng.next_bag_index();
         }
-        search.reset(build_sequence(&bag_indices));
+        search.reset(build_sequence(bag_indices));
 
         let seq_start = Instant::now();
         let seq_deadline =
@@ -895,7 +825,7 @@ fn interactive_viewer(
     reason = "These casts produce approximate heuristic scores or reporting statistics; state identities and counters stay integer-valued."
 )]
 fn cmd_spotcheck(bag_indices: [usize; BAG_COUNT], log_every: u64) {
-    let pieces = build_sequence(&bag_indices);
+    let pieces = build_sequence(bag_indices);
     let mut search = PuctSearch::new(pieces);
     search.set_filter(empty_cycle_filter);
 

@@ -33,6 +33,13 @@ impossibility result.
 - Five bags add 140 cells, requiring 14 clears to return to the same cell count.
 - There are `7! = 5040` permutations of one complete bag.
 
+### Known bag orders
+
+The bag-state database and the five-bag tools share [one stable index](src/bags.rs). The 5,040
+orders are lexicographic in engine order (`O I S Z T L J`), starting at zero. In a [five-bag
+ordinal](src/five_bag.rs) the first bag changes fastest. Changing this order would reinterpret
+stored keys and the benchmark workloads.
+
 ## Research binaries
 
 | Binary | Purpose | Required features | Documentation |
