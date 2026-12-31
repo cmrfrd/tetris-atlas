@@ -26,6 +26,12 @@ The latter modes change how candidate cores, templates, or repairs are explored.
 candidate or a budget-limited probe is not certified merely because its unresolved frontier
 has no observed death.
 
+In optimistic mode the per-piece and global repair limits are thresholds for switching
+to a full search. The default starts a fresh full search when either threshold is
+exceeded. The report keeps the requested mode and records `used_full_fallback`.
+With `--optimistic-fallback-on-thrash false`, repairs continue without either limit
+until no work remains. These thresholds do not bound total runtime or memory.
+
 The root conclusion is `yes`, `no`, or `unresolved`. A completed negative result applies to the
 configured admissible carrier, not automatically to the unrestricted canonical game.
 `unresolved` must remain distinct from either conclusion.

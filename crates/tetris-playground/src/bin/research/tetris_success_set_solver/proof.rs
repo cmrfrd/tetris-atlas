@@ -1389,13 +1389,18 @@ impl ProofSolver {
         let mut solver =
             Self::new_with_mode(config, SolveMode::Optimistic, FrontierMode::StableFirst);
         solver.optimistic_probe_width = options.optimistic_probe_width.max(1);
-        let completed_optimistically = solver.discover_optimistic(options);
-        if !completed_optimistically && options.optimistic_fallback_on_thrash {
+        // These limits only decide when to switch to full search. A run that
+        // cannot switch must finish its pending repairs before selecting witnesses.
+        let limits = options.optimistic_fallback_on_thrash.then_some(&options);
+        if !solver.discover_optimistic(limits) {
             let mut fallback =
-                Self::new_with_mode(config, SolveMode::Optimistic, FrontierMode::FragileFirst);
+                Self::new_with_mode(config, SolveMode::Full, FrontierMode::FragileFirst);
             fallback.search.used_full_fallback = true;
             fallback.search.optimistic_fallback_triggered = true;
-            fallback.solve()
+            let mut result = fallback.solve()?;
+            // Report the requested mode alongside the explicit fallback flag.
+            result.metrics.solve_mode = SolveMode::Optimistic;
+            Ok(result)
         } else {
             solver.complete_optimistic_exact()?;
             solver.select_witnesses()?;
@@ -1458,15 +1463,10 @@ impl ProofSolver {
             }
         }
 
-        let options = SolveOptions {
-            mode: SolveMode::Optimistic,
-            optimistic_max_repairs_per_piece: usize::MAX,
-            optimistic_max_global_repairs: usize::MAX,
-            optimistic_probe_width: self.optimistic_probe_width.max(1),
-            optimistic_fallback_on_thrash: false,
-            ..SolveOptions::default()
-        };
-        let _ = self.discover_optimistic(options);
+        anyhow::ensure!(
+            self.discover_optimistic(None),
+            "unbounded repair stopped unexpectedly"
+        );
 
         for piece_id in 0..self.piece_nodes.len() {
             self.ensure_optimistic_children(piece_id as PieceNodeId);
@@ -1645,7 +1645,7 @@ impl ProofSolver {
         self.drain_death_queues();
     }
 
-    fn discover_optimistic(&mut self, options: SolveOptions) -> bool {
+    fn discover_optimistic(&mut self, limits: Option<&SolveOptions>) -> bool {
         const LOG_EVERY: Duration = Duration::from_secs(2);
         let start = Instant::now();
         let mut last_log = Instant::now();
@@ -1659,7 +1659,7 @@ impl ProofSolver {
             || !self.optimistic_repair_queue.is_empty()
         {
             self.drain_death_queues();
-            if !self.process_optimistic_repairs(options) {
+            if !self.process_optimistic_repairs(limits) {
                 return false;
             }
 
@@ -1691,7 +1691,7 @@ impl ProofSolver {
                     self.search.commit_secs += merge_start.elapsed().as_secs_f64();
                 }
                 self.drain_death_queues();
-                if !self.process_optimistic_repairs(options) {
+                if !self.process_optimistic_repairs(limits) {
                     return false;
                 }
                 self.total_merge_secs += merge_start.elapsed().as_secs_f64();
@@ -1758,7 +1758,7 @@ impl ProofSolver {
         true
     }
 
-    fn process_optimistic_repairs(&mut self, options: SolveOptions) -> bool {
+    fn process_optimistic_repairs(&mut self, limits: Option<&SolveOptions>) -> bool {
         while !self.optimistic_repair_queue.is_empty() {
             let batch = self.collect_optimistic_repair_batch();
             if batch.is_empty() {
@@ -1774,12 +1774,12 @@ impl ProofSolver {
                     .search
                     .optimistic_max_repairs_on_single_piece
                     .max(self.piece_nodes[piece_id as usize].repair_attempts as usize);
-                if (self.piece_nodes[piece_id as usize].repair_attempts as usize)
-                    > options.optimistic_max_repairs_per_piece
-                    || self.search.optimistic_repairs_attempted
-                        > options.optimistic_max_global_repairs
+                if let Some(limits) = limits
+                    && (self.piece_nodes[piece_id as usize].repair_attempts as usize
+                        > limits.optimistic_max_repairs_per_piece
+                        || self.search.optimistic_repairs_attempted
+                            > limits.optimistic_max_global_repairs)
                 {
-                    self.search.optimistic_fallback_triggered = true;
                     return false;
                 }
             }
@@ -5309,36 +5309,43 @@ mod tests {
     }
 
     #[test]
-    fn optimistic_can_fallback_to_full_when_repair_budget_is_tiny() {
-        let config = SolverConfig {
-            admissibility: BoardAdmissibility {
-                max_height: 1,
-                max_holes: 0,
-                max_cells: 8,
-                max_roughness: u32::MAX,
-                max_height_spread: u32::MAX,
-            },
-            root: crate::config::RootStateConfig::default(),
-        };
-
-        let optimistic = solve_root_with_options(
-            config,
-            SolveOptions {
-                mode: SolveMode::Optimistic,
-                optimistic_max_repairs_per_piece: 0,
-                optimistic_max_global_repairs: 0,
-                optimistic_fallback_on_thrash: true,
-                ..SolveOptions::default()
-            },
-        )
-        .expect("optimistic fallback solver should succeed");
-
-        assert_eq!(optimistic.metrics.solve_mode, SolveMode::Optimistic);
-        assert!(verify_proof(&optimistic).is_clean());
-        assert!(
-            optimistic.metrics.search.used_full_fallback
-                || !optimistic.metrics.search.optimistic_fallback_triggered
-        );
+    fn optimistic_repairs_obey_both_budgets_without_losing_pending_work() -> Result<()> {
+        let mut config = single_o_config();
+        config.admissibility.max_cells = 4;
+        let expected = solve_root(config)?;
+        for (per_piece, global) in [(0, usize::MAX), (usize::MAX, 0)] {
+            for fallback in [true, false] {
+                let result = solve_root_with_options(
+                    config,
+                    SolveOptions {
+                        mode: SolveMode::Optimistic,
+                        optimistic_max_repairs_per_piece: per_piece,
+                        optimistic_max_global_repairs: global,
+                        optimistic_fallback_on_thrash: fallback,
+                        ..SolveOptions::default()
+                    },
+                )?;
+                assert_eq!(result.metrics.solve_mode, SolveMode::Optimistic);
+                assert_eq!(result.metrics.search.used_full_fallback, fallback);
+                assert_eq!(
+                    result.metrics.search.optimistic_fallback_triggered,
+                    fallback
+                );
+                if fallback {
+                    assert_eq!(
+                        result.metrics.bag_node_count,
+                        expected.metrics.bag_node_count
+                    );
+                    assert_eq!(result.metrics.search.optimistic_repairs_attempted, 0);
+                } else {
+                    assert!(result.metrics.search.optimistic_repairs_attempted > 0);
+                }
+                assert_eq!(result.root_result, expected.root_result);
+                assert!(verify_proof(&result).is_clean());
+                assert!(verify_replay(config, &result).is_clean());
+            }
+        }
+        Ok(())
     }
 
     #[test]
@@ -5411,10 +5418,7 @@ mod tests {
         assert_eq!(solver.search.optimistic_active_parent_links, 0);
         assert_eq!(solver.optimistic_repair_queue.len(), 1);
 
-        let completed = solver.process_optimistic_repairs(SolveOptions {
-            mode: SolveMode::Optimistic,
-            ..SolveOptions::default()
-        });
+        let completed = solver.process_optimistic_repairs(None);
         assert!(completed);
         assert_eq!(solver.search.optimistic_repairs_attempted, 1);
         assert_eq!(solver.search.optimistic_repairs_succeeded, 1);
@@ -5821,10 +5825,7 @@ mod tests {
         assert_eq!(solver.optimistic_successor_popularity[doomed as usize], 0);
         assert_eq!(solver.optimistic_repair_queue.len(), 1);
 
-        let completed = solver.process_optimistic_repairs(SolveOptions {
-            mode: SolveMode::Optimistic,
-            ..SolveOptions::default()
-        });
+        let completed = solver.process_optimistic_repairs(None);
         assert!(completed);
         assert_eq!(
             solver.optimistic_successor_popularity[replacement as usize],
@@ -5911,10 +5912,7 @@ mod tests {
 
         solver.kill_bag(doomed);
         solver.drain_death_queues();
-        let completed = solver.process_optimistic_repairs(SolveOptions {
-            mode: SolveMode::Optimistic,
-            ..SolveOptions::default()
-        });
+        let completed = solver.process_optimistic_repairs(None);
         assert!(completed);
         assert_eq!(
             solver.piece_nodes[piece_id as usize].active_child_slot,

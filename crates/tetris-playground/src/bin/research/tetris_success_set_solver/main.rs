@@ -87,7 +87,8 @@ struct Cli {
     optimistic_max_global_repairs: usize,
     #[arg(long, default_value_t = 1)]
     optimistic_probe_width: usize,
-    #[arg(long, default_value_t = true)]
+    /// Restart in full mode when repair limits are exceeded. Set false to finish repairs.
+    #[arg(long, action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value_t = true)]
     optimistic_fallback_on_thrash: bool,
     #[arg(long, value_enum, default_value_t = PrintMode::Summary)]
     print: PrintMode,
@@ -760,6 +761,28 @@ mod tests {
     #[test]
     fn parse_nonzero_bag_mask_rejects_zero() {
         assert!(parse_nonzero_bag_mask("0").is_err());
+    }
+
+    #[test]
+    fn optimistic_fallback_is_enabled_by_default_and_accepts_explicit_false() {
+        let flag = "--optimistic-fallback-on-thrash";
+        for args in [
+            vec!["solver"],
+            vec!["solver", flag],
+            vec!["solver", flag, "true"],
+        ] {
+            assert!(
+                Cli::try_parse_from(args)
+                    .expect("valid options")
+                    .optimistic_fallback_on_thrash
+            );
+        }
+        assert!(
+            !Cli::try_parse_from(["solver", flag, "false"])
+                .expect("valid options")
+                .optimistic_fallback_on_thrash
+        );
+        assert!(Cli::try_parse_from(["solver", flag, "on"]).is_err());
     }
 
     #[test]
