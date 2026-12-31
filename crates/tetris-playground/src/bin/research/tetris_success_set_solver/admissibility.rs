@@ -8,16 +8,8 @@ pub fn board_is_admissible(board: TetrisBoard<10, 20>, admissibility: BoardAdmis
     board.height() <= u32::from(admissibility.max_height)
         && board.total_holes() <= admissibility.max_holes
         && board.count() <= admissibility.max_cells
-        && board_surface_roughness(board) <= admissibility.max_roughness
+        && board.roughness() <= admissibility.max_roughness
         && board_height_spread(board) <= admissibility.max_height_spread
-}
-
-pub fn board_surface_roughness(board: TetrisBoard<10, 20>) -> u32 {
-    let heights = board.heights();
-    heights
-        .windows(2)
-        .map(|window| window[0].abs_diff(window[1]))
-        .sum()
 }
 
 pub fn board_height_spread(board: TetrisBoard<10, 20>) -> u32 {

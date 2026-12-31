@@ -11,7 +11,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
 
-use crate::admissibility::{board_height_spread, board_is_admissible, board_surface_roughness};
+use crate::admissibility::{board_height_spread, board_is_admissible};
 use crate::config::SolverConfig;
 use tetris_playground::bag_graph::PackedPlacement;
 use tetris_playground::bags::{PIECES_PER_BAG, next_bag_state, piece_branches};
@@ -19,6 +19,8 @@ use tetris_playground::components::visit_strongly_connected_components;
 
 pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
+
+const RANK_FIELD_BITS: u32 = 9;
 
 /// Zero is in the closed family. Outside it, each witness must decrease this
 /// bound on remaining moves. None means that no bridge was established.
@@ -143,21 +145,8 @@ struct OptimisticPolicyEntry {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct BoardFeatures {
-    height: u32,
+    rank: u64,
     holes: u32,
-    cells: u32,
-    roughness: u32,
-    height_spread: u32,
-    turning_points: u32,
-    max_well_depth: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct BoardSignature {
-    heights: [u32; 10],
-    holes: u32,
-    roughness: u32,
-    height_spread: u32,
     turning_points: u32,
     max_well_depth: u32,
 }
@@ -1923,16 +1912,7 @@ impl ProofSolver {
                 let geometry = self.geometry_children(board, piece);
                 let best = geometry
                     .iter()
-                    .map(|child| {
-                        let features = self.board_features(child.board);
-                        (
-                            features.height,
-                            features.holes,
-                            features.cells,
-                            features.roughness,
-                            features.height_spread,
-                        )
-                    })
+                    .map(|child| self.board_features(child.board).rank)
                     .min();
                 (geometry.len(), best, piece)
             })
@@ -1995,14 +1975,7 @@ impl ProofSolver {
             .collect::<Vec<_>>();
         children.sort_by_key(|child| {
             let features = self.board_features(child.succ_key.board);
-            (
-                features.height,
-                features.holes,
-                features.cells,
-                features.roughness,
-                features.height_spread,
-                child.placement,
-            )
+            (features.rank, child.placement)
         });
         children
     }
@@ -2599,14 +2572,7 @@ impl ProofSolver {
                     children.sort_by_key(|child| {
                         let features =
                             self.board_features(self.bag_nodes[child.succ as usize].key.board);
-                        (
-                            features.height,
-                            features.holes,
-                            features.cells,
-                            features.roughness,
-                            features.height_spread,
-                            child.placement,
-                        )
+                        (features.rank, child.placement)
                     });
                     let mut unique_succs =
                         children.iter().map(|child| child.succ).collect::<Vec<_>>();
@@ -3074,7 +3040,7 @@ impl ProofSolver {
         let member_start = Instant::now();
         let mut member_bags = Vec::<BagNodeId>::new();
         let mut member_piece_count = 0usize;
-        let mut signatures = std::collections::HashSet::<BoardSignature>::new();
+        let mut signatures = HashSet::new();
         let expanded = self.expanded_live_bags().collect::<Vec<_>>();
         for &bag_id in &expanded {
             let bag = &self.bag_nodes[bag_id as usize];
@@ -3087,7 +3053,8 @@ impl ProofSolver {
                 continue;
             }
             member_bags.push(bag_id);
-            signatures.insert(Self::board_signature_for(board));
+            // All other template measurements are functions of the skyline.
+            signatures.insert((board.heights(), features.holes));
             member_piece_count += usize::from(bag_key.count());
         }
 
@@ -3478,13 +3445,8 @@ impl ProofSolver {
         features
     }
 
-    fn expand_priority(&mut self, board: TetrisBoard<10, 20>) -> u64 {
-        let features = self.board_features(board);
-        let fragile = ((features.height as u64) << 48)
-            | ((features.holes as u64) << 32)
-            | ((features.cells as u64) << 16)
-            | ((features.roughness as u64) << 8)
-            | (features.height_spread as u64);
+    fn expand_priority(&self, board: TetrisBoard<10, 20>) -> u64 {
+        let fragile = self.board_features(board).rank;
         match self.frontier_mode {
             FrontierMode::FragileFirst => fragile,
             FrontierMode::StableFirst => u64::MAX - fragile,
@@ -3552,46 +3514,35 @@ impl ProofSolver {
         children.sort_unstable_by_key(|child| (child.board, child.placement));
         children.dedup_by(|right, left| right.board == left.board);
 
-        let mut ranked_children = children
-            .into_iter()
-            .map(|child| (child, Self::compute_board_features_for(child.board)))
-            .collect::<Vec<_>>();
-        ranked_children.sort_by_key(|(child, features)| {
+        children.sort_by_cached_key(|child| {
             (
-                features.height,
-                features.holes,
-                features.cells,
-                features.roughness,
-                features.height_spread,
+                Self::compute_board_features_for(child.board).rank,
                 child.placement,
             )
         });
-        ranked_children
-            .into_iter()
-            .map(|(child, _)| child)
-            .collect()
+        children
     }
 
     fn compute_board_features_for(board: TetrisBoard<10, 20>) -> BoardFeatures {
         let heights = board.heights();
+        let holes = board.total_holes();
+        // Compare lexicographically in exactly the same order for the queue,
+        // draw ordering and every placement. A 10-column board with 32-bit
+        // columns has at most 320 cells, so each field fits in nine bits.
+        let rank = [
+            board.height(),
+            holes,
+            board.count(),
+            board.roughness(),
+            board_height_spread(board),
+        ]
+        .into_iter()
+        .fold(0_u64, |key, value| {
+            (key << RANK_FIELD_BITS) | u64::from(value)
+        });
         BoardFeatures {
-            height: board.height(),
-            holes: board.total_holes(),
-            cells: board.count(),
-            roughness: board_surface_roughness(board),
-            height_spread: board_height_spread(board),
-            turning_points: Self::count_turning_points(heights),
-            max_well_depth: Self::max_well_depth(heights),
-        }
-    }
-
-    fn board_signature_for(board: TetrisBoard<10, 20>) -> BoardSignature {
-        let heights = board.heights();
-        BoardSignature {
-            heights,
-            holes: board.total_holes(),
-            roughness: board_surface_roughness(board),
-            height_spread: board_height_spread(board),
+            rank,
+            holes,
             turning_points: Self::count_turning_points(heights),
             max_well_depth: Self::max_well_depth(heights),
         }
@@ -5874,6 +5825,57 @@ mod tests {
             solver.piece_nodes[piece_id as usize].active_child_slot,
             Some(1)
         );
+    }
+
+    #[test]
+    fn queue_order_matches_geometric_priority_in_both_directions() {
+        use rand::{RngExt, SeedableRng, rngs::StdRng};
+        let mut rng = StdRng::seed_from_u64(110);
+        let mut solver = ProofSolver::new(SolverConfig::default());
+        let mut entries = Vec::new();
+        for _ in 0..1024 {
+            let board = TetrisBoard::<10, 20>::from_limbs(std::array::from_fn(|_| {
+                rng.random::<u32>() & ((1 << rng.random_range(0..=20)) - 1)
+            }));
+            let heights = board
+                .as_limbs()
+                .map(|bits| u32::BITS - bits.leading_zeros());
+            let filled: u32 = board.as_limbs().iter().map(|bits| bits.count_ones()).sum();
+            let height = *heights.iter().max().expect("ten columns");
+            let roughness = heights.windows(2).map(|w| w[0].abs_diff(w[1])).sum::<u32>();
+            let spread = height - *heights.iter().min().expect("ten columns");
+            let rank = [
+                height,
+                heights.iter().sum::<u32>() - filled,
+                filled,
+                roughness,
+                spread,
+            ];
+            solver.frontier_mode = FrontierMode::FragileFirst;
+            let priority = solver.expand_priority(board);
+            solver.frontier_mode = FrontierMode::StableFirst;
+            let reverse = solver.expand_priority(board);
+            entries.push((rank, priority, reverse));
+        }
+        entries.sort_unstable();
+        for ((a, a_score, a_reverse), (b, b_score, b_reverse)) in
+            entries.iter().zip(entries.iter().skip(1))
+        {
+            assert_eq!(a.cmp(b), a_score.cmp(b_score));
+            assert_eq!(a.cmp(b), b_reverse.cmp(a_reverse));
+        }
+    }
+
+    #[test]
+    fn template_signatures_use_skyline_and_hole_count() -> Result<()> {
+        let mut solver = bridge_graph(2);
+        for (node, bits) in solver.bag_nodes.iter_mut().zip([0b101, 0b110, 0b111]) {
+            node.key.board = TetrisBoard::from_limbs([bits, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        }
+        let result = solve_bridge(solver, 0)?;
+        assert_eq!(result.metrics.template_member_bags, 3);
+        assert_eq!(result.metrics.template_signature_count, 2);
+        Ok(())
     }
 
     #[test]

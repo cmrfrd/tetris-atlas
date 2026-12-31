@@ -62,6 +62,8 @@ result at the empty/full-bag seed must include verified closure over every legal
 Node, edge and dependency counts describe the exported graph. Cache, expansion and timing
 statistics cover all search work, including states outside an extracted winning set. Template
 statistics describe the sampled family even when its closure remains unresolved.
+Template signatures group boards by column heights and total holes. Search priority compares
+height, holes, occupied cells, surface roughness and height spread in that order.
 The largest strongly connected component (SCC) counts are separate maxima for bag nodes
 and for all their possible draws, even when a component fails the closure check.
 
