@@ -79,6 +79,12 @@ show that its sequence is impossible.
 | `tetris_atlas_bagstate` | Bag-state-aware RocksDB exploration | `rocksdb-backend` |
 | `tetris_atlas_puct` | PUCT-guided Atlas exploration | None |
 
+The RocksDB and bag-state builders share a [frontier scanner](src/frontier.rs). At each
+priority (height plus holes), every worker owns a disjoint interval of the first hash byte.
+A batch commits its new entries and queue removals together. Invalid records stop the
+workers and leave the failed batch in the queue. Concurrent expansions may enqueue the
+same successor again, and a crash can lose unflushed writes.
+
 Graph expansion and persisted lookup entries require independent closure and seed-reachability
 checks before they establish a survival proof.
 

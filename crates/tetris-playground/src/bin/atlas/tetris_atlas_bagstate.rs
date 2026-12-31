@@ -14,8 +14,7 @@
 
 use clap::{Parser, Subcommand};
 use rocksdb::{
-    ColumnFamilyDescriptor, IteratorMode, MultiThreaded, OptimisticTransactionDB, Options,
-    ReadOptions, WriteBatchWithTransaction, WriteOptions,
+    ColumnFamilyDescriptor, MultiThreaded, OptimisticTransactionDB, Options, ReadOptions,
 };
 use std::io::Write;
 use std::sync::Arc;
@@ -24,6 +23,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use tetris_game::{Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPieceBagState};
 use tetris_playground::bags::{BAG_PERMUTATION_COUNT, BAG_PERMUTATIONS};
+use tetris_playground::frontier::{FrontierPartition, lookup_exists};
 use tetris_search::{BeamTetrisState, TetrisMultiBeamSearch, height_mse_beam_tetris_score};
 use tetris_utils::repeat_idx_unroll;
 
@@ -103,17 +103,17 @@ fn make_frontier_key(board: TetrisBoard<10, 20>, perm_index: u16) -> [u8; 9] {
     key
 }
 
-fn make_frontier_value(board: TetrisBoard<10, 20>, perm_index: u16) -> [u8; LOOKUP_KEY_LEN] {
-    make_lookup_key(board, perm_index) // same encoding
-}
-
-fn parse_frontier_value(v: &[u8]) -> (TetrisBoard<10, 20>, u16) {
-    let board_bytes: [u8; 40] = v[0..40].try_into().unwrap_or([0u8; 40]);
-    let perm_index = u16::from_le_bytes([v[40], v[41]]);
-    (
-        TetrisBoard::<10, 20>::from_bytes(board_bytes, Major::Col),
-        perm_index,
-    )
+fn parse_frontier_value(v: &[u8]) -> anyhow::Result<(TetrisBoard<10, 20>, u16)> {
+    let Some((&bytes, [lo, hi])) = v.split_first_chunk::<40>() else {
+        anyhow::bail!("invalid board and permutation record length");
+    };
+    let board = TetrisBoard::from_bytes(bytes, Major::Col);
+    let index = u16::from_le_bytes([*lo, *hi]);
+    anyhow::ensure!(
+        !board.is_lost() && usize::from(index) < BAG_PERMUTATION_COUNT,
+        "invalid frontier state"
+    );
+    Ok((board, index))
 }
 
 // ---------------------------------------------------------------------------
@@ -255,7 +255,7 @@ impl AtlasDB {
         // Add all 5040 permutations to frontier
         for perm_idx in 0..BAG_PERMUTATION_COUNT as u16 {
             let fk = make_frontier_key(board, perm_idx);
-            let fv = make_frontier_value(board, perm_idx);
+            let fv = make_lookup_key(board, perm_idx);
             self.db.put_cf(&cf_frontier, fk, fv)?;
         }
         self.frontier_enqueued
@@ -307,15 +307,12 @@ impl AtlasDB {
 
     #[allow(
         clippy::cast_possible_truncation,
-        reason = "The fixed permutation catalog fits u16; partition end is narrowed only after checking it is below 256."
+        reason = "The fixed permutation catalog fits u16."
     )]
-    fn run_worker_loop(&self, num_workers: usize) -> Vec<JoinHandle<()>> {
-        assert!(
-            (1..=256).contains(&num_workers),
-            "worker count must be in 1..=256"
-        );
-        (0..num_workers)
-            .map(|worker_id| {
+    fn run_worker_loop(&self, num_workers: usize) -> Vec<JoinHandle<anyhow::Result<()>>> {
+        FrontierPartition::split(num_workers)
+            .enumerate()
+            .map(|(worker_id, partition)| {
                 let db = Arc::clone(&self.db);
                 let stop = Arc::clone(&self.stop);
                 let lookup_hits = Arc::clone(&self.lookup_hits);
@@ -342,196 +339,116 @@ impl AtlasDB {
 
                         let mut game = <tetris_game::TetrisGame>::new();
 
-                        // Partition frontier key space across workers
-                        let (part_start, part_end_u16) =
-                            worker_partition_bounds(worker_id, num_workers);
-                        let lower = [0u8, part_start, 0, 0, 0, 0, 0, 0, 0].to_vec();
-                        let upper = if part_end_u16 > 255 {
-                            vec![0xFF; 9]
-                        } else {
-                            [0xFF, part_end_u16 as u8, 0, 0, 0, 0, 0, 0, 0].to_vec()
-                        };
-
                         let cf_frontier = db.cf_handle(CF_FRONTIER).expect("missing frontier cf");
                         let cf_lookup = db.cf_handle(CF_LOOKUP).expect("missing lookup cf");
+                        let lookup = ReadOptions::default();
 
-                        let mut lookup_ropts = ReadOptions::default();
-                        lookup_ropts.set_verify_checksums(true);
-                        lookup_ropts.fill_cache(true);
+                        partition.run(
+                            &db,
+                            &cf_frontier,
+                            WORKER_FRONTIER_BATCH_SIZE,
+                            &stop,
+                            &frontier_deleted,
+                            |wb, value| {
+                                let (board, perm_idx) = parse_frontier_value(value)?;
+                                frontier_consumed.fetch_add(1, Ordering::Relaxed);
+                                boards_expanded.fetch_add(1, Ordering::Relaxed);
+                                if lookup_exists(&db, &cf_lookup, value, &lookup)? {
+                                    lookup_hits.fetch_add(1, Ordering::Relaxed);
+                                    return Ok(());
+                                }
+                                let perm = &BAG_PERMUTATIONS[usize::from(perm_idx)];
+                                lookup_misses.fetch_add(1, Ordering::Relaxed);
 
-                        let mut write_opts = WriteOptions::default();
-                        write_opts.disable_wal(true);
-                        write_opts.set_sync(false);
+                                // Plan all 7 placements via sequential beam search
+                                let mut plan = [0u8; 7];
+                                let mut sim_board = board;
+                                let mut plan_ok = true;
 
-                        while !stop.load(Ordering::Acquire) {
-                            let mut read_opts = ReadOptions::default();
-                            read_opts.set_total_order_seek(true);
-                            read_opts.set_iterate_lower_bound(lower.clone());
-                            read_opts.set_iterate_upper_bound(upper.clone());
-                            read_opts.fill_cache(false);
-                            read_opts.set_readahead_size(256 * 1024);
-                            read_opts.set_verify_checksums(false);
-
-                            let iter =
-                                db.iterator_cf_opt(&cf_frontier, read_opts, IteratorMode::Start);
-
-                            let mut wb = WriteBatchWithTransaction::<true>::default();
-                            let mut items_processed = 0;
-
-                            let _: Option<_> = iter
-                                .take(WORKER_FRONTIER_BATCH_SIZE)
-                                .filter_map(|item| {
-                                    let (key, value) = match item {
-                                        Ok(kv) => kv,
-                                        Err(_) => return None,
-                                    };
-                                    items_processed += 1;
-                                    frontier_consumed.fetch_add(1, Ordering::Relaxed);
-                                    boards_expanded.fetch_add(1, Ordering::Relaxed);
-
-                                    let (board, perm_idx) = parse_frontier_value(value.as_ref());
-                                    let perm = &BAG_PERMUTATIONS[perm_idx as usize];
-
-                                    // Check if already in lookup
-                                    let lk = make_lookup_key(board, perm_idx);
-                                    let skip = match db.key_may_exist_cf_opt_value(
-                                        &cf_lookup,
-                                        lk,
-                                        &lookup_ropts,
-                                    ) {
-                                        (true, Some(_)) => {
-                                            lookup_hits.fetch_add(1, Ordering::Relaxed);
-                                            true
-                                        }
-                                        (true, None) => {
-                                            if db
-                                                .get_cf_opt(&cf_lookup, lk, &lookup_ropts)
-                                                .ok()
-                                                .flatten()
-                                                .is_some()
-                                            {
-                                                lookup_hits.fetch_add(1, Ordering::Relaxed);
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        }
-                                        (false, _) => false,
-                                    };
-
-                                    if !skip {
-                                        lookup_misses.fetch_add(1, Ordering::Relaxed);
-
-                                        // Plan all 7 placements via sequential beam search
-                                        let mut plan = [0u8; 7];
-                                        let mut sim_board = board;
-                                        let mut plan_ok = true;
-
-                                        for step in 0..7 {
-                                            let piece = perm[step];
-                                            // Build bag state for remaining pieces
-                                            let mut bag_mask = 0u8;
-                                            for remaining_piece in &perm[step..7] {
-                                                bag_mask |= remaining_piece.mask();
-                                            }
-                                            let bag = TetrisPieceBagState::try_from(bag_mask)
-                                                .expect("valid bag mask");
-                                            let mut next_bag = bag;
-                                            next_bag.remove(piece);
-                                            if next_bag.count() == 0 {
-                                                next_bag.fill();
-                                            }
-
-                                            game.board = sim_board;
-                                            game.set_bag_piece_seeded(next_bag, piece, BASE_SEED);
-
-                                            let state = BeamTetrisState::new(game);
-                                            let result = beam_search.search_with_seeds(
-                                                state, BASE_SEED, MAX_DEPTH, BEAM_WIDTH,
-                                            );
-
-                                            match result {
-                                                Some(placement) => {
-                                                    game.board = sim_board;
-                                                    let r = game.apply_placement(placement);
-                                                    if r.is_lost {
-                                                        games_lost.fetch_add(1, Ordering::Relaxed);
-                                                        plan_ok = false;
-                                                        break;
-                                                    }
-                                                    // Filter: reject boards that violate constraints
-                                                    let next_state = BeamTetrisState::new(game);
-                                                    if !filter_fn(&next_state) {
-                                                        games_lost.fetch_add(1, Ordering::Relaxed);
-                                                        plan_ok = false;
-                                                        break;
-                                                    }
-                                                    plan[step] = placement.orientation.index();
-                                                    sim_board = game.board;
-                                                }
-                                                None => {
-                                                    games_lost.fetch_add(1, Ordering::Relaxed);
-                                                    plan_ok = false;
-                                                    break;
-                                                }
-                                            }
-                                        }
-
-                                        if plan_ok {
-                                            // Store (board, perm) → [placement; 7]
-                                            wb.put_cf(&cf_lookup, lk, plan);
-                                            lookup_inserts.fetch_add(1, Ordering::Relaxed);
-
-                                            // After completing a bag, seed the resulting
-                                            // board with all 5040 new permutations.
-                                            // Uses the CF_SEEDED column family for
-                                            // exact dedup (no false positives).
-                                            // Only seed boards that pass the filter
-                                            let seed_state = BeamTetrisState::new(game);
-                                            game.board = sim_board; // restore after BeamTetrisState consumed it
-                                            let passes_filter = filter_fn(&seed_state);
-
-                                            let board_bytes = sim_board.to_bytes(Major::Col);
-                                            let cf_seeded =
-                                                db.cf_handle(CF_SEEDED).expect("missing seeded cf");
-                                            let already = db
-                                                .get_cf(&cf_seeded, board_bytes)
-                                                .ok()
-                                                .flatten()
-                                                .is_some();
-                                            if passes_filter && !already {
-                                                // Mark seeded first to prevent races
-                                                wb.put_cf(&cf_seeded, board_bytes, [1u8]);
-                                                for next_perm in 0..BAG_PERMUTATION_COUNT as u16 {
-                                                    let nfk =
-                                                        make_frontier_key(sim_board, next_perm);
-                                                    let nfv =
-                                                        make_frontier_value(sim_board, next_perm);
-                                                    wb.put_cf(&cf_frontier, nfk, nfv);
-                                                }
-                                                frontier_enqueued.fetch_add(
-                                                    BAG_PERMUTATION_COUNT as u64,
-                                                    Ordering::Relaxed,
-                                                );
-                                            }
-                                        }
+                                for step in 0..7 {
+                                    let piece = perm[step];
+                                    // Build bag state for remaining pieces
+                                    let mut bag_mask = 0u8;
+                                    for remaining_piece in &perm[step..7] {
+                                        bag_mask |= remaining_piece.mask();
+                                    }
+                                    let bag = TetrisPieceBagState::try_from(bag_mask)
+                                        .expect("valid bag mask");
+                                    let mut next_bag = bag;
+                                    next_bag.remove(piece);
+                                    if next_bag.count() == 0 {
+                                        next_bag.fill();
                                     }
 
-                                    // Delete from frontier
-                                    wb.delete_cf(&cf_frontier, &key);
-                                    frontier_deleted.fetch_add(1, Ordering::Relaxed);
+                                    game.board = sim_board;
+                                    game.set_bag_piece_seeded(next_bag, piece, BASE_SEED);
 
-                                    Some(key)
-                                })
-                                .last();
+                                    let state = BeamTetrisState::new(game);
+                                    let result = beam_search
+                                        .search_with_seeds(state, BASE_SEED, MAX_DEPTH, BEAM_WIDTH);
 
-                            db.write_opt(wb, &write_opts)
-                                .expect("failed to write batch");
+                                    match result {
+                                        Some(placement) => {
+                                            game.board = sim_board;
+                                            let r = game.apply_placement(placement);
+                                            if r.is_lost {
+                                                games_lost.fetch_add(1, Ordering::Relaxed);
+                                                plan_ok = false;
+                                                break;
+                                            }
+                                            // Filter: reject boards that violate constraints
+                                            let next_state = BeamTetrisState::new(game);
+                                            if !filter_fn(&next_state) {
+                                                games_lost.fetch_add(1, Ordering::Relaxed);
+                                                plan_ok = false;
+                                                break;
+                                            }
+                                            plan[step] = placement.orientation.index();
+                                            sim_board = game.board;
+                                        }
+                                        None => {
+                                            games_lost.fetch_add(1, Ordering::Relaxed);
+                                            plan_ok = false;
+                                            break;
+                                        }
+                                    }
+                                }
 
-                            if items_processed == 0 {
-                                thread::sleep(Duration::from_millis(100));
-                            }
-                        }
+                                if plan_ok {
+                                    // Store (board, perm) → [placement; 7]
+                                    wb.put_cf(&cf_lookup, value, plan);
+                                    lookup_inserts.fetch_add(1, Ordering::Relaxed);
+
+                                    // After completing a bag, seed the resulting
+                                    // board with all 5040 new permutations.
+                                    // Uses the CF_SEEDED column family for
+                                    // exact dedup (no false positives).
+                                    // Only seed boards that pass the filter
+                                    let seed_state = BeamTetrisState::new(game);
+                                    game.board = sim_board; // restore after BeamTetrisState consumed it
+                                    let passes_filter = filter_fn(&seed_state);
+
+                                    let board_bytes = sim_board.to_bytes(Major::Col);
+                                    let cf_seeded =
+                                        db.cf_handle(CF_SEEDED).expect("missing seeded cf");
+                                    let already = db.get_cf(&cf_seeded, board_bytes)?.is_some();
+                                    if passes_filter && !already {
+                                        // Persist the marker and its queue entries together.
+                                        wb.put_cf(&cf_seeded, board_bytes, [1u8]);
+                                        for next_perm in 0..BAG_PERMUTATION_COUNT as u16 {
+                                            let nfk = make_frontier_key(sim_board, next_perm);
+                                            let nfv = make_lookup_key(sim_board, next_perm);
+                                            wb.put_cf(&cf_frontier, nfk, nfv);
+                                        }
+                                        frontier_enqueued.fetch_add(
+                                            BAG_PERMUTATION_COUNT as u64,
+                                            Ordering::Relaxed,
+                                        );
+                                    }
+                                }
+                                Ok(())
+                            },
+                        )
                     })
                     .expect("Failed to spawn worker")
             })
@@ -609,7 +526,8 @@ fn run_create(db_path: &str) {
 
     for h in handles {
         h.join()
-            .expect("bag-state Atlas worker must finish without panicking");
+            .expect("bag-state Atlas worker must finish without panicking")
+            .expect("Atlas frontier processing failed");
     }
     println!("Finished in {:.2}s", start.elapsed().as_secs_f64());
 }
@@ -672,20 +590,6 @@ fn run_explore(db_path: &str) {
 // Main
 // ---------------------------------------------------------------------------
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Worker count is checked in 1..=256 and worker_id is below it; usize products are at most 65536, start is below 256, and end is at most 256."
-)]
-fn worker_partition_bounds(worker_id: usize, num_workers: usize) -> (u8, u16) {
-    assert!(
-        (1..=256).contains(&num_workers) && worker_id < num_workers,
-        "worker index must be below a worker count in 1..=256"
-    );
-    let start = worker_id * 256 / num_workers;
-    let end = (worker_id + 1) * 256 / num_workers;
-    (start as u8, end as u16)
-}
-
 fn main() {
     let cli = Cli::parse();
     match cli.mode {
@@ -699,23 +603,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn worker_partitions_cover_every_hash_byte_without_gaps() {
-        for workers in [1, 2, 16, 255, 256] {
-            let mut previous_end = 0u16;
-            for id in 0..workers {
-                let (start, end) = worker_partition_bounds(id, workers);
-                assert_eq!(u16::from(start), previous_end);
-                assert!(end > u16::from(start));
-                previous_end = end;
-            }
-            assert_eq!(previous_end, 256);
+    fn frontier_records_use_the_lookup_key_and_little_endian_index() -> anyhow::Result<()> {
+        let mut bytes = [0; 42];
+        bytes[..4].copy_from_slice(&5u32.to_ne_bytes());
+        bytes[36..40].copy_from_slice(&2u32.to_ne_bytes());
+        bytes[40..].copy_from_slice(&[0xaf, 0x13]);
+        let (board, index) = parse_frontier_value(&bytes)?;
+        assert_eq!(index, 5039);
+        assert_eq!(
+            make_frontier_key(board, index),
+            [5, 212, 250, 82, 3, 93, 225, 1, 171]
+        );
+        for permutation in 0..=index {
+            let key = make_lookup_key(board, permutation);
+            assert_eq!(parse_frontier_value(&key)?, (board, permutation));
         }
+        Ok(())
     }
 
     #[test]
-    fn worker_partition_rejects_invalid_counts_and_indices() {
-        for (id, workers) in [(0, 0), (0, 257), (2, 2)] {
-            assert!(std::panic::catch_unwind(|| worker_partition_bounds(id, workers)).is_err());
+    fn malformed_frontier_values_are_rejected_before_indexing() {
+        let mut bytes = [0; 43];
+        for len in (0..=41).chain([43]) {
+            assert!(parse_frontier_value(&bytes[..len]).is_err());
         }
+        for index in [5040, 5041, u16::MAX] {
+            bytes[40..42].copy_from_slice(&index.to_le_bytes());
+            assert!(parse_frontier_value(&bytes[..42]).is_err());
+        }
+        bytes[40..42].fill(0);
+        bytes[..4].copy_from_slice(&(1u32 << 20).to_ne_bytes());
+        assert!(parse_frontier_value(&bytes[..42]).is_err());
     }
 }

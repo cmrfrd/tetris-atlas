@@ -26,6 +26,8 @@
 pub mod bag_graph;
 pub mod bags;
 pub mod five_bag;
+#[cfg(feature = "rocksdb-backend")]
+pub mod frontier;
 
 // Re-export common types for bin convenience
 pub use tetris_game::{

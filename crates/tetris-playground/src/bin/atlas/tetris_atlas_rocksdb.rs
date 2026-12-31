@@ -6,33 +6,17 @@
 #![feature(const_cmp)]
 //! # Tetris Atlas Builder - RocksDB Implementation
 //!
-//! This binary builds a comprehensive lookup table (atlas) of optimal Tetris moves by exhaustively
-//! exploring the game state space using beam search. The goal is to map board states to optimal
-//! piece placements such that the entire state space becomes self-referential.
+//! Workers read disjoint hash ranges at each frontier priority. For each board
+//! and drawable piece, beam search proposes one placement for the lookup table.
+//! The bag belongs to the frontier state, while lookup keys contain only board
+//! and piece. A stored move alone does not guarantee survival.
 //!
-//! ## Approach
-//!
-//! 1. **Parallel Workers**: Multiple worker threads claim batches of board states from a frontier queue
-//! 2. **Beam Search**: For each board state, uses multi-beam search to find optimal piece placements
-//! 3. **RocksDB Storage**: Stores the lookup table and frontier in a persistent embedded database with column families
-//! 4. **Crash Recovery**: Supports resuming from crashes by tracking claimed-but-incomplete work
-//!
-//! ## Output
-//!
-//! - **RocksDB Database**: `tetris_atlas_rocksdb/` - Persistent lookup table with board → placements
-//! - **Statistics CSV**: `tetris_atlas_stats.csv` - Real-time metrics (expansion rate, cache hits, etc.)
-//!
-//! ## Performance Optimizations
-//!
-//! - Optimistic transactions with write batches
-//! - Column families for lookup table and frontier queue
-//! - Bloom filters and block caching
-//! - Partitioned workers scanning disjoint key ranges
+//! Each completed batch writes new entries and removes consumed keys together.
+//! Unflushed work can be lost on a crash. See the playground README for features.
 
 use clap::{Parser, Subcommand};
 use rocksdb::{
-    ColumnFamilyDescriptor, IteratorMode, MultiThreaded, OptimisticTransactionDB, Options,
-    ReadOptions, WriteBatchWithTransaction, WriteOptions,
+    ColumnFamilyDescriptor, MultiThreaded, OptimisticTransactionDB, Options, ReadOptions,
 };
 use std::io::Write;
 use std::sync::Arc;
@@ -43,6 +27,8 @@ use tetris_game::{
     Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPieceBagState,
     TetrisPieceOrientation,
 };
+use tetris_playground::bags::piece_branches;
+use tetris_playground::frontier::{FrontierPartition, lookup_exists};
 use tetris_search::set_global_threadpool;
 use tetris_search::{BeamTetrisState, TetrisMultiBeamSearch, height_mse_beam_tetris_score};
 use tetris_utils::repeat_idx_unroll;
@@ -56,6 +42,7 @@ const MAX_MOVES: usize = <tetris_game::TetrisPieceOrientation<10>>::TOTAL_NUM_OR
 const STATS_CSV_PATH: &str = "tetris_atlas_stats_rocksdb.csv";
 const LOG_EVERY_SECS: u64 = 3;
 
+const BASE_SEED: u64 = 42;
 const NUM_WORKERS: usize = 16;
 const WORKER_FRONTIER_BATCH_SIZE: usize = 512;
 const WORKER_STACK_BYTES: usize = 256 * 1024 * 1024;
@@ -187,14 +174,14 @@ impl TetrisAtlasFrontierKeyValue {
         out
     }
 
-    #[inline(always)]
-    fn from_value_bytes(v: &[u8; 41]) -> Self {
-        let board_bytes: [u8; 40] = unsafe { *(v.as_ptr() as *const [u8; 40]) };
-        let bag_byte = v[40];
-        Self {
-            board: TetrisBoard::<10, 20>::from_bytes(board_bytes, Major::Col),
-            bag: TetrisPieceBagState::try_from(bag_byte).expect("valid bag mask"),
-        }
+    fn from_value_bytes(v: &[u8]) -> anyhow::Result<Self> {
+        let Some((&bytes, [mask])) = v.split_first_chunk::<40>() else {
+            anyhow::bail!("invalid board and bag record length");
+        };
+        let board = TetrisBoard::from_bytes(bytes, Major::Col);
+        let bag = TetrisPieceBagState::try_from(*mask)?;
+        anyhow::ensure!(!board.is_lost() && !bag.empty(), "invalid frontier state");
+        Ok(Self { board, bag })
     }
 }
 
@@ -356,48 +343,25 @@ impl TetrisAtlasDB {
         Ok(())
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "The partition end is narrowed only in the branch where it is below 256; worker partition bounds are validated during setup."
-    )]
-    fn run_worker_loop(&self, num_workers: usize) -> Vec<JoinHandle<()>> {
-        assert!(
-            (1..=256).contains(&num_workers),
-            "worker count must be in 1..=256"
-        );
-        let db = Arc::clone(&self.db);
-        let stop = Arc::clone(&self.stop);
-        let lookup_hits = Arc::clone(&self.lookup_hits);
-        let lookup_misses = Arc::clone(&self.lookup_misses);
-        let lookup_inserts = Arc::clone(&self.lookup_inserts);
-        let frontier_enqueued = Arc::clone(&self.frontier_enqueued);
-        let frontier_consumed = Arc::clone(&self.frontier_consumed);
-        let frontier_deleted = Arc::clone(&self.frontier_deleted);
-        let games_lost = Arc::clone(&self.games_lost);
-        let boards_expanded = Arc::clone(&self.boards_expanded);
+    fn run_worker_loop(&self, num_workers: usize) -> Vec<JoinHandle<anyhow::Result<()>>> {
+        FrontierPartition::split(num_workers)
+            .enumerate()
+            .map(|(worker_id, partition)| {
+                let db = Arc::clone(&self.db);
+                let stop = Arc::clone(&self.stop);
+                let lookup_hits = Arc::clone(&self.lookup_hits);
+                let lookup_misses = Arc::clone(&self.lookup_misses);
+                let lookup_inserts = Arc::clone(&self.lookup_inserts);
+                let frontier_enqueued = Arc::clone(&self.frontier_enqueued);
+                let frontier_consumed = Arc::clone(&self.frontier_consumed);
+                let frontier_deleted = Arc::clone(&self.frontier_deleted);
+                let games_lost = Arc::clone(&self.games_lost);
+                let boards_expanded = Arc::clone(&self.boards_expanded);
 
-        // Spawn N dedicated workers, each scanning its own partition of the key space
-        (0..num_workers)
-            .map(|worker_id| {
-                let db = Arc::clone(&db);
-                let stop = Arc::clone(&stop);
-                let lookup_hits = Arc::clone(&lookup_hits);
-                let lookup_misses = Arc::clone(&lookup_misses);
-                let lookup_inserts = Arc::clone(&lookup_inserts);
-                let frontier_enqueued = Arc::clone(&frontier_enqueued);
-                let frontier_consumed = Arc::clone(&frontier_consumed);
-                let frontier_deleted = Arc::clone(&frontier_deleted);
-                let games_lost = Arc::clone(&games_lost);
-                let boards_expanded = Arc::clone(&boards_expanded);
-
-                let mut builder =
-                    std::thread::Builder::new().name(format!("atlas-worker-{worker_id}"));
-                builder = builder.stack_size(WORKER_STACK_BYTES);
-
-                builder
+                thread::Builder::new()
+                    .name(format!("atlas-worker-{worker_id}"))
+                    .stack_size(WORKER_STACK_BYTES)
                     .spawn(move || {
-                        const BASE_SEED: u64 = 42;
-
                         let mut beam_search =
                             TetrisMultiBeamSearch::<
                                 N,
@@ -409,198 +373,87 @@ impl TetrisAtlasDB {
 
                         let mut game = <tetris_game::TetrisGame>::new();
 
-                        // Calculate this worker's partition of the key space (based on first byte of hash)
-                        // Key structure: [height(1), hash(8)] = 9 bytes total
-                        // Partitioning 256 values (0..=255) across num_workers based on hash's first byte
-                        let (partition_start, partition_end_u16) =
-                            worker_partition_bounds(worker_id, num_workers);
-
-                        // Keys are now [u8; 9]: [height, hash_byte_0, ..., hash_byte_7]
-                        // lower_bound: start at height=0, partition_start hash
-                        let lower_bound = [0u8, partition_start, 0, 0, 0, 0, 0, 0, 0].to_vec();
-
-                        // upper_bound: scan up to max height (0xFF), partition_end hash
-                        // For last worker, partition_end = 256 (doesn't fit in u8), so use max sentinel
-                        let upper_bound = if partition_end_u16 > 255 {
-                            vec![0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF] // Beyond any real 9-byte key
-                        } else {
-                            [0xFF, partition_end_u16 as u8, 0, 0, 0, 0, 0, 0, 0].to_vec()
-                        };
-
                         let cf_frontier = db.cf_handle(CF_FRONTIER).expect("missing frontier cf");
                         let cf_lookup = db.cf_handle(CF_LOOKUP).expect("missing lookup cf");
+                        let lookup = ReadOptions::default();
 
-                        // Optimized read options for lookup table queries
-                        let mut lookup_read_opts = ReadOptions::default();
-                        lookup_read_opts.set_verify_checksums(true); // Verify correctness for lookups
-                        lookup_read_opts.fill_cache(true); // Keep hot keys in cache
-
-                        // Optimized write options for batch writes
-                        let mut write_opts = WriteOptions::default();
-                        write_opts.disable_wal(true); // Disable WAL for speed (can rebuild on crash)
-                        write_opts.set_sync(false); // Don't wait for fsync
-
-                        while !stop.load(Ordering::Acquire) {
-                            // Create ReadOptions for frontier iteration with optimizations
-                            let mut read_opts = ReadOptions::default();
-                            read_opts.set_total_order_seek(true);
-                            read_opts.set_iterate_lower_bound(lower_bound.clone());
-                            read_opts.set_iterate_upper_bound(upper_bound.clone());
-
-                            // Optimize for sequential frontier scans
-                            read_opts.fill_cache(false); // Don't pollute cache with one-time reads
-                            read_opts.set_readahead_size(256 * 1024); // 256KB readahead for sequential access
-                            read_opts.set_verify_checksums(false); // Skip checksums for speed
-
-                            let iter =
-                                db.iterator_cf_opt(&cf_frontier, read_opts, IteratorMode::Start);
-
-                            let mut wb: WriteBatchWithTransaction<true> =
-                                WriteBatchWithTransaction::<true>::default();
-
-                            let mut items_processed = 0;
-                            // Process items and track the last key using .last()
-                            let _: Option<_> = iter
-                                .take(WORKER_FRONTIER_BATCH_SIZE)
-                                .filter_map(|item| {
-                                    if let Ok((key, value)) = item {
-                                        items_processed += 1;
-
-                                        let current_frontier_item =
-                                            TetrisAtlasFrontierKeyValue::from_value_bytes(
-                                                &unsafe {
-                                                    *(value.as_ref().as_ptr() as *const [u8; 41])
-                                                },
-                                            );
-
-                                        frontier_consumed.fetch_add(1, Ordering::Relaxed);
-                                        let _board_index =
-                                            boards_expanded.fetch_add(1, Ordering::Relaxed);
-
-                                        // Process all pieces for this board state
-                                        for piece in current_frontier_item.bag.iter_pieces() {
-                                            let mut bag_state = current_frontier_item.bag;
-                                            bag_state.remove(piece);
-                                            if bag_state.empty() {
-                                                bag_state.fill();
-                                            }
-                                            // Check if we've already computed this (board, piece) combination
-                                            let lookup_key = TetrisAtlasLookupKeyValue::new(
-                                                current_frontier_item.board,
-                                                piece,
-                                                <TetrisPieceOrientation<10>>::from_index(0),
-                                            )
-                                            .key_bytes();
-
-                                            // Skip beam search if already in lookup table (cache hit)
-                                            let should_skip = match db.key_may_exist_cf_opt_value(
-                                                &cf_lookup,
-                                                lookup_key,
-                                                &lookup_read_opts,
-                                            ) {
-                                                // definitely exists with value
-                                                (true, Some(_)) => {
-                                                    lookup_hits.fetch_add(1, Ordering::Relaxed);
-                                                    true
-                                                }
-                                                // might exist, need to check
-                                                (true, None) => {
-                                                    if db
-                                                        .get_cf_opt(
-                                                            &cf_lookup,
-                                                            lookup_key,
-                                                            &lookup_read_opts,
-                                                        )
-                                                        .ok()
-                                                        .flatten()
-                                                        .is_some()
-                                                    {
-                                                        lookup_hits.fetch_add(1, Ordering::Relaxed);
-                                                        true
-                                                    } else {
-                                                        false
-                                                    }
-                                                }
-                                                // definitely doesn't exist
-                                                (false, _) => false,
-                                            };
-
-                                            if should_skip {
-                                                continue;
-                                            }
-
-                                            // Cache miss - run beam search
-                                            lookup_misses.fetch_add(1, Ordering::Relaxed);
-
-                                            game.board = current_frontier_item.board;
-                                            game.set_bag_piece_seeded(bag_state, piece, BASE_SEED);
-
-                                            let state = BeamTetrisState::new(game);
-                                            let search_result = beam_search.search_with_seeds(
-                                                state, BASE_SEED, MAX_DEPTH, BEAM_WIDTH,
-                                            );
-
-                                            let best_placement = match search_result {
-                                                Some(result) => result,
-                                                None => {
-                                                    // Beam search failed (no valid placements at all)
-                                                    games_lost.fetch_add(1, Ordering::Relaxed);
-                                                    continue;
-                                                }
-                                            };
-
-                                            // Skip if game is lost
-                                            if game.apply_placement(best_placement).is_lost {
-                                                games_lost.fetch_add(1, Ordering::Relaxed);
-                                                continue;
-                                            }
-
-                                            // Insert the new lookup entry
-                                            let new_lookup_kv = TetrisAtlasLookupKeyValue::new(
-                                                current_frontier_item.board,
-                                                piece,
-                                                best_placement.orientation,
-                                            );
-                                            wb.put_cf(
-                                                &cf_lookup,
-                                                new_lookup_kv.key_bytes(),
-                                                new_lookup_kv.value_bytes(),
-                                            );
-                                            lookup_inserts.fetch_add(1, Ordering::Relaxed);
-
-                                            // Add resulting board to frontier
-                                            let new_frontier_kv = TetrisAtlasFrontierKeyValue::new(
-                                                game.board, bag_state,
-                                            );
-                                            wb.put_cf(
-                                                &cf_frontier,
-                                                new_frontier_kv.key_bytes(),
-                                                new_frontier_kv.value_bytes(),
-                                            );
-                                            frontier_enqueued.fetch_add(1, Ordering::Relaxed);
-                                        }
-
-                                        // Delete this frontier item from the queue after processing
-                                        wb.delete_cf(&cf_frontier, &key);
-                                        frontier_deleted.fetch_add(1, Ordering::Relaxed);
-
-                                        Some(key)
-                                    } else {
-                                        None
+                        partition.run(
+                            &db,
+                            &cf_frontier,
+                            WORKER_FRONTIER_BATCH_SIZE,
+                            &stop,
+                            &frontier_deleted,
+                            |wb, value| {
+                                let item = TetrisAtlasFrontierKeyValue::from_value_bytes(value)?;
+                                frontier_consumed.fetch_add(1, Ordering::Relaxed);
+                                boards_expanded.fetch_add(1, Ordering::Relaxed);
+                                for branch in piece_branches(item.bag) {
+                                    let piece = branch.piece;
+                                    let bag_state = branch.next_bag;
+                                    let lookup_key = TetrisAtlasLookupKeyValue::new(
+                                        item.board,
+                                        piece,
+                                        TetrisPieceOrientation::<10>::from_index(0),
+                                    )
+                                    .key_bytes();
+                                    if lookup_exists(&db, &cf_lookup, &lookup_key, &lookup)? {
+                                        lookup_hits.fetch_add(1, Ordering::Relaxed);
+                                        continue;
                                     }
-                                })
-                                .last();
 
-                            db.write_opt(wb, &write_opts)
-                                .expect("failed to write batch");
+                                    // Cache miss - run beam search
+                                    lookup_misses.fetch_add(1, Ordering::Relaxed);
 
-                            // Backoff when frontier is empty to avoid CPU spinning
-                            if items_processed == 0 {
-                                std::thread::sleep(Duration::from_millis(100));
-                            }
-                        }
+                                    game.board = item.board;
+                                    game.set_bag_piece_seeded(bag_state, piece, BASE_SEED);
+
+                                    let state = BeamTetrisState::new(game);
+                                    let search_result = beam_search
+                                        .search_with_seeds(state, BASE_SEED, MAX_DEPTH, BEAM_WIDTH);
+
+                                    let best_placement = match search_result {
+                                        Some(result) => result,
+                                        None => {
+                                            // Beam search failed (no valid placements at all)
+                                            games_lost.fetch_add(1, Ordering::Relaxed);
+                                            continue;
+                                        }
+                                    };
+
+                                    // Skip if game is lost
+                                    if game.apply_placement(best_placement).is_lost {
+                                        games_lost.fetch_add(1, Ordering::Relaxed);
+                                        continue;
+                                    }
+
+                                    // Insert the new lookup entry
+                                    let new_lookup_kv = TetrisAtlasLookupKeyValue::new(
+                                        item.board,
+                                        piece,
+                                        best_placement.orientation,
+                                    );
+                                    wb.put_cf(
+                                        &cf_lookup,
+                                        new_lookup_kv.key_bytes(),
+                                        new_lookup_kv.value_bytes(),
+                                    );
+                                    lookup_inserts.fetch_add(1, Ordering::Relaxed);
+
+                                    // Add resulting board to frontier
+                                    let new_frontier_kv =
+                                        TetrisAtlasFrontierKeyValue::new(game.board, bag_state);
+                                    wb.put_cf(
+                                        &cf_frontier,
+                                        new_frontier_kv.key_bytes(),
+                                        new_frontier_kv.value_bytes(),
+                                    );
+                                    frontier_enqueued.fetch_add(1, Ordering::Relaxed);
+                                }
+                                Ok(())
+                            },
+                        )
                     })
-                    .expect("Failed to spawn worker thread")
+                    .expect("Failed to spawn worker")
             })
             .collect()
     }
@@ -1053,20 +906,6 @@ pub fn run_tetris_atlas_explore(db_path: &str) {
     }
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Worker count is checked in 1..=256 and worker_id is below it; usize products are at most 65536, start is below 256, and end is at most 256."
-)]
-fn worker_partition_bounds(worker_id: usize, num_workers: usize) -> (u8, u16) {
-    assert!(
-        (1..=256).contains(&num_workers) && worker_id < num_workers,
-        "worker index must be below a worker count in 1..=256"
-    );
-    let start = worker_id * 256 / num_workers;
-    let end = (worker_id + 1) * 256 / num_workers;
-    (start as u8, end as u16)
-}
-
 fn main() {
     let cli = Cli::parse();
 
@@ -1090,7 +929,7 @@ pub fn run_tetris_atlas_create(db_path: &str) {
         .seed_starting_state()
         .expect("Failed to seed starting state");
 
-    let handles: Vec<JoinHandle<()>> = atlas.run_worker_loop(NUM_WORKERS);
+    let handles = atlas.run_worker_loop(NUM_WORKERS);
 
     {
         let shutdown_requested = Arc::clone(&atlas.stop);
@@ -1209,7 +1048,8 @@ pub fn run_tetris_atlas_create(db_path: &str) {
     // Wait for all worker threads to finish
     for h in handles {
         h.join()
-            .expect("Atlas worker must finish without panicking");
+            .expect("Atlas worker must finish without panicking")
+            .expect("Atlas frontier processing failed");
     }
 
     eprintln!("All workers stopped.");
@@ -1221,23 +1061,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn worker_partitions_cover_every_hash_byte_without_gaps() {
-        for workers in [1, 2, 16, 255, 256] {
-            let mut previous_end = 0u16;
-            for id in 0..workers {
-                let (start, end) = worker_partition_bounds(id, workers);
-                assert_eq!(u16::from(start), previous_end);
-                assert!(end > u16::from(start));
-                previous_end = end;
-            }
-            assert_eq!(previous_end, 256);
+    fn frontier_records_preserve_column_order_and_bag_mask() -> anyhow::Result<()> {
+        let mut bytes = [0; 41];
+        bytes[..4].copy_from_slice(&5u32.to_ne_bytes());
+        bytes[36..40].copy_from_slice(&2u32.to_ne_bytes());
+        bytes[40] = 5;
+        let item = TetrisAtlasFrontierKeyValue::from_value_bytes(&bytes)?;
+        assert_eq!(item.value_bytes(), bytes);
+        assert_eq!(item.key_bytes(), [5, 189, 252, 155, 138, 215, 170, 4, 153]);
+        for mask in 1..=127 {
+            bytes[40] = mask;
+            assert_eq!(
+                TetrisAtlasFrontierKeyValue::from_value_bytes(&bytes)?.value_bytes(),
+                bytes
+            );
         }
+        Ok(())
     }
 
     #[test]
-    fn worker_partition_rejects_invalid_counts_and_indices() {
-        for (id, workers) in [(0, 0), (0, 257), (2, 2)] {
-            assert!(std::panic::catch_unwind(|| worker_partition_bounds(id, workers)).is_err());
+    fn invalid_frontier_records_never_reach_the_worker() {
+        let decode = TetrisAtlasFrontierKeyValue::from_value_bytes;
+        let mut bytes = [0; 42];
+        bytes[40] = 1;
+        for len in (0..=40).chain([42]) {
+            assert!(decode(&bytes[..len]).is_err());
         }
+        for mask in [0, 128, 255] {
+            bytes[40] = mask;
+            assert!(decode(&bytes[..41]).is_err());
+        }
+        bytes[40] = 1;
+        bytes[..4].copy_from_slice(&(1u32 << 20).to_ne_bytes());
+        assert!(decode(&bytes[..41]).is_err());
     }
 }

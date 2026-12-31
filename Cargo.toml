@@ -54,6 +54,7 @@ crossterm = "0.29.0"
 # memory. Dropping default features avoids compiling jpeg/gif/webp/tiff/bmp codecs.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 gethostname = "1.1.0"
+tempfile = "3.27.0"
 
 # Members must opt in with `[lints] workspace = true`.
 # Give broad groups lower priority so individual rules take precedence.
