@@ -1202,7 +1202,11 @@ impl ProofSolver {
     }
 
     fn collect_optimistic_repair_batch(&mut self) -> Vec<PieceNodeId> {
-        let mut batch = Vec::with_capacity(Self::EXPAND_BATCH_SIZE);
+        let capacity = self
+            .optimistic_repair_queue
+            .len()
+            .min(Self::EXPAND_BATCH_SIZE);
+        let mut batch = Vec::with_capacity(capacity);
         while batch.len() < Self::EXPAND_BATCH_SIZE {
             let Some(piece_id) = self.optimistic_repair_queue.pop_front() else {
                 break;
@@ -1759,10 +1763,11 @@ impl ProofSolver {
     }
 
     fn process_optimistic_repairs(&mut self, limits: Option<&SolveOptions>) -> bool {
-        while !self.optimistic_repair_queue.is_empty() {
+        loop {
             let batch = self.collect_optimistic_repair_batch();
+            // Collection skips dead pieces until it fills the batch or drains the queue.
             if batch.is_empty() {
-                continue;
+                return true;
             }
             for &piece_id in &batch {
                 self.search.optimistic_repairs_attempted += 1;
@@ -1792,8 +1797,6 @@ impl ProofSolver {
                 self.apply_optimistic_repair_proposal(proposal);
             }
         }
-
-        true
     }
 
     fn discover_sample(&mut self, max_expansions: usize) {
@@ -2468,12 +2471,10 @@ impl ProofSolver {
         }
         bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
         bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
-        if bag.resolution == NodeResolution::Lost {
-            self.search.branches_skipped_due_to_parent_death +=
-                usize::from(bag.branch_order_len.saturating_sub(bag.next_branch_idx));
-            self.search.bags_killed_by_first_failed_branch +=
-                usize::from(bag.expanded_branch_count == 1);
-        } else if bag.expanded_branch_count < bag.branch_order_len {
+        // Failed pieces are queued. Only the subsequent death drain can kill this
+        // bag, and kill_bag accounts for any branches that the drain cancels.
+        debug_assert_eq!(bag.resolution, NodeResolution::Won);
+        if bag.expanded_branch_count < bag.branch_order_len {
             self.queue_expansion(bag_id);
             return;
         }
@@ -4222,7 +4223,7 @@ mod tests {
     }
 
     #[test]
-    fn all_modes_keep_the_requested_root_and_execution_policy() {
+    fn admissibility_and_root_are_preserved_by_every_execution_policy() {
         let config = single_o_config();
         for (mode, lazy, staged) in [
             (SolveMode::Full, true, true),
@@ -4279,7 +4280,7 @@ mod tests {
         solver
             .geometry_cache_misses
             .store(7, AtomicOrdering::Relaxed);
-        solver.optimistic_successor_popularity = vec![0, 2, 0, 5];
+        solver.optimistic_successor_popularity = vec![0, 2, 0, 5, 0];
         solver.optimistic_rank_position_sum = 9;
         solver.optimistic_rank_position_count = 4;
         solver.optimistic_repair_candidates_scanned = 7;
@@ -4833,6 +4834,61 @@ mod tests {
             assert!(!solver.expand_next_batch());
             assert_eq!(solver.search.bags_expanded, 1);
             assert_eq!(solver.search.branches_expanded, 7);
+        }
+    }
+
+    #[test]
+    fn a_failed_draw_cancels_the_remaining_branches_once_during_the_death_drain() {
+        for mode in [SolveMode::Full, SolveMode::Optimistic] {
+            for failed_at in 1..=7 {
+                let mut solver = ProofSolver::new_with_mode(
+                    SolverConfig::default(),
+                    mode,
+                    FrontierMode::StableFirst,
+                );
+                let id = solver.root_bag;
+                for step in 1..=failed_at {
+                    let batch = solver.collect_expand_batch();
+                    let piece = batch[0].branches[0].piece;
+                    let mut draws = solver.begin_expansion(id, 1).expect("live parent");
+                    let key = solver.bag_nodes[id as usize].key;
+                    let piece_id = solver.intern_piece(
+                        PieceKey {
+                            board: key.board,
+                            bag: key.bag,
+                            piece,
+                        },
+                        id,
+                    );
+                    draws[piece.index() as usize] = Some(piece_id);
+                    if step == failed_at {
+                        solver.kill_piece(piece_id);
+                    }
+                    solver.finish_expansion(id, draws);
+                }
+                assert_eq!(solver.search.branches_skipped_due_to_parent_death, 0);
+                assert_eq!(
+                    solver.bag_nodes[id as usize].resolution,
+                    NodeResolution::Won
+                );
+                solver.drain_death_queues();
+                solver.kill_bag(id);
+                assert_eq!(
+                    solver.bag_nodes[id as usize].resolution,
+                    NodeResolution::Lost
+                );
+                assert!(solver.collect_expand_batch().is_empty());
+                assert_eq!(solver.search.bags_expanded, 1);
+                assert_eq!(solver.search.branches_expanded, failed_at);
+                assert_eq!(
+                    solver.search.branches_skipped_due_to_parent_death,
+                    7 - failed_at
+                );
+                assert_eq!(
+                    solver.search.bags_killed_by_first_failed_branch,
+                    usize::from(failed_at == 1)
+                );
+            }
         }
     }
 
@@ -5418,8 +5474,17 @@ mod tests {
         assert_eq!(solver.search.optimistic_active_parent_links, 0);
         assert_eq!(solver.optimistic_repair_queue.len(), 1);
 
-        let completed = solver.process_optimistic_repairs(None);
-        assert!(completed);
+        let limits = SolveOptions {
+            optimistic_max_repairs_per_piece: 1,
+            optimistic_max_global_repairs: 1,
+            ..SolveOptions::default()
+        };
+        // A budget of one permits exactly this pending repair. Existing timing
+        // totals must be retained even on clocks that report zero elapsed time.
+        solver.search.optimistic_repair_proposal_secs = 1.0;
+        assert!(solver.process_optimistic_repairs(Some(&limits)));
+        assert_eq!(solver.search.optimistic_repair_batches_processed, 1);
+        assert!(solver.search.optimistic_repair_proposal_secs >= 1.0);
         assert_eq!(solver.search.optimistic_repairs_attempted, 1);
         assert_eq!(solver.search.optimistic_repairs_succeeded, 1);
         assert_eq!(solver.search.optimistic_repairs_failed, 0);
