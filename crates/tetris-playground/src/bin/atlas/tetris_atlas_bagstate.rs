@@ -1,9 +1,4 @@
 #![feature(generic_const_exprs)]
-#![feature(const_convert)]
-#![feature(const_trait_impl)]
-#![feature(impl_trait_in_bindings)]
-#![feature(const_index)]
-#![feature(const_cmp)]
 //! # Tetris Atlas Builder — Known-Sequence (Bag-State) Edition
 //!
 //! The player sees the full ordered 7-piece bag before placing anything.
@@ -15,17 +10,19 @@
 use clap::{Parser, Subcommand};
 use rocksdb::{
     ColumnFamilyDescriptor, MultiThreaded, OptimisticTransactionDB, Options, ReadOptions,
+    WriteBatchWithTransaction,
 };
 use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
-use tetris_game::{Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPieceBagState};
-use tetris_playground::bags::{BAG_PERMUTATION_COUNT, BAG_PERMUTATIONS};
-use tetris_playground::frontier::{FrontierPartition, lookup_exists};
+use tetris_game::{Major, TetrisBoard, TetrisPieceBagState};
+use tetris_playground::bags::{
+    BAG_PERMUTATION_COUNT, BAG_PERMUTATIONS, PIECES_PER_BAG, next_bag_state,
+};
+use tetris_playground::frontier::{FrontierPartition, frontier_key, lookup_exists};
 use tetris_search::{BeamTetrisState, TetrisMultiBeamSearch, height_mse_beam_tetris_score};
-use tetris_utils::repeat_idx_unroll;
 
 // --- Beam Search Parameters ---
 const N: usize = 8;
@@ -63,43 +60,11 @@ const CF_META: &str = "meta";
 /// Value: [placement_index; 7] = 7 bytes — the full 7-move plan for this bag.
 const LOOKUP_KEY_LEN: usize = 42;
 
-#[inline(always)]
-#[allow(
-    clippy::out_of_bounds_indexing,
-    reason = "The constant unroller is bounded by the board column count; Clippy also visits unreachable expanded indices."
-)]
-const fn hash_board_perm(board: TetrisBoard<10, 20>, perm_index: u16) -> u64 {
-    const FNV_OFFSET: u64 = 0xcbf29ce484222325;
-    const FNV_PRIME: u64 = 0x100000001b3;
-    let board_bytes = board.as_limbs();
-    let mut hash = FNV_OFFSET;
-    repeat_idx_unroll!(StandardTetris::COLS, I, {
-        hash ^= board_bytes[I] as u64;
-        hash = hash.wrapping_mul(FNV_PRIME);
-    });
-    hash ^= perm_index as u64;
-    hash = hash.wrapping_mul(FNV_PRIME);
-    hash
-}
-
 fn make_lookup_key(board: TetrisBoard<10, 20>, perm_index: u16) -> [u8; LOOKUP_KEY_LEN] {
     let board_bytes = board.to_bytes(Major::Col);
     let mut key = [0u8; LOOKUP_KEY_LEN];
     key[0..40].copy_from_slice(&board_bytes);
     key[40..42].copy_from_slice(&perm_index.to_le_bytes());
-    key
-}
-
-/// Frontier item: (board, perm_index). Serialized as 42 bytes.
-/// The frontier key includes a priority prefix for ordered processing.
-fn make_frontier_key(board: TetrisBoard<10, 20>, perm_index: u16) -> [u8; 9] {
-    let height = board.height();
-    let holes = board.total_holes();
-    let cost = (height + holes).min(255) as u8;
-    let hash = hash_board_perm(board, perm_index);
-    let mut key = [0u8; 9];
-    key[0] = cost;
-    key[1..9].copy_from_slice(&hash.to_be_bytes());
     key
 }
 
@@ -141,16 +106,16 @@ enum Mode {
 // ---------------------------------------------------------------------------
 
 pub struct AtlasDB {
-    db: Arc<OptimisticTransactionDB<MultiThreaded>>,
+    db: OptimisticTransactionDB<MultiThreaded>,
     stop: Arc<AtomicBool>,
-    lookup_hits: Arc<AtomicU64>,
-    lookup_misses: Arc<AtomicU64>,
-    lookup_inserts: Arc<AtomicU64>,
-    frontier_enqueued: Arc<AtomicU64>,
-    frontier_consumed: Arc<AtomicU64>,
-    frontier_deleted: Arc<AtomicU64>,
-    games_lost: Arc<AtomicU64>,
-    boards_expanded: Arc<AtomicU64>,
+    lookup_hits: AtomicU64,
+    lookup_misses: AtomicU64,
+    lookup_inserts: AtomicU64,
+    frontier_enqueued: AtomicU64,
+    frontier_consumed: AtomicU64,
+    frontier_deleted: AtomicU64,
+    games_lost: AtomicU64,
+    boards_expanded: AtomicU64,
 }
 
 impl AtlasDB {
@@ -203,25 +168,21 @@ impl AtlasDB {
             OptimisticTransactionDB::open_cf_descriptors(&opts, path, cfs)?;
 
         Ok(Self {
-            db: Arc::new(db),
+            db,
             stop: Arc::new(AtomicBool::new(false)),
-            lookup_hits: Arc::new(AtomicU64::new(0)),
-            lookup_misses: Arc::new(AtomicU64::new(0)),
-            lookup_inserts: Arc::new(AtomicU64::new(0)),
-            frontier_enqueued: Arc::new(AtomicU64::new(0)),
-            frontier_consumed: Arc::new(AtomicU64::new(0)),
-            frontier_deleted: Arc::new(AtomicU64::new(0)),
-            games_lost: Arc::new(AtomicU64::new(0)),
-            boards_expanded: Arc::new(AtomicU64::new(0)),
+            lookup_hits: AtomicU64::new(0),
+            lookup_misses: AtomicU64::new(0),
+            lookup_inserts: AtomicU64::new(0),
+            frontier_enqueued: AtomicU64::new(0),
+            frontier_consumed: AtomicU64::new(0),
+            frontier_deleted: AtomicU64::new(0),
+            games_lost: AtomicU64::new(0),
+            boards_expanded: AtomicU64::new(0),
         })
     }
 
     fn cf_handle(&self, name: &str) -> Arc<rocksdb::BoundColumnFamily<'_>> {
         self.db.cf_handle(name).expect("missing column family")
-    }
-
-    pub fn stop(&self) {
-        self.stop.store(true, Ordering::Release);
     }
 
     pub fn is_stopped(&self) -> bool {
@@ -234,32 +195,30 @@ impl AtlasDB {
             .expect("bag-state Atlas database flush must succeed");
     }
 
-    /// Seed the empty board with all 5040 bag permutations.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "The fixed seven-piece bag has 5040 permutations, which fits u16."
-    )]
-    fn seed_board(&self, board: TetrisBoard<10, 20>) -> Result<bool, Box<dyn std::error::Error>> {
-        let board_bytes = board.to_bytes(Major::Col);
-        let cf_seeded = self.cf_handle(CF_SEEDED);
-        let cf_frontier = self.cf_handle(CF_FRONTIER);
-
-        // Check if already seeded (exact check, not bloom filter)
-        if self.db.get_cf(&cf_seeded, board_bytes)?.is_some() {
-            return Ok(false); // already seeded
+    /// Store the marker and all permutations together. Concurrent producers
+    /// can enqueue the same keys, so the database must tolerate repeated puts.
+    fn enqueue_board(
+        &self,
+        batch: &mut WriteBatchWithTransaction<true>,
+        board: TetrisBoard<10, 20>,
+    ) -> anyhow::Result<bool> {
+        let seeded = self.cf_handle(CF_SEEDED);
+        let key = board.to_bytes(Major::Col);
+        if self.db.get_pinned_cf(&seeded, key)?.is_some() {
+            return Ok(false);
         }
-
-        // Mark as seeded FIRST (prevents races)
-        self.db.put_cf(&cf_seeded, board_bytes, [1u8])?;
-
-        // Add all 5040 permutations to frontier
-        for perm_idx in 0..BAG_PERMUTATION_COUNT as u16 {
-            let fk = make_frontier_key(board, perm_idx);
-            let fv = make_lookup_key(board, perm_idx);
-            self.db.put_cf(&cf_frontier, fk, fv)?;
+        let frontier = self.cf_handle(CF_FRONTIER);
+        batch.put_cf(&seeded, key, [1]);
+        let count = u16::try_from(BAG_PERMUTATION_COUNT).expect("seven-bag index fits u16");
+        for index in 0..count {
+            batch.put_cf(
+                &frontier,
+                frontier_key(board, u64::from(index)),
+                make_lookup_key(board, index),
+            );
         }
         self.frontier_enqueued
-            .fetch_add(BAG_PERMUTATION_COUNT as u64, Ordering::Relaxed);
+            .fetch_add(u64::from(count), Ordering::Relaxed);
         Ok(true)
     }
 
@@ -269,7 +228,10 @@ impl AtlasDB {
             "Seeding {} permutations from empty board...",
             BAG_PERMUTATION_COUNT
         );
-        self.seed_board(empty)?;
+        let mut batch = WriteBatchWithTransaction::default();
+        if self.enqueue_board(&mut batch, empty)? {
+            self.db.write(batch)?;
+        }
         println!("Seeded.");
         Ok(())
     }
@@ -305,25 +267,14 @@ impl AtlasDB {
     // Worker loop
     // -----------------------------------------------------------------------
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "The fixed permutation catalog fits u16."
-    )]
-    fn run_worker_loop(&self, num_workers: usize) -> Vec<JoinHandle<anyhow::Result<()>>> {
+    fn run_worker_loop(
+        self: &Arc<Self>,
+        num_workers: usize,
+    ) -> Vec<JoinHandle<anyhow::Result<()>>> {
         FrontierPartition::split(num_workers)
             .enumerate()
             .map(|(worker_id, partition)| {
-                let db = Arc::clone(&self.db);
-                let stop = Arc::clone(&self.stop);
-                let lookup_hits = Arc::clone(&self.lookup_hits);
-                let lookup_misses = Arc::clone(&self.lookup_misses);
-                let lookup_inserts = Arc::clone(&self.lookup_inserts);
-                let frontier_enqueued = Arc::clone(&self.frontier_enqueued);
-                let frontier_consumed = Arc::clone(&self.frontier_consumed);
-                let frontier_deleted = Arc::clone(&self.frontier_deleted);
-                let games_lost = Arc::clone(&self.games_lost);
-                let boards_expanded = Arc::clone(&self.boards_expanded);
-
+                let atlas = Arc::clone(self);
                 thread::Builder::new()
                     .name(format!("atlas-worker-{worker_id}"))
                     .stack_size(WORKER_STACK_BYTES)
@@ -339,113 +290,54 @@ impl AtlasDB {
 
                         let mut game = <tetris_game::TetrisGame>::new();
 
-                        let cf_frontier = db.cf_handle(CF_FRONTIER).expect("missing frontier cf");
-                        let cf_lookup = db.cf_handle(CF_LOOKUP).expect("missing lookup cf");
+                        let cf_frontier = atlas.cf_handle(CF_FRONTIER);
+                        let cf_lookup = atlas.cf_handle(CF_LOOKUP);
                         let lookup = ReadOptions::default();
 
                         partition.run(
-                            &db,
+                            &atlas.db,
                             &cf_frontier,
                             WORKER_FRONTIER_BATCH_SIZE,
-                            &stop,
-                            &frontier_deleted,
+                            &atlas.stop,
+                            &atlas.frontier_deleted,
                             |wb, value| {
                                 let (board, perm_idx) = parse_frontier_value(value)?;
-                                frontier_consumed.fetch_add(1, Ordering::Relaxed);
-                                boards_expanded.fetch_add(1, Ordering::Relaxed);
-                                if lookup_exists(&db, &cf_lookup, value, &lookup)? {
-                                    lookup_hits.fetch_add(1, Ordering::Relaxed);
+                                atlas.frontier_consumed.fetch_add(1, Ordering::Relaxed);
+                                atlas.boards_expanded.fetch_add(1, Ordering::Relaxed);
+                                if lookup_exists(&atlas.db, &cf_lookup, value, &lookup)? {
+                                    atlas.lookup_hits.fetch_add(1, Ordering::Relaxed);
                                     return Ok(());
                                 }
                                 let perm = &BAG_PERMUTATIONS[usize::from(perm_idx)];
-                                lookup_misses.fetch_add(1, Ordering::Relaxed);
+                                atlas.lookup_misses.fetch_add(1, Ordering::Relaxed);
 
-                                // Plan all 7 placements via sequential beam search
-                                let mut plan = [0u8; 7];
-                                let mut sim_board = board;
-                                let mut plan_ok = true;
-
-                                for step in 0..7 {
-                                    let piece = perm[step];
-                                    // Build bag state for remaining pieces
-                                    let mut bag_mask = 0u8;
-                                    for remaining_piece in &perm[step..7] {
-                                        bag_mask |= remaining_piece.mask();
+                                let mut plan = [0; PIECES_PER_BAG];
+                                let mut bag = TetrisPieceBagState::full();
+                                game.board = board;
+                                for (slot, &piece) in plan.iter_mut().zip(perm) {
+                                    bag = next_bag_state(bag, piece).expect("bag permutation");
+                                    game.set_bag_piece_seeded(bag, piece, BASE_SEED);
+                                    let Some(placement) = beam_search.search_with_seeds(
+                                        BeamTetrisState::new(game),
+                                        BASE_SEED,
+                                        MAX_DEPTH,
+                                        BEAM_WIDTH,
+                                    ) else {
+                                        atlas.games_lost.fetch_add(1, Ordering::Relaxed);
+                                        return Ok(());
+                                    };
+                                    if game.apply_placement(placement).is_lost
+                                        || !filter_fn(&BeamTetrisState::new(game))
+                                    {
+                                        atlas.games_lost.fetch_add(1, Ordering::Relaxed);
+                                        return Ok(());
                                     }
-                                    let bag = TetrisPieceBagState::try_from(bag_mask)
-                                        .expect("valid bag mask");
-                                    let mut next_bag = bag;
-                                    next_bag.remove(piece);
-                                    if next_bag.count() == 0 {
-                                        next_bag.fill();
-                                    }
-
-                                    game.board = sim_board;
-                                    game.set_bag_piece_seeded(next_bag, piece, BASE_SEED);
-
-                                    let state = BeamTetrisState::new(game);
-                                    let result = beam_search
-                                        .search_with_seeds(state, BASE_SEED, MAX_DEPTH, BEAM_WIDTH);
-
-                                    match result {
-                                        Some(placement) => {
-                                            game.board = sim_board;
-                                            let r = game.apply_placement(placement);
-                                            if r.is_lost {
-                                                games_lost.fetch_add(1, Ordering::Relaxed);
-                                                plan_ok = false;
-                                                break;
-                                            }
-                                            // Filter: reject boards that violate constraints
-                                            let next_state = BeamTetrisState::new(game);
-                                            if !filter_fn(&next_state) {
-                                                games_lost.fetch_add(1, Ordering::Relaxed);
-                                                plan_ok = false;
-                                                break;
-                                            }
-                                            plan[step] = placement.orientation.index();
-                                            sim_board = game.board;
-                                        }
-                                        None => {
-                                            games_lost.fetch_add(1, Ordering::Relaxed);
-                                            plan_ok = false;
-                                            break;
-                                        }
-                                    }
+                                    *slot = placement.orientation.index();
                                 }
 
-                                if plan_ok {
-                                    // Store (board, perm) → [placement; 7]
-                                    wb.put_cf(&cf_lookup, value, plan);
-                                    lookup_inserts.fetch_add(1, Ordering::Relaxed);
-
-                                    // After completing a bag, seed the resulting
-                                    // board with all 5040 new permutations.
-                                    // Uses the CF_SEEDED column family for
-                                    // exact dedup (no false positives).
-                                    // Only seed boards that pass the filter
-                                    let seed_state = BeamTetrisState::new(game);
-                                    game.board = sim_board; // restore after BeamTetrisState consumed it
-                                    let passes_filter = filter_fn(&seed_state);
-
-                                    let board_bytes = sim_board.to_bytes(Major::Col);
-                                    let cf_seeded =
-                                        db.cf_handle(CF_SEEDED).expect("missing seeded cf");
-                                    let already = db.get_cf(&cf_seeded, board_bytes)?.is_some();
-                                    if passes_filter && !already {
-                                        // Persist the marker and its queue entries together.
-                                        wb.put_cf(&cf_seeded, board_bytes, [1u8]);
-                                        for next_perm in 0..BAG_PERMUTATION_COUNT as u16 {
-                                            let nfk = make_frontier_key(sim_board, next_perm);
-                                            let nfv = make_lookup_key(sim_board, next_perm);
-                                            wb.put_cf(&cf_frontier, nfk, nfv);
-                                        }
-                                        frontier_enqueued.fetch_add(
-                                            BAG_PERMUTATION_COUNT as u64,
-                                            Ordering::Relaxed,
-                                        );
-                                    }
-                                }
+                                wb.put_cf(&cf_lookup, value, plan);
+                                atlas.lookup_inserts.fetch_add(1, Ordering::Relaxed);
+                                atlas.enqueue_board(wb, game.board)?;
                                 Ok(())
                             },
                         )
@@ -468,7 +360,7 @@ fn run_create(db_path: &str) {
     tetris_search::set_global_threadpool();
     let start = Instant::now();
 
-    let atlas = AtlasDB::new(db_path).expect("Failed to create atlas");
+    let atlas = Arc::new(AtlasDB::new(db_path).expect("Failed to create atlas"));
     atlas.seed_starting_state().expect("Failed to seed");
 
     let handles = atlas.run_worker_loop(NUM_WORKERS);
@@ -603,6 +495,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn seeding_commits_the_complete_bag_and_survives_reopen()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let path = temp.path().to_str().expect("temporary path");
+        let board = TetrisBoard::<10, 20>::new();
+        {
+            let atlas = AtlasDB::new(path)?;
+            // A discarded batch leaves no marker to suppress a later retry.
+            assert!(atlas.enqueue_board(&mut WriteBatchWithTransaction::default(), board)?);
+            atlas.seed_starting_state()?;
+        }
+        let atlas = AtlasDB::new(path)?;
+        atlas.seed_starting_state()?;
+        assert_eq!(atlas.frontier_enqueued.load(Ordering::Relaxed), 0);
+        let cf = atlas.cf_handle(CF_FRONTIER);
+        let mut remaining = [true; 5040];
+        for row in atlas.db.iterator_cf(&cf, rocksdb::IteratorMode::Start) {
+            let (key, value) = row?;
+            let (actual_board, index) = parse_frontier_value(&value)?;
+            assert_eq!(actual_board, board);
+            assert_eq!(key.as_ref(), frontier_key(board, index.into()));
+            assert!(std::mem::take(&mut remaining[usize::from(index)]));
+        }
+        assert!(!remaining.contains(&true));
+        Ok(())
+    }
+
+    #[test]
     fn frontier_records_use_the_lookup_key_and_little_endian_index() -> anyhow::Result<()> {
         let mut bytes = [0; 42];
         bytes[..4].copy_from_slice(&5u32.to_ne_bytes());
@@ -611,7 +531,7 @@ mod tests {
         let (board, index) = parse_frontier_value(&bytes)?;
         assert_eq!(index, 5039);
         assert_eq!(
-            make_frontier_key(board, index),
+            frontier_key(board, u64::from(index)),
             [5, 212, 250, 82, 3, 93, 225, 1, 171]
         );
         for permutation in 0..=index {

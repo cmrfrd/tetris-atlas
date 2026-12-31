@@ -7,13 +7,32 @@ use rocksdb::{
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
+use tetris_game::TetrisBoard;
 
 type Database = OptimisticTransactionDB<MultiThreaded>;
 
+const FNV_OFFSET: u64 = 0xcbf29ce484222325;
+const FNV_PRIME: u64 = 0x100000001b3;
 const KEY_BYTES: usize = 9;
 const IDLE_DELAY: Duration = Duration::from_millis(100);
 const HASH_BUCKETS: usize = 256;
 const READ_AHEAD_BYTES: usize = 256 * 1024;
+
+/// Persisted ordering: one priority byte followed by the big-endian FNV-style
+/// hash. Mix whole columns in order, then the builder's bag or permutation tag.
+#[must_use]
+#[inline]
+pub fn frontier_key(board: TetrisBoard<10, 20>, tag: u64) -> [u8; KEY_BYTES] {
+    let mut hash = FNV_OFFSET;
+    for &column in board.as_limbs() {
+        hash = (hash ^ u64::from(column)).wrapping_mul(FNV_PRIME);
+    }
+    hash = (hash ^ tag).wrapping_mul(FNV_PRIME);
+    let mut key = [0; KEY_BYTES];
+    key[0] = u8::try_from(board.height() + board.total_holes()).unwrap_or(u8::MAX);
+    key[1..].copy_from_slice(&hash.to_be_bytes());
+    key
+}
 
 /// Half-open interval of the first hash byte, repeated at every cost.
 #[derive(Debug, Clone, Copy)]
