@@ -144,7 +144,8 @@ the highlighted bag letter, bold arrow and tinted landing mark the piece
 in play. While paused, hovering over a bag piece highlights the same
 arrow and landing as hovering over its board. Select either to play that draw.
 Each preview shows the piece where it lands. A shaded band marks each
-row that will clear. The game board keeps its landing ghost.
+row that will clear. The game board keeps its landing ghost. A legal landing
+that reaches above the ceiling stays in place until its rows clear.
 
 **Draw depth** adds up to three rings of possible draws. Start at the
 center and follow a path outward. Hover for a larger landing beside the
@@ -371,10 +372,10 @@ all current choices over ten bags and replay those bags after undo.
 
 `bun test` includes [fast-check](https://fast-check.dev/) properties for hard
 drops, State IDs, graph records, run boundaries and navigation. A separate cell
-simulation checks the drop and clear logic. Random sequences of jumps,
-cancellations, misses, Back and Escape check the visible position and
-controls against a history of confirmed visits. Unit tests cover every
-bag mask deterministically.
+simulation checks the drop, row clears and the cells left in the visual stack.
+Random sequences of jumps, cancellations, misses, Back and Escape check the
+visible position and controls against a history of confirmed visits.
+Unit tests cover every bag mask deterministically.
 
 ```sh
 bun run test:fuzz
@@ -393,10 +394,11 @@ For this optional check, put the standalone `fallow` binary from
 on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
 [The configuration](tests/mutation.json) pairs the archive index, graph
-inventory, board, pieces, network, State ID and navigation modules with their
-deterministic Bun tests. The indexed and Cloudflare suites run separately in
-`check:production` so mutation testing needs no native graph or release bundle. Run the
-properties separately so Fallow can distinguish failed assertions from exceptions.
+inventory, board, pieces, network, State ID, navigation, board painter and
+animation timing with their deterministic Bun tests. The indexed and Cloudflare
+suites run separately in `check:production` so mutation testing needs no native
+graph or release bundle. Run the properties separately so Fallow can
+distinguish failed assertions from exceptions.
 
 ```sh
 bun run test:mutate --plan

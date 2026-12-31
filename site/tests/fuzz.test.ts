@@ -5,6 +5,8 @@ import { KEY_BYTES } from '../src/engine/archive-format';
 import { indexManifest } from '../src/engine/archive-index';
 import { cellCount, COLUMNS, draw, nodeValid, play, ROWS, type Board } from '../src/engine/board';
 import { actions, FULL_BAG, PIECES, ROTATIONS, shape, type Move, type Piece } from '../src/engine/pieces';
+import { placement } from '../src/engine/routes';
+import { matchesBoard, occupied, settle } from '../src/engine/stack';
 import { stateFromId, stateId } from '../src/engine/state-id';
 import { Navigation } from '../src/ui/navigation';
 import { first, singlePosition } from './graph-fixture';
@@ -27,7 +29,7 @@ const stack = fc.array(row, { maxLength: ROWS, size: 'max' }).map((rows) => {
     for (let x = 0; x < COLUMNS; x++) if (mask & (1 << x)) board[x]! |= 1 << y;
   return board;
 });
-const placement = fc.record({
+const moves = fc.record({
   rotation: fc.constantFrom(...ROTATIONS),
   column: fc.integer({ min: -1, max: COLUMNS }),
 });
@@ -70,10 +72,11 @@ function simulate(board: Board, piece: Piece, move: Move) {
 
 test('hard drops agree with a cell simulation', async () => {
   await fc.assert(
-    fc.property(stack, fc.constantFrom(...PIECES), placement, (board, piece, move) => {
+    fc.property(stack, fc.constantFrom(...PIECES), moves, (board, piece, move) => {
       const before = board.slice();
       const ref = simulate(before, piece, move);
-      const turn = draw({ board, remaining: FULL_BAG }, piece)!;
+      const state = { board, remaining: FULL_BAG };
+      const turn = draw(state, piece)!;
       const out = play(turn, move);
       expect(board).toEqual(before);
       expect(out.kind).toBe(ref.kind);
@@ -82,6 +85,9 @@ test('hard drops agree with a cell simulation', async () => {
       expect(out.lines).toBe(ref.lines);
       expect(out.landed).toEqual(ref.landed);
       expect(out.state.board).toEqual(ref.board);
+      const edge = placement(stateId(state), turn, move);
+      const blocks = settle([{ piece: null, cells: occupied(before) }], edge);
+      expect(matchesBoard(blocks, ref.board)).toBe(true);
       expect(out.state.remaining).toBe(turn.remaining);
       expect(nodeValid(out.state)).toBe(true);
       expect(cellCount(out.state.board)).toBe(cellCount(before) + 4 - COLUMNS * ref.lines);

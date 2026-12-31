@@ -6,6 +6,7 @@
     "tests/cloudflare.ts",
     "!tests/archive-index.test.ts",
     "!tests/board.test.ts",
+    "!tests/board-view.test.ts",
     "!tests/inventory.test.ts",
     "!tests/navigation.test.ts",
     "!tests/network.test.ts",
@@ -20,7 +21,9 @@
       "src/engine/network.ts",
       "src/engine/pieces.ts",
       "src/engine/state-id.ts",
-      "src/ui/navigation.ts"
+      "src/ui/board-view.ts",
+      "src/ui/navigation.ts",
+      "src/ui/timeline.ts"
     ],
     "concurrency": 2,
     "minCoverage": 100,

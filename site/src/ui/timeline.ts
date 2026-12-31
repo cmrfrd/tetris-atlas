@@ -13,7 +13,9 @@ function clearTime(lines: number) {
 }
 
 export function timeline(block: Block, lines: number) {
-  const start = ROWS - 1 - Math.max(...block.cells.map(([, y]) => y));
+  // A clear can rescue a landing above the ceiling. Never animate it upward through the stack.
+  const top = Math.max(...block.cells.map(([, y]) => y));
+  const start = Math.max(0, ROWS - 1 - top);
   const clear = clearTime(lines);
   return (time: number) => {
     const fall = Math.min(1, Math.max(0, time / LAND));
