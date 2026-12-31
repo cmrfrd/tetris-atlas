@@ -3,6 +3,7 @@
   "ignorePatterns": [
     "tests/**/*.test.ts",
     "tests/archive.indexed.ts",
+    "tests/cloudflare.ts",
     "!tests/archive-index.test.ts",
     "!tests/board.test.ts",
     "!tests/inventory.test.ts",

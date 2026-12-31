@@ -394,8 +394,8 @@ on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
 [The configuration](tests/mutation.json) pairs the archive index, graph
 inventory, board, pieces, network, State ID and navigation modules with their
-deterministic Bun tests. The indexed suite runs separately in
-`check:production` so mutation testing needs no native graph. Run the
+deterministic Bun tests. The indexed and Cloudflare suites run separately in
+`check:production` so mutation testing needs no native graph or release bundle. Run the
 properties separately so Fallow can distinguish failed assertions from exceptions.
 
 ```sh
@@ -406,8 +406,9 @@ bun run test:mutate --no-cache --format json --output-file ../artifacts/mutation
 
 The first command previews the scope. The second reuses cached results.
 Use the uncached report for review because cached results can omit failure
-details. Add `--compare <previous-report.json>` to list regressions against
-a saved full run.
+details. Keep the worktree unchanged during a run and check the report’s
+`completion` field. A passing score can still accompany a partial run.
+Add `--compare <previous-report.json>` to list regressions against a saved full run.
 
 Tests must reach every mutation site and meet the score floor in the
 configuration. Fallow includes timeouts
