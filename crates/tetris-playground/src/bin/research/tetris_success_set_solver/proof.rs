@@ -4609,6 +4609,97 @@ mod tests {
         assert_eq!(piece.resolution, NodeResolution::Lost);
     }
 
+    /// A synthetic O loop for structural checks. It deliberately fails geometric replay.
+    fn winning_graph() -> ProofSolveResult {
+        let placement = TetrisPiecePlacement::<10>::all_from_piece(TetrisPiece::O)[0];
+        let mut graph = malformed_o_won_result(single_o_config(), placement);
+        graph.bag_nodes.truncate(1);
+        graph.piece_nodes[0].children[0].succ = 0;
+        graph.piece_nodes[0].best_child = Some(0);
+        graph
+    }
+
+    #[test]
+    fn graph_checker_validates_each_winning_obligation_independently() {
+        let graph = winning_graph();
+        let clean = ProofVerification {
+            bag_nodes_checked: 1,
+            piece_nodes_checked: 1,
+            ..ProofVerification::default()
+        };
+        assert_eq!(verify_proof(&graph), clean);
+        assert!(!verify_replay(single_o_config(), &graph).is_clean());
+
+        let check = |edit: fn(&mut ProofSolveResult), resolution_failures, witness_failures| {
+            let mut broken = graph.clone();
+            edit(&mut broken);
+            assert_eq!(
+                verify_proof(&broken),
+                ProofVerification {
+                    resolution_failures,
+                    witness_failures,
+                    ..clean
+                }
+            );
+        };
+        check(
+            |g| g.piece_nodes[0].key.board = TetrisBoard::from_limbs([1; 10]),
+            1,
+            0,
+        );
+        check(
+            |g| g.piece_nodes[0].key.bag = TetrisPieceBagState::full(),
+            1,
+            0,
+        );
+        check(|g| g.piece_nodes[0].key.piece = TetrisPiece::S, 2, 1);
+        check(|g| g.piece_nodes[0].unique_succ_count = 0, 1, 0);
+        check(|g| g.piece_nodes[0].alive_succ_count = 0, 1, 0);
+        check(|g| g.piece_nodes[0].children[0].placement = 1, 0, 1);
+        check(|g| g.root_result.best_action = [None; 7], 0, 1);
+        check(|g| g.root_result.conclusion = SolveConclusion::No, 1, 0);
+        check(|g| g.root_result.failing_pieces.push(TetrisPiece::O), 1, 0);
+        check(|g| g.bag_nodes[0].piece_nodes = [None; 7], 2, 1);
+
+        let mut orphan = graph.clone();
+        orphan.piece_nodes[0].parent_bag = 1;
+        assert_eq!(
+            verify_proof(&orphan),
+            ProofVerification {
+                piece_nodes_checked: 0,
+                resolution_failures: 2,
+                ..clean
+            }
+        );
+
+        let mut lost = graph;
+        lost.piece_nodes[0].resolution = NodeResolution::Lost;
+        assert_eq!(verify_proof(&lost).resolution_failures, 2);
+    }
+
+    #[test]
+    fn graph_checker_rejects_every_incorrect_witness_even_if_repeated_at_the_root() {
+        let mut graph = winning_graph();
+        let expected = graph.piece_nodes[0].best_action;
+        for action in std::iter::once(None).chain((0..=u8::MAX).map(Some)) {
+            graph.piece_nodes[0].best_action = action;
+            graph.root_result.best_action[TetrisPiece::O.index() as usize] = action;
+            let verification = verify_proof(&graph);
+            assert_eq!(verification.resolution_failures, 0);
+            assert_eq!(
+                verification.witness_failures,
+                usize::from(action != expected),
+                "reported witness {action:?}"
+            );
+        }
+        // Even an edge that agrees with a claimed action must match the drawn piece.
+        let wrong = TetrisPiecePlacement::<10>::all_from_piece(TetrisPiece::T)[0].index();
+        graph.piece_nodes[0].best_action = Some(wrong);
+        graph.piece_nodes[0].children[0].placement = wrong;
+        graph.root_result.best_action[TetrisPiece::O.index() as usize] = Some(wrong);
+        assert_eq!(verify_proof(&graph).witness_failures, 1);
+    }
+
     #[test]
     fn graph_checker_distinguishes_lost_missing_and_surviving_root_branches() {
         // Only the graph checker is under test. The synthetic child has an O self-loop.
@@ -5152,6 +5243,16 @@ mod tests {
         let mut broken = result.clone();
         broken.bag_nodes[0].piece_nodes[TetrisPiece::O.index() as usize] = Some(u32::MAX);
         assert!(!verify_proof(&broken).is_clean());
+
+        let mut broken = result.clone();
+        broken.root_result.conclusion = SolveConclusion::Unresolved;
+        assert_eq!(verify_proof(&broken).resolution_failures, 1);
+
+        let mut broken = result.clone();
+        broken.root_result.result = NodeResolution::Won;
+        broken.root_result.conclusion = SolveConclusion::Yes;
+        broken.root_result.failing_pieces.clear();
+        assert_eq!(verify_proof(&broken).resolution_failures, 1);
 
         let mut broken = result;
         broken.piece_nodes[0].children.push(PieceChild {
