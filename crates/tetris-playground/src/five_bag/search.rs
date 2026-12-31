@@ -297,6 +297,11 @@ mod tests {
         let other = TetrisBoard::from_limbs([0, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
         let moves = TetrisPiecePlacement::<10>::all_from_piece(TetrisPiece::O);
         let first = prior_noise(board, 0usize, moves[0], 0);
+        // A shrunken or one-sided distribution can still be deterministic.
+        let values = (0..128).map(|seed| prior_noise(board, 0, moves[0], seed));
+        assert!(values.clone().any(|v| v > 0.8));
+        assert!(values.clone().any(|v| v < -0.8));
+        assert!(values.clone().all(|v| (-1.0..=1.0).contains(&v)));
         for value in [
             prior_noise(board, 0usize, moves[0], 1),
             prior_noise(board, 1usize, moves[0], 0),

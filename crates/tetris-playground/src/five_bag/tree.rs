@@ -111,12 +111,10 @@ impl PuctTree {
                     (terminal_failure_value(board), None)
                 };
             }
-            if !node.expanded {
-                if self.expand(current, depth, keep) {
-                    break evaluate(board, &prefix[..depth]);
-                }
-                break (-1.0, None);
+            if !node.expanded && self.expand(current, depth, &keep) {
+                break evaluate(board, &prefix[..depth]);
             }
+            let node = &self.nodes[current];
             let first = node.first_edge as usize;
             let children = &self.edges[first..first + usize::from(node.child_count)];
             let Some(index) = select_child(node.visits, children, self.options.exploration) else {
@@ -182,6 +180,47 @@ mod tests {
         rank_priors: &rank_priors::<5>(),
         noise_amplitude: 1.0,
     };
+
+    #[test]
+    fn equal_failed_choices_remain_balanced_when_revisited() {
+        // Every first move succeeds and every second move is pruned. A fresh
+        // dead end and a revisited one must both lower the same edge's value.
+        let mut tree = PuctTree::new(
+            [TetrisPiece::O; TOTAL_PIECES],
+            TreeOptions {
+                rank_priors: &[0.2; 5],
+                ..OPTIONS
+            },
+        );
+        tree.iterate(|_, depth| depth == 1, |_, _| (0.0, None));
+        assert_eq!(tree.node_count(), 6);
+        for round in 1..=4 {
+            for _ in 0..5 {
+                tree.iterate(|_, depth| depth == 1, |_, _| (0.0, None));
+            }
+            for child in &tree.nodes[1..] {
+                assert_eq!(child.visits, round);
+            }
+        }
+    }
+
+    #[test]
+    fn large_searches_allocate_incrementally_and_poll_every_8192_steps() {
+        let tree = PuctTree::new(
+            [TetrisPiece::O; TOTAL_PIECES],
+            TreeOptions {
+                max_nodes: 2_000_000,
+                ..OPTIONS
+            },
+        );
+        // Accommodate the first 65,536 nodes without reserving the full arena.
+        assert!((65_536..131_072).contains(&tree.nodes.capacity()));
+        assert!((65_535..131_072).contains(&tree.edges.capacity()));
+        let polls: Vec<_> = (0..25_000)
+            .filter(|i| i & DEADLINE_CHECK_MASK == DEADLINE_CHECK_MASK)
+            .collect();
+        assert_eq!(polls, [8191, 16383, 24575]);
+    }
 
     #[test]
     fn partial_expansion_never_advertises_missing_edges() {
