@@ -679,9 +679,12 @@ h1 { font: 400 1em/1 var(--serif); letter-spacing: -.04em; }
   .well { width: 80px; }
   .draw { height: 36px; min-height: 36px; }
   .transport, .new-game { padding-block: 3px; }
-  .view-controls { top: 4px; }
-  .depth-selector { top: 4px; }
-  .detail { padding-bottom: 39px; padding-top: 4px; }
+  .detail { padding-bottom: 39px; }
+}
+@media (max-width: 740px) and (max-height: 635px),
+       (min-width: 535px) and (max-height: 521px) {
+  .view-controls, .depth-selector { top: 4px; }
+  .detail { padding-top: 4px; }
   .detail + .overview-map { display: none; }
   .shelf canvas { height: 26px; }
   .collection-heading { padding-bottom: 1px; }
@@ -707,12 +710,7 @@ h1 { font: 400 1em/1 var(--serif); letter-spacing: -.04em; }
   .piece-icon { max-height: 14px; }
   .camera { bottom: 3px; right: 6px; }
   .camera button { min-width: 28px; min-height: 28px; }
-  .view-controls { top: 4px; }
-  .depth-selector { top: 4px; }
-  .detail { padding-bottom: 36px; padding-top: 4px; }
-  .detail + .overview-map { display: none; }
-  .shelf canvas { height: 26px; }
-  .collection-heading { padding-bottom: 1px; }
+  .detail { padding-bottom: 36px; }
 }
 
 @media (min-width: 535px) and (max-height: 349px) {

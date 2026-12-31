@@ -29,6 +29,36 @@ test('touch-sized layouts keep the game, graph, and camera on screen', async ({ 
   }
 });
 
+test(
+  'short-screen controls and board browser retain space at both breakpoints',
+  { tag: '@indexed' },
+  async ({ page }) => {
+    await openExplorer(page);
+    await expect(positionInput(page)).toBeEnabled();
+    const map = page.locator('.detail + .overview-map');
+    const shelf = page.locator('.shelf canvas');
+    // Width, height, expected bottom clearance. Landscape wins in the overlap.
+    for (const [width, height, clearance] of [
+      [740, 635, 39], [740, 636, 0], [741, 635, 0], [741, 521, 36],
+      [741, 522, 0], [535, 521, 36], [535, 522, 39], [534, 521, 39],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(shelf).toBeInViewport({ ratio: 0.99 });
+      if (clearance) {
+        await expect(map).toHaveCSS('display', 'none');
+        await expect(shelf).toHaveCSS('height', '26px');
+        await expect(page.locator('.detail')).toHaveCSS('padding-bottom', clearance + 'px');
+        for (const selector of ['.view-controls', '.depth-selector'])
+          await expect(page.locator(selector)).toHaveCSS('top', '4px');
+        await expect(page.locator('.collection-heading')).toHaveCSS('padding-bottom', '1px');
+      } else {
+        await expect(map).toBeVisible();
+        await expect(shelf).not.toHaveCSS('height', '26px');
+      }
+    }
+  },
+);
+
 test('game ID, remaining bag and cell class stay in sync across both views', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

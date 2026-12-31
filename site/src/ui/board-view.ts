@@ -23,9 +23,10 @@ export function boardView(
 ) {
   const ctx = canvas.getContext('2d')!;
   const px = Math.round(width * Math.min(devicePixelRatio, 2));
-  if (canvas.width !== px || canvas.height !== px * 2) {
+  const height = Math.round((px * ROWS) / COLUMNS);
+  if (canvas.width !== px || canvas.height !== height) {
     canvas.width = px;
-    canvas.height = 2 * px;
+    canvas.height = height;
   }
   const unit = px / COLUMNS;
   const settled = stack.map(paths);

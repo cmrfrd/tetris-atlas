@@ -76,13 +76,13 @@ export const Silhouette = memo(function Silhouette(props: Preview & { size: numb
         </>
       )}
       <path
-        d={`M0 -${height}V0H10V-${height}`}
+        d={`M0 -${height}V0H${COLUMNS}V-${height}`}
         fill="none"
         stroke="currentColor"
         strokeWidth=".31"
       />
       <path
-        d={`M0 -${height}h10`}
+        d={`M0 -${height}h${COLUMNS}`}
         fill="none"
         stroke="currentColor"
         strokeWidth=".18"

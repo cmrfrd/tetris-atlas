@@ -104,6 +104,7 @@ test('the painter compacts once after the flash and can still replay the landing
   };
   const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
   const paint = boardView(canvas, 100, PALETTES.light, stack, edge);
+  expect([canvas.width, canvas.height]).toEqual([100, 200]);
   paint(0);
   expect(paths).toHaveLength(4); // Fill and outline for just the stack and the falling piece.
   expect(flash).not.toHaveBeenCalled();
