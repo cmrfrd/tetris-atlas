@@ -339,43 +339,24 @@ pub struct PieceNode {
     optimistic_repair_pending: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
-pub struct ProofMetrics {
-    pub solve_mode: SolveMode,
+/// Single-writer counters accumulate here and are exported without remapping.
+/// Graph sizes, concurrent cache counters and derived statistics are sampled at export.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct SearchCounters {
     pub used_full_fallback: bool,
-    pub bag_node_count: usize,
-    pub piece_node_count: usize,
-    pub winning_count: usize,
-    pub losing_count: usize,
-    pub piece_winning_count: usize,
-    pub piece_losing_count: usize,
-    pub dependency_count: usize,
-    pub deduped_edge_count: usize,
     pub cache_hits: usize,
     pub cache_misses: usize,
-    pub geometry_cache_hits: usize,
-    pub geometry_cache_misses: usize,
-    pub board_feature_cache_hits: usize,
-    pub board_feature_cache_misses: usize,
     pub bags_expanded: usize,
     pub skipped_dead_bags: usize,
     pub parallel_batches_processed: usize,
-    pub parallel_batch_size: usize,
     pub branches_expanded: usize,
     pub branches_skipped_due_to_parent_death: usize,
     pub bags_killed_by_first_failed_branch: usize,
-    pub avg_branches_expanded_per_bag: f64,
     pub staged_branches_processed: usize,
     pub batch_unique_piece_keys: usize,
     pub batch_unique_bag_keys: usize,
     pub resolved_children_processed: usize,
     pub batched_parent_links_appended: usize,
-    pub parent_segments_allocated: usize,
-    pub parent_links_stored: usize,
-    pub avg_parent_segments_per_bag: f64,
-    pub optimistic_policy_entries: usize,
-    pub optimistic_ranked_policy_entries: usize,
-    pub optimistic_ranked_policy_capacity: usize,
     pub optimistic_policy_hits: usize,
     pub optimistic_policy_misses: usize,
     pub optimistic_repairs_attempted: usize,
@@ -385,16 +366,8 @@ pub struct ProofMetrics {
     pub optimistic_repairs_demoted: usize,
     pub optimistic_reused_ranked_candidates: usize,
     pub optimistic_active_parent_links: usize,
-    pub optimistic_popularity_nonzero_bags: usize,
-    pub optimistic_max_successor_popularity: usize,
-    pub optimistic_avg_successor_popularity: f64,
     pub optimistic_reorders_using_popularity: usize,
-    pub optimistic_avg_candidates_scanned_per_repair: f64,
-    pub optimistic_avg_rank_position_chosen: f64,
     pub optimistic_max_repairs_on_single_piece: usize,
-    pub optimistic_activated_live_bags: usize,
-    pub optimistic_dormant_child_targets: usize,
-    pub optimistic_activated_frontier: usize,
     pub optimistic_novel_activations: usize,
     pub optimistic_reuse_activations: usize,
     pub optimistic_repairs_reusing_known_successor: usize,
@@ -413,6 +386,41 @@ pub struct ProofMetrics {
     pub bridge_search_secs: f64,
     pub stage_secs: f64,
     pub commit_secs: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+pub struct ProofMetrics {
+    pub solve_mode: SolveMode,
+    #[serde(flatten)]
+    pub search: SearchCounters,
+    pub bag_node_count: usize,
+    pub piece_node_count: usize,
+    pub winning_count: usize,
+    pub losing_count: usize,
+    pub piece_winning_count: usize,
+    pub piece_losing_count: usize,
+    pub dependency_count: usize,
+    pub deduped_edge_count: usize,
+    pub geometry_cache_hits: usize,
+    pub geometry_cache_misses: usize,
+    pub board_feature_cache_hits: usize,
+    pub board_feature_cache_misses: usize,
+    pub parallel_batch_size: usize,
+    pub avg_branches_expanded_per_bag: f64,
+    pub parent_segments_allocated: usize,
+    pub parent_links_stored: usize,
+    pub avg_parent_segments_per_bag: f64,
+    pub optimistic_policy_entries: usize,
+    pub optimistic_ranked_policy_entries: usize,
+    pub optimistic_ranked_policy_capacity: usize,
+    pub optimistic_popularity_nonzero_bags: usize,
+    pub optimistic_max_successor_popularity: usize,
+    pub optimistic_avg_successor_popularity: f64,
+    pub optimistic_avg_candidates_scanned_per_repair: f64,
+    pub optimistic_avg_rank_position_chosen: f64,
+    pub optimistic_activated_live_bags: usize,
+    pub optimistic_dormant_child_targets: usize,
+    pub optimistic_activated_frontier: usize,
     pub template_member_bags: usize,
     pub template_member_pieces: usize,
     pub template_signature_count: usize,
@@ -447,8 +455,6 @@ pub struct RootProofResult {
 
 #[derive(Debug, Clone)]
 pub struct ProofSolveResult {
-    pub solve_mode: SolveMode,
-    pub used_full_fallback: bool,
     pub root_bag: BagNodeId,
     pub bag_nodes: Vec<BagNode>,
     pub piece_nodes: Vec<PieceNode>,
@@ -477,69 +483,39 @@ struct ProofSolver {
     geometry_cache: DashMap<GeometryKey, Arc<[GeometryChild]>>,
     optimistic_policy: DashMap<GeometryKey, OptimisticPolicyEntry>,
     next_expand_sequence: u64,
-    cache_hits: usize,
-    cache_misses: usize,
+    search: SearchCounters,
     geometry_cache_hits: AtomicUsize,
     geometry_cache_misses: AtomicUsize,
     board_feature_cache_hits: AtomicUsize,
     board_feature_cache_misses: AtomicUsize,
     deduped_edges: usize,
-    bags_expanded: usize,
-    skipped_dead_bags: usize,
     parallel_local_expansion: bool,
     staged_merge: bool,
-    parallel_batches_processed: usize,
     total_local_expand_secs: f64,
     total_merge_secs: f64,
-    total_stage_secs: f64,
-    total_commit_secs: f64,
-    branches_expanded: usize,
-    branches_skipped_due_to_parent_death: usize,
-    bags_killed_by_first_failed_branch: usize,
-    staged_branches_processed: usize,
-    batch_unique_piece_keys: usize,
-    batch_unique_bag_keys: usize,
-    resolved_children_processed: usize,
-    batched_parent_links_appended: usize,
     parent_edges: Vec<PieceNodeId>,
     parent_segments: Vec<ParentSegment>,
     bag_parent_head: Vec<Option<u32>>,
     bag_parent_tail: Vec<Option<u32>>,
     bag_parent_count: Vec<usize>,
-    optimistic_policy_hits: usize,
-    optimistic_policy_misses: usize,
-    optimistic_repairs_attempted: usize,
-    optimistic_repairs_succeeded: usize,
-    optimistic_repairs_failed: usize,
-    optimistic_repairs_promoted: usize,
-    optimistic_repairs_demoted: usize,
-    optimistic_reused_ranked_candidates: usize,
     optimistic_repair_candidates_scanned: usize,
     optimistic_rank_position_sum: usize,
     optimistic_rank_position_count: usize,
-    optimistic_max_repairs_on_single_piece: usize,
-    optimistic_active_parent_links: usize,
     optimistic_successor_popularity: Vec<usize>,
-    optimistic_reorders_using_popularity: usize,
-    optimistic_novel_activations: usize,
-    optimistic_reuse_activations: usize,
-    optimistic_repairs_reusing_known_successor: usize,
-    optimistic_repairs_forcing_novel_activation: usize,
-    optimistic_fallback_triggered: bool,
     optimistic_probe_width: usize,
-    optimistic_expand_proposal_secs: f64,
-    optimistic_repair_proposal_secs: f64,
-    optimistic_repair_batches_processed: usize,
-    optimistic_expand_proposals_revalidated: usize,
-    optimistic_repair_proposals_revalidated: usize,
-    candidate_core_count: usize,
-    largest_scc_bags: usize,
-    largest_scc_pieces: usize,
-    closed_core_found: bool,
-    core_certification_secs: f64,
-    bridge_search_secs: f64,
-    used_full_fallback: bool,
     lazy_branch_expansion: bool,
+}
+
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Averages are approximate reporting statistics. Counts stay exact."
+)]
+fn mean(sum: usize, count: usize) -> f64 {
+    if count == 0 {
+        0.0
+    } else {
+        sum as f64 / count as f64
+    }
 }
 
 impl ProofSolver {
@@ -727,14 +703,14 @@ impl ProofSolver {
         placement: PackedPlacement,
         is_repair: bool,
     ) {
-        self.optimistic_policy_hits += 1;
+        self.search.optimistic_policy_hits += 1;
         match self.optimistic_policy.entry(GeometryKey { board, piece }) {
             dashmap::mapref::entry::Entry::Occupied(mut entry) => {
                 let value = entry.get_mut();
                 value.hits = value.hits.saturating_add(1);
                 if is_repair {
                     value.successful_repairs = value.successful_repairs.saturating_add(1);
-                    self.optimistic_repairs_promoted += 1;
+                    self.search.optimistic_repairs_promoted += 1;
                 }
                 if let Some(idx) = value.placements.iter().position(|&item| item == placement) {
                     if idx != 0 {
@@ -755,7 +731,7 @@ impl ProofSolver {
                     failed_repairs: 0,
                 });
                 if is_repair {
-                    self.optimistic_repairs_promoted += 1;
+                    self.search.optimistic_repairs_promoted += 1;
                 }
             }
         }
@@ -768,7 +744,7 @@ impl ProofSolver {
         placement: PackedPlacement,
         is_repair: bool,
     ) {
-        self.optimistic_policy_misses += 1;
+        self.search.optimistic_policy_misses += 1;
         if let Some(mut entry) = self
             .optimistic_policy
             .get_mut(&GeometryKey { board, piece })
@@ -776,7 +752,7 @@ impl ProofSolver {
             entry.misses = entry.misses.saturating_add(1);
             if is_repair {
                 entry.failed_repairs = entry.failed_repairs.saturating_add(1);
-                self.optimistic_repairs_demoted += 1;
+                self.search.optimistic_repairs_demoted += 1;
             }
             if let Some(idx) = entry.placements.iter().position(|&item| item == placement)
                 && idx + 1 < entry.placements.len()
@@ -795,7 +771,7 @@ impl ProofSolver {
         if let Some(entry) = self.optimistic_policy.get(&GeometryKey { board, piece })
             && let Some(rank) = entry.placements.iter().position(|&item| item == placement)
         {
-            self.optimistic_reused_ranked_candidates += 1;
+            self.search.optimistic_reused_ranked_candidates += 1;
             self.optimistic_rank_position_sum += rank;
             self.optimistic_rank_position_count += 1;
         }
@@ -850,7 +826,7 @@ impl ProofSolver {
             rhs_pop.cmp(&lhs_pop)
         });
         if used_popularity {
-            self.optimistic_reorders_using_popularity += 1;
+            self.search.optimistic_reorders_using_popularity += 1;
         }
     }
 
@@ -907,7 +883,7 @@ impl ProofSolver {
             rhs_rank.cmp(&lhs_rank)
         });
         if used_popularity {
-            self.optimistic_reorders_using_popularity += 1;
+            self.search.optimistic_reorders_using_popularity += 1;
         }
     }
 
@@ -1388,8 +1364,6 @@ impl ProofSolver {
         let metrics = self.compute_metrics();
         let root_result = self.root_result();
         Ok(ProofSolveResult {
-            solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
             root_bag: self.root_bag,
             bag_nodes: self.materialized_bag_nodes(),
             piece_nodes: self.piece_nodes,
@@ -1417,7 +1391,7 @@ impl ProofSolver {
 
         let mut fallback =
             Self::new_with_mode(config, SolveMode::CoreFirst, FrontierMode::FragileFirst);
-        fallback.used_full_fallback = true;
+        fallback.search.used_full_fallback = true;
         fallback.solve()
     }
 
@@ -1443,8 +1417,8 @@ impl ProofSolver {
         if !completed_optimistically && options.optimistic_fallback_on_thrash {
             let mut fallback =
                 Self::new_with_mode(config, SolveMode::Optimistic, FrontierMode::FragileFirst);
-            fallback.used_full_fallback = true;
-            fallback.optimistic_fallback_triggered = true;
+            fallback.search.used_full_fallback = true;
+            fallback.search.optimistic_fallback_triggered = true;
             fallback.solve()
         } else {
             solver.complete_optimistic_exact()?;
@@ -1452,8 +1426,6 @@ impl ProofSolver {
             let metrics = solver.compute_metrics();
             let root_result = solver.root_result();
             Ok(ProofSolveResult {
-                solve_mode: solver.solve_mode,
-                used_full_fallback: solver.used_full_fallback,
                 root_bag: solver.root_bag,
                 bag_nodes: solver.materialized_bag_nodes(),
                 piece_nodes: solver.piece_nodes,
@@ -1586,20 +1558,20 @@ impl ProofSolver {
             if self.staged_merge {
                 let stage_start = Instant::now();
                 let staged_results = self.stage_expand_results(expand_results);
-                self.total_stage_secs += stage_start.elapsed().as_secs_f64();
+                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
 
                 let commit_start = Instant::now();
                 self.apply_staged_batch(staged_results);
-                self.total_commit_secs += commit_start.elapsed().as_secs_f64();
+                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
             } else {
                 for result in expand_results {
                     self.apply_expand_result(result);
                 }
-                self.total_commit_secs += merge_start.elapsed().as_secs_f64();
+                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
             }
             self.drain_death_queues();
             self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.parallel_batches_processed += 1;
+            self.search.parallel_batches_processed += 1;
 
             if last_log.elapsed() >= LOG_EVERY {
                 let elapsed = start.elapsed().as_secs_f64().max(1e-9);
@@ -1607,10 +1579,10 @@ impl ProofSolver {
                 let delta_bags = self.bag_nodes.len().saturating_sub(last_bag_count);
                 let delta_pieces = self.piece_nodes.len().saturating_sub(last_piece_count);
                 let delta_edges = self.deduped_edges.saturating_sub(last_edge_count);
-                let delta_hits = self.cache_hits.saturating_sub(last_hits);
-                let delta_misses = self.cache_misses.saturating_sub(last_misses);
-                let delta_expanded = self.bags_expanded.saturating_sub(last_expanded);
-                let delta_skipped = self.skipped_dead_bags.saturating_sub(last_skipped);
+                let delta_hits = self.search.cache_hits.saturating_sub(last_hits);
+                let delta_misses = self.search.cache_misses.saturating_sub(last_misses);
+                let delta_expanded = self.search.bags_expanded.saturating_sub(last_expanded);
+                let delta_skipped = self.search.skipped_dead_bags.saturating_sub(last_skipped);
                 let lost_bags = self
                     .bag_nodes
                     .iter()
@@ -1625,8 +1597,8 @@ impl ProofSolver {
                 let delta_lost_pieces = lost_pieces.saturating_sub(last_lost_pieces);
                 let delta_local_expand_secs = self.total_local_expand_secs - last_local_expand_secs;
                 let delta_merge_secs = self.total_merge_secs - last_merge_secs;
-                let delta_stage_secs = self.total_stage_secs - last_stage_secs;
-                let delta_commit_secs = self.total_commit_secs - last_commit_secs;
+                let delta_stage_secs = self.search.stage_secs - last_stage_secs;
+                let delta_commit_secs = self.search.commit_secs - last_commit_secs;
                 let geometry_hits = self.geometry_cache_hits.load(AtomicOrdering::Relaxed);
                 let geometry_misses = self.geometry_cache_misses.load(AtomicOrdering::Relaxed);
                 let board_feature_hits =
@@ -1642,7 +1614,10 @@ impl ProofSolver {
                     board_feature_misses.saturating_sub(last_board_feature_misses);
                 let frontier = self.expand_queue.len();
                 let frontier_delta = frontier as i128 - last_frontier as i128;
-                let frontier_gap = self.bag_nodes.len().saturating_sub(self.bags_expanded);
+                let frontier_gap = self
+                    .bag_nodes
+                    .len()
+                    .saturating_sub(self.search.bags_expanded);
                 eprintln!(
                     "[success-set:discover] elapsed={elapsed:.1}s bag_nodes={} piece_nodes={} deduped_edges={} frontier={} frontier_delta={} frontier_gap={} dead_bag_queue={} dead_piece_queue={} expanded={} skipped_dead={} lost_bags={} lost_pieces={} new_bags={} new_pieces={} new_deduped_edges={} new_lost_bags={} new_lost_pieces={} expand_rate={:.1}/s skip_rate={:.1}/s bag_rate={:.1}/s piece_rate={:.1}/s edge_rate={:.1}/s bag_loss_rate={:.1}/s piece_loss_rate={:.1}/s local_expand_secs={:.3} stage_secs={:.3} commit_secs={:.3} merge_secs={:.3} cache_hit_rate={:.2} geometry_cache_hit_rate={:.2} board_feature_cache_hit_rate={:.2} branches_expanded={} branches_skipped_due_to_parent_death={} bags_killed_by_first_failed_branch={} avg_branches_expanded_per_bag={:.2} staged_branches_processed={} batch_unique_piece_keys={} batch_unique_bag_keys={} resolved_children_processed={} batched_parent_links_appended={} parent_segments_allocated={} parent_links_stored={} avg_parent_segments_per_bag={:.2} new_geometry_cache_hits={} new_geometry_cache_misses={} new_board_feature_cache_hits={} new_board_feature_cache_misses={} approx_mem_lower_bound={:.1}MB",
                     self.bag_nodes.len(),
@@ -1653,8 +1628,8 @@ impl ProofSolver {
                     frontier_gap,
                     self.dead_bag_queue.len(),
                     self.dead_piece_queue.len(),
-                    self.bags_expanded,
-                    self.skipped_dead_bags,
+                    self.search.bags_expanded,
+                    self.search.skipped_dead_bags,
                     lost_bags,
                     lost_pieces,
                     delta_bags,
@@ -1678,26 +1653,18 @@ impl ProofSolver {
                         / (delta_geometry_hits + delta_geometry_misses).max(1) as f64,
                     delta_board_feature_hits as f64
                         / (delta_board_feature_hits + delta_board_feature_misses).max(1) as f64,
-                    self.branches_expanded,
-                    self.branches_skipped_due_to_parent_death,
-                    self.bags_killed_by_first_failed_branch,
-                    if self.bags_expanded == 0 {
-                        0.0
-                    } else {
-                        self.branches_expanded as f64 / self.bags_expanded as f64
-                    },
-                    self.staged_branches_processed,
-                    self.batch_unique_piece_keys,
-                    self.batch_unique_bag_keys,
-                    self.resolved_children_processed,
-                    self.batched_parent_links_appended,
+                    self.search.branches_expanded,
+                    self.search.branches_skipped_due_to_parent_death,
+                    self.search.bags_killed_by_first_failed_branch,
+                    mean(self.search.branches_expanded, self.search.bags_expanded),
+                    self.search.staged_branches_processed,
+                    self.search.batch_unique_piece_keys,
+                    self.search.batch_unique_bag_keys,
+                    self.search.resolved_children_processed,
+                    self.search.batched_parent_links_appended,
                     self.parent_segments.len(),
                     self.parent_edges.len(),
-                    if self.bag_nodes.is_empty() {
-                        0.0
-                    } else {
-                        self.parent_segments.len() as f64 / self.bag_nodes.len() as f64
-                    },
+                    mean(self.parent_segments.len(), self.bag_nodes.len()),
                     delta_geometry_hits,
                     delta_geometry_misses,
                     delta_board_feature_hits,
@@ -1713,17 +1680,17 @@ impl ProofSolver {
                 last_bag_count = self.bag_nodes.len();
                 last_piece_count = self.piece_nodes.len();
                 last_edge_count = self.deduped_edges;
-                last_hits = self.cache_hits;
-                last_misses = self.cache_misses;
-                last_expanded = self.bags_expanded;
-                last_skipped = self.skipped_dead_bags;
+                last_hits = self.search.cache_hits;
+                last_misses = self.search.cache_misses;
+                last_expanded = self.search.bags_expanded;
+                last_skipped = self.search.skipped_dead_bags;
                 last_lost_bags = lost_bags;
                 last_lost_pieces = lost_pieces;
                 last_frontier = frontier;
                 last_local_expand_secs = self.total_local_expand_secs;
                 last_merge_secs = self.total_merge_secs;
-                last_stage_secs = self.total_stage_secs;
-                last_commit_secs = self.total_commit_secs;
+                last_stage_secs = self.search.stage_secs;
+                last_commit_secs = self.search.commit_secs;
                 last_geometry_hits = geometry_hits;
                 last_geometry_misses = geometry_misses;
                 last_board_feature_hits = board_feature_hits;
@@ -1734,10 +1701,6 @@ impl ProofSolver {
         self.drain_death_queues();
     }
 
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
     fn discover_optimistic(&mut self, options: SolveOptions) -> bool {
         const LOG_EVERY: Duration = Duration::from_secs(2);
         let start = Instant::now();
@@ -1766,105 +1729,85 @@ impl ProofSolver {
                 if self.staged_merge {
                     let stage_start = Instant::now();
                     let staged_results = self.stage_expand_results(expand_results);
-                    self.total_stage_secs += stage_start.elapsed().as_secs_f64();
+                    self.search.stage_secs += stage_start.elapsed().as_secs_f64();
 
                     let commit_start = Instant::now();
                     self.apply_staged_batch(staged_results);
-                    self.total_commit_secs += commit_start.elapsed().as_secs_f64();
+                    self.search.commit_secs += commit_start.elapsed().as_secs_f64();
                 } else {
                     let proposal_start = Instant::now();
                     let snapshot = self.optimistic_snapshot();
                     let proposals =
                         self.compute_optimistic_expand_proposals(expand_results, &snapshot);
-                    self.optimistic_expand_proposal_secs += proposal_start.elapsed().as_secs_f64();
+                    self.search.optimistic_expand_proposal_secs +=
+                        proposal_start.elapsed().as_secs_f64();
                     for proposal in proposals {
                         self.apply_optimistic_expand_proposal(proposal);
                     }
-                    self.total_commit_secs += merge_start.elapsed().as_secs_f64();
+                    self.search.commit_secs += merge_start.elapsed().as_secs_f64();
                 }
                 self.drain_death_queues();
                 if !self.process_optimistic_repairs(options) {
                     return false;
                 }
                 self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-                self.parallel_batches_processed += 1;
+                self.search.parallel_batches_processed += 1;
             }
 
             if last_log.elapsed() >= LOG_EVERY {
                 let delta_repairs_attempted =
-                    self.optimistic_repairs_attempted - last_repairs_attempted;
+                    self.search.optimistic_repairs_attempted - last_repairs_attempted;
                 let delta_repairs_succeeded =
-                    self.optimistic_repairs_succeeded - last_repairs_succeeded;
-                let delta_repairs_failed = self.optimistic_repairs_failed - last_repairs_failed;
+                    self.search.optimistic_repairs_succeeded - last_repairs_succeeded;
+                let delta_repairs_failed =
+                    self.search.optimistic_repairs_failed - last_repairs_failed;
                 let lost_bags = self
                     .bag_nodes
                     .iter()
                     .filter(|node| node.resolution == NodeResolution::Lost)
                     .count();
                 let live_bags = self.bag_nodes.len().saturating_sub(lost_bags);
-                let (activated_live_bags, dormant_child_targets, activated_frontier) =
-                    self.optimistic_activation_metrics();
-                let nonzero_popularity = self
-                    .optimistic_successor_popularity
-                    .iter()
-                    .copied()
-                    .filter(|&value| value > 0)
-                    .collect::<Vec<_>>();
+                let snapshot = self.search_metrics();
                 eprintln!(
                     "[success-set:optimistic] elapsed={:.1}s live_bags={} frontier={} activated_live_bags={} dormant_child_targets={} activated_frontier={} novel_activations={} reuse_activations={} repairs_reusing_known_successor={} repairs_forcing_novel_activation={} repairs_attempted={} repairs_succeeded={} repairs_failed={} policy_entries={} policy_hits={} policy_misses={} repairs_promoted={} repairs_demoted={} reused_ranked_candidates={} avg_candidates_scanned_per_repair={:.3} avg_rank_position_chosen={:.3} active_parent_links={} popularity_nonzero_bags={} max_successor_popularity={} avg_successor_popularity={:.3} reorders_using_popularity={} max_repairs_on_single_piece={} fallback_triggered={} expand_proposal_secs={:.3} repair_proposal_secs={:.3} repair_batches_processed={} expand_proposals_revalidated={} repair_proposals_revalidated={}",
                     start.elapsed().as_secs_f64(),
                     live_bags,
                     self.expand_queue.len(),
-                    activated_live_bags,
-                    dormant_child_targets,
-                    activated_frontier,
-                    self.optimistic_novel_activations,
-                    self.optimistic_reuse_activations,
-                    self.optimistic_repairs_reusing_known_successor,
-                    self.optimistic_repairs_forcing_novel_activation,
+                    snapshot.optimistic_activated_live_bags,
+                    snapshot.optimistic_dormant_child_targets,
+                    snapshot.optimistic_activated_frontier,
+                    snapshot.search.optimistic_novel_activations,
+                    snapshot.search.optimistic_reuse_activations,
+                    snapshot.search.optimistic_repairs_reusing_known_successor,
+                    snapshot.search.optimistic_repairs_forcing_novel_activation,
                     delta_repairs_attempted,
                     delta_repairs_succeeded,
                     delta_repairs_failed,
-                    self.optimistic_policy.len(),
-                    self.optimistic_policy_hits,
-                    self.optimistic_policy_misses,
-                    self.optimistic_repairs_promoted,
-                    self.optimistic_repairs_demoted,
-                    self.optimistic_reused_ranked_candidates,
-                    if self.optimistic_repairs_attempted == 0 {
-                        0.0
-                    } else {
-                        self.optimistic_repair_candidates_scanned as f64
-                            / self.optimistic_repairs_attempted as f64
-                    },
-                    if self.optimistic_rank_position_count == 0 {
-                        0.0
-                    } else {
-                        self.optimistic_rank_position_sum as f64
-                            / self.optimistic_rank_position_count as f64
-                    },
-                    self.optimistic_active_parent_links,
-                    nonzero_popularity.len(),
-                    nonzero_popularity.iter().copied().max().unwrap_or(0),
-                    if nonzero_popularity.is_empty() {
-                        0.0
-                    } else {
-                        nonzero_popularity.iter().sum::<usize>() as f64
-                            / nonzero_popularity.len() as f64
-                    },
-                    self.optimistic_reorders_using_popularity,
-                    self.optimistic_max_repairs_on_single_piece,
-                    self.optimistic_fallback_triggered,
-                    self.optimistic_expand_proposal_secs,
-                    self.optimistic_repair_proposal_secs,
-                    self.optimistic_repair_batches_processed,
-                    self.optimistic_expand_proposals_revalidated,
-                    self.optimistic_repair_proposals_revalidated,
+                    snapshot.optimistic_policy_entries,
+                    snapshot.search.optimistic_policy_hits,
+                    snapshot.search.optimistic_policy_misses,
+                    snapshot.search.optimistic_repairs_promoted,
+                    snapshot.search.optimistic_repairs_demoted,
+                    snapshot.search.optimistic_reused_ranked_candidates,
+                    snapshot.optimistic_avg_candidates_scanned_per_repair,
+                    snapshot.optimistic_avg_rank_position_chosen,
+                    snapshot.search.optimistic_active_parent_links,
+                    snapshot.optimistic_popularity_nonzero_bags,
+                    snapshot.optimistic_max_successor_popularity,
+                    snapshot.optimistic_avg_successor_popularity,
+                    snapshot.search.optimistic_reorders_using_popularity,
+                    snapshot.search.optimistic_max_repairs_on_single_piece,
+                    snapshot.search.optimistic_fallback_triggered,
+                    snapshot.search.optimistic_expand_proposal_secs,
+                    snapshot.search.optimistic_repair_proposal_secs,
+                    snapshot.search.optimistic_repair_batches_processed,
+                    snapshot.search.optimistic_expand_proposals_revalidated,
+                    snapshot.search.optimistic_repair_proposals_revalidated,
                 );
                 last_log = Instant::now();
-                last_repairs_attempted = self.optimistic_repairs_attempted;
-                last_repairs_succeeded = self.optimistic_repairs_succeeded;
-                last_repairs_failed = self.optimistic_repairs_failed;
+                last_repairs_attempted = self.search.optimistic_repairs_attempted;
+                last_repairs_succeeded = self.search.optimistic_repairs_succeeded;
+                last_repairs_failed = self.search.optimistic_repairs_failed;
             }
         }
 
@@ -1878,27 +1821,29 @@ impl ProofSolver {
                 continue;
             }
             for &piece_id in &batch {
-                self.optimistic_repairs_attempted += 1;
+                self.search.optimistic_repairs_attempted += 1;
                 self.piece_nodes[piece_id as usize].repair_attempts = self.piece_nodes
                     [piece_id as usize]
                     .repair_attempts
                     .saturating_add(1);
-                self.optimistic_max_repairs_on_single_piece = self
+                self.search.optimistic_max_repairs_on_single_piece = self
+                    .search
                     .optimistic_max_repairs_on_single_piece
                     .max(self.piece_nodes[piece_id as usize].repair_attempts as usize);
                 if (self.piece_nodes[piece_id as usize].repair_attempts as usize)
                     > options.optimistic_max_repairs_per_piece
-                    || self.optimistic_repairs_attempted > options.optimistic_max_global_repairs
+                    || self.search.optimistic_repairs_attempted
+                        > options.optimistic_max_global_repairs
                 {
-                    self.optimistic_fallback_triggered = true;
+                    self.search.optimistic_fallback_triggered = true;
                     return false;
                 }
             }
             let proposal_start = Instant::now();
             let snapshot = self.optimistic_snapshot();
             let proposals = self.compute_optimistic_repair_proposals(batch, &snapshot);
-            self.optimistic_repair_proposal_secs += proposal_start.elapsed().as_secs_f64();
-            self.optimistic_repair_batches_processed += 1;
+            self.search.optimistic_repair_proposal_secs += proposal_start.elapsed().as_secs_f64();
+            self.search.optimistic_repair_batches_processed += 1;
             for proposal in proposals {
                 self.apply_optimistic_repair_proposal(proposal);
             }
@@ -1911,7 +1856,7 @@ impl ProofSolver {
         while (!self.expand_queue.is_empty()
             || !self.dead_bag_queue.is_empty()
             || !self.dead_piece_queue.is_empty())
-            && self.bags_expanded < max_expansions
+            && self.search.bags_expanded < max_expansions
         {
             self.drain_death_queues();
             let batch = self.collect_expand_batch();
@@ -1927,20 +1872,20 @@ impl ProofSolver {
             if self.staged_merge {
                 let stage_start = Instant::now();
                 let staged_results = self.stage_expand_results(expand_results);
-                self.total_stage_secs += stage_start.elapsed().as_secs_f64();
+                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
 
                 let commit_start = Instant::now();
                 self.apply_staged_batch(staged_results);
-                self.total_commit_secs += commit_start.elapsed().as_secs_f64();
+                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
             } else {
                 for result in expand_results {
                     self.apply_expand_result(result);
                 }
-                self.total_commit_secs += merge_start.elapsed().as_secs_f64();
+                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
             }
             self.drain_death_queues();
             self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.parallel_batches_processed += 1;
+            self.search.parallel_batches_processed += 1;
         }
 
         self.drain_death_queues();
@@ -1957,7 +1902,7 @@ impl ProofSolver {
         while (!self.expand_queue.is_empty()
             || !self.dead_bag_queue.is_empty()
             || !self.dead_piece_queue.is_empty())
-            && self.bags_expanded < max_expansions
+            && self.search.bags_expanded < max_expansions
         {
             self.drain_death_queues();
             let batch = self.collect_expand_batch();
@@ -1973,20 +1918,20 @@ impl ProofSolver {
             if self.staged_merge {
                 let stage_start = Instant::now();
                 let staged_results = self.stage_expand_results(expand_results);
-                self.total_stage_secs += stage_start.elapsed().as_secs_f64();
+                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
 
                 let commit_start = Instant::now();
                 self.apply_staged_batch(staged_results);
-                self.total_commit_secs += commit_start.elapsed().as_secs_f64();
+                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
             } else {
                 for result in expand_results {
                     self.apply_expand_result(result);
                 }
-                self.total_commit_secs += merge_start.elapsed().as_secs_f64();
+                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
             }
             self.drain_death_queues();
             self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.parallel_batches_processed += 1;
+            self.search.parallel_batches_processed += 1;
             since_last_cert += Self::EXPAND_BATCH_SIZE;
 
             if since_last_cert >= certify_interval {
@@ -2014,7 +1959,7 @@ impl ProofSolver {
             let bag_resolution = self.bag_nodes[bag_id as usize].resolution;
             let bag_expanded = self.bag_nodes[bag_id as usize].expanded;
             if bag_resolution == NodeResolution::Lost {
-                self.skipped_dead_bags += 1;
+                self.search.skipped_dead_bags += 1;
                 continue;
             }
             if bag_expanded {
@@ -2247,7 +2192,7 @@ impl ProofSolver {
                 {
                     let piece_id = self.intern_piece(branch.piece_key, staged.bag_id);
                     entry.insert(piece_id);
-                    self.batch_unique_piece_keys += 1;
+                    self.search.batch_unique_piece_keys += 1;
                 }
                 for &succ_key in &branch.unique_succ_keys {
                     if let std::collections::hash_map::Entry::Vacant(entry) =
@@ -2255,13 +2200,13 @@ impl ProofSolver {
                     {
                         let bag_id = self.intern_bag(succ_key);
                         entry.insert(bag_id);
-                        self.batch_unique_bag_keys += 1;
+                        self.search.batch_unique_bag_keys += 1;
                     }
                 }
             }
         }
 
-        self.staged_branches_processed += staged_results
+        self.search.staged_branches_processed += staged_results
             .iter()
             .map(|r| r.branches.len())
             .sum::<usize>();
@@ -2296,7 +2241,7 @@ impl ProofSolver {
                                     .then_some(succ)
                             })
                             .collect::<Vec<_>>();
-                        self.resolved_children_processed += children.len();
+                        self.search.resolved_children_processed += children.len();
                         ResolvedPieceExpansion {
                             piece: branch.piece,
                             geometry: branch.geometry,
@@ -2320,7 +2265,7 @@ impl ProofSolver {
             self.apply_resolved_expand_result(&mut parent_links_by_succ, resolved);
         }
         for (succ, parents) in parent_links_by_succ {
-            self.batched_parent_links_appended += parents.len();
+            self.search.batched_parent_links_appended += parents.len();
             self.append_parent_links(succ, &parents);
         }
     }
@@ -2363,8 +2308,8 @@ impl ProofSolver {
                                         true,
                                     );
                                 }
-                                self.optimistic_active_parent_links =
-                                    self.optimistic_active_parent_links.saturating_sub(1);
+                                self.search.optimistic_active_parent_links =
+                                    self.search.optimistic_active_parent_links.saturating_sub(1);
                                 self.decrement_optimistic_successor_popularity(bag_id);
                                 self.enqueue_optimistic_repair(piece_id);
                             }
@@ -2390,12 +2335,12 @@ impl ProofSolver {
         bag.resolution = NodeResolution::Lost;
         if self.lazy_branch_expansion && !bag.expanded {
             let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-            self.branches_skipped_due_to_parent_death += remaining as usize;
+            self.search.branches_skipped_due_to_parent_death += remaining as usize;
             if bag.expanded_branch_count == 1 {
-                self.bags_killed_by_first_failed_branch += 1;
+                self.search.bags_killed_by_first_failed_branch += 1;
             }
             bag.expanded = true;
-            self.bags_expanded += 1;
+            self.search.bags_expanded += 1;
         }
         self.dead_bag_queue.push_back(bag_id);
     }
@@ -2506,14 +2451,14 @@ impl ProofSolver {
 
     fn intern_bag_with_activation(&mut self, key: BagKey, activate: bool) -> BagNodeId {
         if let Some(&id) = self.bag_map.get(&key) {
-            self.cache_hits += 1;
+            self.search.cache_hits += 1;
             if activate {
                 self.activate_bag_if_needed(id);
             }
             return id;
         }
 
-        self.cache_misses += 1;
+        self.search.cache_misses += 1;
         let id = BagNodeId::try_from(self.bag_nodes.len())
             .expect("graph index must fit its packed representation");
         self.bag_nodes.push(BagNode {
@@ -2549,11 +2494,11 @@ impl ProofSolver {
 
     fn intern_piece(&mut self, key: PieceKey, parent_bag: BagNodeId) -> PieceNodeId {
         if let Some(&id) = self.piece_map.get(&key) {
-            self.cache_hits += 1;
+            self.search.cache_hits += 1;
             return id;
         }
 
-        self.cache_misses += 1;
+        self.search.cache_misses += 1;
         let id = PieceNodeId::try_from(self.piece_nodes.len())
             .expect("graph index must fit its packed representation");
         self.piece_nodes.push(PieceNode {
@@ -2592,9 +2537,9 @@ impl ProofSolver {
             return;
         }
         if self.lazy_branch_expansion {
-            self.branches_expanded += resolved.branches.len();
+            self.search.branches_expanded += resolved.branches.len();
         } else {
-            self.bags_expanded += 1;
+            self.search.bags_expanded += 1;
         }
 
         let mut piece_nodes = self.bag_nodes[bag_id as usize].piece_nodes;
@@ -2648,15 +2593,15 @@ impl ProofSolver {
                 bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
                 if bag.resolution == NodeResolution::Lost {
                     let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.branches_skipped_due_to_parent_death += remaining as usize;
+                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
                     if expanded_before == 0 {
-                        self.bags_killed_by_first_failed_branch += 1;
+                        self.search.bags_killed_by_first_failed_branch += 1;
                     }
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else if bag.expanded_branch_count >= branch_order_len {
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else {
                     requeue_board = Some(bag.key.board);
                 }
@@ -2688,9 +2633,9 @@ impl ProofSolver {
             return;
         }
         if self.lazy_branch_expansion {
-            self.branches_expanded += result.branches.len();
+            self.search.branches_expanded += result.branches.len();
         } else {
-            self.bags_expanded += 1;
+            self.search.bags_expanded += 1;
         }
 
         let key = result.key;
@@ -2798,12 +2743,12 @@ impl ProofSolver {
                             false,
                         );
                         self.append_parent_links(succ, &[piece_id]);
-                        self.optimistic_active_parent_links += 1;
+                        self.search.optimistic_active_parent_links += 1;
                         self.increment_optimistic_successor_popularity(succ);
                         if reused_activation || !novel_activation {
-                            self.optimistic_reuse_activations += 1;
+                            self.search.optimistic_reuse_activations += 1;
                         } else {
-                            self.optimistic_novel_activations += 1;
+                            self.search.optimistic_novel_activations += 1;
                         }
                     } else {
                         self.kill_piece(piece_id);
@@ -2867,15 +2812,15 @@ impl ProofSolver {
                 bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
                 if bag.resolution == NodeResolution::Lost {
                     let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.branches_skipped_due_to_parent_death += remaining as usize;
+                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
                     if expanded_before == 0 {
-                        self.bags_killed_by_first_failed_branch += 1;
+                        self.search.bags_killed_by_first_failed_branch += 1;
                     }
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else if bag.expanded_branch_count >= branch_order_len {
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else {
                     requeue_board = Some(bag.key.board);
                 }
@@ -3016,7 +2961,7 @@ impl ProofSolver {
                 });
 
         if replacement.is_none() {
-            self.optimistic_repair_proposals_revalidated += 1;
+            self.search.optimistic_repair_proposals_revalidated += 1;
             replacement = self.resolve_optimistic_repair_replacement(piece_id);
         }
 
@@ -3044,8 +2989,8 @@ impl ProofSolver {
             piece.optimistic_exhausted = false;
             piece.optimistic_children[replacement.slot as usize].target =
                 OptimisticChildTarget::Activated(succ);
-            self.optimistic_repairs_succeeded += 1;
-            self.optimistic_active_parent_links += 1;
+            self.search.optimistic_repairs_succeeded += 1;
+            self.search.optimistic_active_parent_links += 1;
             self.activate_bag_if_needed(succ);
             self.increment_optimistic_successor_popularity(succ);
             self.append_parent_links(succ, &[piece_id]);
@@ -3053,12 +2998,12 @@ impl ProofSolver {
             self.promote_policy_placement(board, tetromino, replacement.placement, true);
             match replacement.activation_kind {
                 OptimisticActivationKind::ActivatedReuse | OptimisticActivationKind::KnownReuse => {
-                    self.optimistic_reuse_activations += 1;
-                    self.optimistic_repairs_reusing_known_successor += 1;
+                    self.search.optimistic_reuse_activations += 1;
+                    self.search.optimistic_repairs_reusing_known_successor += 1;
                 }
                 OptimisticActivationKind::NovelActivation => {
-                    self.optimistic_novel_activations += 1;
-                    self.optimistic_repairs_forcing_novel_activation += 1;
+                    self.search.optimistic_novel_activations += 1;
+                    self.search.optimistic_repairs_forcing_novel_activation += 1;
                 }
             }
         } else {
@@ -3066,7 +3011,7 @@ impl ProofSolver {
             piece.active_child_slot = None;
             piece.next_repair_cursor = 0;
             piece.optimistic_exhausted = true;
-            self.optimistic_repairs_failed += 1;
+            self.search.optimistic_repairs_failed += 1;
             self.kill_piece(piece_id);
         }
     }
@@ -3079,9 +3024,9 @@ impl ProofSolver {
             return;
         }
         if self.lazy_branch_expansion {
-            self.branches_expanded += proposal.branches.len();
+            self.search.branches_expanded += proposal.branches.len();
         } else {
-            self.bags_expanded += 1;
+            self.search.bags_expanded += 1;
         }
 
         let mut piece_nodes = self.bag_nodes[bag_id as usize].piece_nodes;
@@ -3123,7 +3068,7 @@ impl ProofSolver {
                 self.piece_nodes[piece_id as usize].unique_succ_count = branch.unique_succ_count;
                 self.piece_nodes[piece_id as usize].alive_succ_count = branch.unique_succ_count;
                 if branch.popularity_reordered {
-                    self.optimistic_reorders_using_popularity += 1;
+                    self.search.optimistic_reorders_using_popularity += 1;
                 }
 
                 let mut active_slot = branch.active_slot;
@@ -3148,7 +3093,7 @@ impl ProofSolver {
                         }
                     };
                     if !valid {
-                        self.optimistic_expand_proposals_revalidated += 1;
+                        self.search.optimistic_expand_proposals_revalidated += 1;
                         let recomputed = self.choose_staged_optimistic_child_slot_strict_reuse(
                             &branch.children,
                             self.optimistic_probe_width,
@@ -3188,15 +3133,15 @@ impl ProofSolver {
                         false,
                     );
                     self.append_parent_links(succ, &[piece_id]);
-                    self.optimistic_active_parent_links += 1;
+                    self.search.optimistic_active_parent_links += 1;
                     self.increment_optimistic_successor_popularity(succ);
                     match activation_kind.expect("active slot implies kind") {
                         OptimisticActivationKind::ActivatedReuse
                         | OptimisticActivationKind::KnownReuse => {
-                            self.optimistic_reuse_activations += 1;
+                            self.search.optimistic_reuse_activations += 1;
                         }
                         OptimisticActivationKind::NovelActivation => {
-                            self.optimistic_novel_activations += 1;
+                            self.search.optimistic_novel_activations += 1;
                         }
                     }
                 } else {
@@ -3214,15 +3159,15 @@ impl ProofSolver {
                 bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
                 if bag.resolution == NodeResolution::Lost {
                     let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.branches_skipped_due_to_parent_death += remaining as usize;
+                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
                     if expanded_before == 0 {
-                        self.bags_killed_by_first_failed_branch += 1;
+                        self.search.bags_killed_by_first_failed_branch += 1;
                     }
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else if bag.expanded_branch_count >= branch_order_len {
                     bag.expanded = true;
-                    self.bags_expanded += 1;
+                    self.search.bags_expanded += 1;
                 } else {
                     requeue_board = Some(bag.key.board);
                 }
@@ -3262,7 +3207,7 @@ impl ProofSolver {
             })
             .collect::<Vec<_>>();
         if expanded_live.is_empty() {
-            self.core_certification_secs += certification_start.elapsed().as_secs_f64();
+            self.search.core_certification_secs += certification_start.elapsed().as_secs_f64();
             return Ok(None);
         }
 
@@ -3345,7 +3290,8 @@ impl ProofSolver {
             components.push(component);
         }
 
-        self.largest_scc_bags = self
+        self.search.largest_scc_bags = self
+            .search
             .largest_scc_bags
             .max(components.iter().map(Vec::len).max().unwrap_or(0));
 
@@ -3387,14 +3333,14 @@ impl ProofSolver {
                     break;
                 }
             }
-            self.largest_scc_pieces = self.largest_scc_pieces.max(piece_count);
+            self.search.largest_scc_pieces = self.search.largest_scc_pieces.max(piece_count);
             if closed {
                 candidates.push(component_bags);
             }
         }
 
-        self.candidate_core_count += candidates.len();
-        self.core_certification_secs += certification_start.elapsed().as_secs_f64();
+        self.search.candidate_core_count += candidates.len();
+        self.search.core_certification_secs += certification_start.elapsed().as_secs_f64();
 
         if candidates.is_empty() {
             return Ok(None);
@@ -3438,8 +3384,8 @@ impl ProofSolver {
                 continue;
             }
 
-            self.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
-            self.closed_core_found = true;
+            self.search.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
+            self.search.closed_core_found = true;
             return Ok(Some(self.extract_target_proof(
                 &target,
                 total_start,
@@ -3447,7 +3393,7 @@ impl ProofSolver {
             )?));
         }
 
-        self.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
+        self.search.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
         Ok(None)
     }
 
@@ -3509,7 +3455,7 @@ impl ProofSolver {
                 }
             }
         }
-        self.core_certification_secs += member_start.elapsed().as_secs_f64();
+        self.search.core_certification_secs += member_start.elapsed().as_secs_f64();
 
         let (largest_template_scc_bags, largest_template_scc_pieces) =
             self.compute_member_scc_metrics(&member_bags, &member_set);
@@ -3547,7 +3493,7 @@ impl ProofSolver {
                     }
                 }
             }
-            self.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
+            self.search.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
         }
 
         let attractor_bags = target.iter().filter(|&&alive| alive).count();
@@ -3555,18 +3501,16 @@ impl ProofSolver {
             && (self.root_bag as usize) < target.len()
             && target[self.root_bag as usize];
 
-        self.closed_core_found = family_closed;
-        self.candidate_core_count = usize::from(!member_bags.is_empty());
-        self.largest_scc_bags = largest_template_scc_bags;
-        self.largest_scc_pieces = largest_template_scc_pieces;
+        self.search.closed_core_found = family_closed;
+        self.search.candidate_core_count = usize::from(!member_bags.is_empty());
+        self.search.largest_scc_bags = largest_template_scc_bags;
+        self.search.largest_scc_pieces = largest_template_scc_pieces;
 
         let mut result = if root_reaches_family {
             self.extract_target_proof(&target, total_start, discover_start)?
         } else {
             let metrics = self.compute_metrics();
             ProofSolveResult {
-                solve_mode: self.solve_mode,
-                used_full_fallback: self.used_full_fallback,
                 root_bag: self.root_bag,
                 bag_nodes: self.materialized_bag_nodes(),
                 piece_nodes: self.piece_nodes,
@@ -3804,8 +3748,6 @@ impl ProofSolver {
             failing_pieces: Vec::new(),
         };
         Ok(ProofSolveResult {
-            solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
             root_bag,
             bag_nodes,
             piece_nodes,
@@ -3844,10 +3786,6 @@ impl ProofSolver {
     }
 
     /// Work performed by the entire search, independent of which graph is exported.
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "The average branch count is an approximate reporting statistic."
-    )]
     fn search_metrics(&self) -> ProofMetrics {
         let (
             optimistic_activated_live_bags,
@@ -3855,115 +3793,49 @@ impl ProofSolver {
             optimistic_activated_frontier,
         ) = self.optimistic_activation_metrics();
 
+        let mut nonzero = 0;
+        let mut total = 0;
+        let mut max = 0;
+        for &value in &self.optimistic_successor_popularity {
+            nonzero += usize::from(value != 0);
+            total += value;
+            max = max.max(value);
+        }
+
         ProofMetrics {
             solve_mode: self.solve_mode,
-            used_full_fallback: self.used_full_fallback,
-            cache_hits: self.cache_hits,
-            cache_misses: self.cache_misses,
             geometry_cache_hits: self.geometry_cache_hits.load(AtomicOrdering::Relaxed),
             geometry_cache_misses: self.geometry_cache_misses.load(AtomicOrdering::Relaxed),
             board_feature_cache_hits: self.board_feature_cache_hits.load(AtomicOrdering::Relaxed),
             board_feature_cache_misses: self
                 .board_feature_cache_misses
                 .load(AtomicOrdering::Relaxed),
-            bags_expanded: self.bags_expanded,
-            skipped_dead_bags: self.skipped_dead_bags,
-            parallel_batches_processed: self.parallel_batches_processed,
             parallel_batch_size: Self::EXPAND_BATCH_SIZE,
-            branches_expanded: self.branches_expanded,
-            branches_skipped_due_to_parent_death: self.branches_skipped_due_to_parent_death,
-            bags_killed_by_first_failed_branch: self.bags_killed_by_first_failed_branch,
-            avg_branches_expanded_per_bag: if self.bags_expanded == 0 {
-                0.0
-            } else {
-                self.branches_expanded as f64 / self.bags_expanded as f64
-            },
-            staged_branches_processed: self.staged_branches_processed,
-            batch_unique_piece_keys: self.batch_unique_piece_keys,
-            batch_unique_bag_keys: self.batch_unique_bag_keys,
-            resolved_children_processed: self.resolved_children_processed,
-            batched_parent_links_appended: self.batched_parent_links_appended,
+            avg_branches_expanded_per_bag: mean(
+                self.search.branches_expanded,
+                self.search.bags_expanded,
+            ),
             parent_segments_allocated: self.parent_segments.len(),
             parent_links_stored: self.parent_edges.len(),
-            avg_parent_segments_per_bag: if self.bag_nodes.is_empty() {
-                0.0
-            } else {
-                self.parent_segments.len() as f64 / self.bag_nodes.len() as f64
-            },
+            avg_parent_segments_per_bag: mean(self.parent_segments.len(), self.bag_nodes.len()),
             optimistic_policy_entries: self.optimistic_policy.len(),
             optimistic_ranked_policy_entries: self.optimistic_policy.len(),
             optimistic_ranked_policy_capacity: Self::OPTIMISTIC_POLICY_CAPACITY,
-            optimistic_policy_hits: self.optimistic_policy_hits,
-            optimistic_policy_misses: self.optimistic_policy_misses,
-            optimistic_repairs_attempted: self.optimistic_repairs_attempted,
-            optimistic_repairs_succeeded: self.optimistic_repairs_succeeded,
-            optimistic_repairs_failed: self.optimistic_repairs_failed,
-            optimistic_repairs_promoted: self.optimistic_repairs_promoted,
-            optimistic_repairs_demoted: self.optimistic_repairs_demoted,
-            optimistic_reused_ranked_candidates: self.optimistic_reused_ranked_candidates,
-            optimistic_active_parent_links: self.optimistic_active_parent_links,
-            optimistic_popularity_nonzero_bags: self
-                .optimistic_successor_popularity
-                .iter()
-                .filter(|&&value| value > 0)
-                .count(),
-            optimistic_max_successor_popularity: self
-                .optimistic_successor_popularity
-                .iter()
-                .copied()
-                .max()
-                .unwrap_or(0),
-            optimistic_avg_successor_popularity: {
-                let nonzero = self
-                    .optimistic_successor_popularity
-                    .iter()
-                    .copied()
-                    .filter(|&value| value > 0)
-                    .collect::<Vec<_>>();
-                if nonzero.is_empty() {
-                    0.0
-                } else {
-                    nonzero.iter().sum::<usize>() as f64 / nonzero.len() as f64
-                }
-            },
-            optimistic_reorders_using_popularity: self.optimistic_reorders_using_popularity,
-            optimistic_avg_candidates_scanned_per_repair: if self.optimistic_repairs_attempted == 0
-            {
-                0.0
-            } else {
-                self.optimistic_repair_candidates_scanned as f64
-                    / self.optimistic_repairs_attempted as f64
-            },
-            optimistic_avg_rank_position_chosen: if self.optimistic_rank_position_count == 0 {
-                0.0
-            } else {
-                self.optimistic_rank_position_sum as f64
-                    / self.optimistic_rank_position_count as f64
-            },
-            optimistic_max_repairs_on_single_piece: self.optimistic_max_repairs_on_single_piece,
+            optimistic_popularity_nonzero_bags: nonzero,
+            optimistic_max_successor_popularity: max,
+            optimistic_avg_successor_popularity: mean(total, nonzero),
+            optimistic_avg_candidates_scanned_per_repair: mean(
+                self.optimistic_repair_candidates_scanned,
+                self.search.optimistic_repairs_attempted,
+            ),
+            optimistic_avg_rank_position_chosen: mean(
+                self.optimistic_rank_position_sum,
+                self.optimistic_rank_position_count,
+            ),
             optimistic_activated_live_bags,
             optimistic_dormant_child_targets,
             optimistic_activated_frontier,
-            optimistic_novel_activations: self.optimistic_novel_activations,
-            optimistic_reuse_activations: self.optimistic_reuse_activations,
-            optimistic_repairs_reusing_known_successor: self
-                .optimistic_repairs_reusing_known_successor,
-            optimistic_repairs_forcing_novel_activation: self
-                .optimistic_repairs_forcing_novel_activation,
-            optimistic_fallback_triggered: self.optimistic_fallback_triggered,
-            optimistic_expand_proposal_secs: self.optimistic_expand_proposal_secs,
-            optimistic_repair_proposal_secs: self.optimistic_repair_proposal_secs,
-            optimistic_repair_batches_processed: self.optimistic_repair_batches_processed,
-            optimistic_expand_proposals_revalidated: self.optimistic_expand_proposals_revalidated,
-            optimistic_repair_proposals_revalidated: self.optimistic_repair_proposals_revalidated,
-            candidate_core_count: self.candidate_core_count,
-            largest_scc_bags: self.largest_scc_bags,
-            largest_scc_pieces: self.largest_scc_pieces,
-            closed_core_found: self.closed_core_found,
-            core_certification_secs: self.core_certification_secs,
-            bridge_search_secs: self.bridge_search_secs,
-            stage_secs: self.total_stage_secs,
-            commit_secs: self.total_commit_secs,
+            search: self.search,
             ..ProofMetrics::default()
         }
     }
@@ -4515,8 +4387,6 @@ mod tests {
         root_pieces[TetrisPiece::O.index() as usize] = Some(0);
 
         ProofSolveResult {
-            solve_mode: SolveMode::Full,
-            used_full_fallback: false,
             root_bag: 0,
             bag_nodes: vec![
                 test_bag_node(root_key, NodeResolution::Won, root_pieces),
@@ -4551,6 +4421,94 @@ mod tests {
     }
 
     #[test]
+    fn all_modes_keep_the_requested_root_and_execution_policy() {
+        let config = single_o_config();
+        for (mode, lazy, staged) in [
+            (SolveMode::Full, true, true),
+            (SolveMode::Optimistic, true, false),
+            (SolveMode::CoreFirst, false, false),
+            (SolveMode::TemplateKernel, false, false),
+        ] {
+            let solver = ProofSolver::new_with_mode(config, mode, FrontierMode::StableFirst);
+            assert_eq!(solver.config, config);
+            assert_eq!(
+                solver.bag_nodes[solver.root_bag as usize].key.bag,
+                config.root.bag
+            );
+            assert_eq!(solver.frontier_mode, FrontierMode::StableFirst);
+            assert!(solver.parallel_local_expansion);
+            assert_eq!(solver.lazy_branch_expansion, lazy);
+            assert_eq!(solver.staged_merge, staged);
+            assert_eq!(solver.compute_metrics().solve_mode, mode);
+        }
+    }
+
+    #[test]
+    fn search_snapshot_accounts_for_queues_links_caches_and_nonzero_popularity() {
+        let mut solver = ProofSolver::new_with_mode(
+            single_o_config(),
+            SolveMode::Optimistic,
+            FrontierMode::StableFirst,
+        );
+        let zero = solver.search_metrics();
+        assert_eq!(zero.optimistic_avg_successor_popularity, 0.0);
+        assert_eq!(zero.optimistic_avg_rank_position_chosen, 0.0);
+        assert_eq!(zero.optimistic_avg_candidates_scanned_per_repair, 0.0);
+        assert_eq!(zero.avg_branches_expanded_per_bag, 0.0);
+
+        let root = solver.bag_nodes[0].key;
+        let piece = TetrisPiece::O;
+        let id = solver.intern_piece(
+            PieceKey {
+                board: root.board,
+                bag: root.bag,
+                piece,
+            },
+            0,
+        );
+        solver.append_parent_links(0, &[id, id]);
+        solver.promote_policy_placement(root.board, piece, 0, false);
+        solver.piece_nodes[0]
+            .optimistic_children
+            .push(OptimisticChild {
+                placement: 0,
+                target: OptimisticChildTarget::Dormant(root),
+            });
+        solver.geometry_cache_hits.store(5, AtomicOrdering::Relaxed);
+        solver
+            .geometry_cache_misses
+            .store(7, AtomicOrdering::Relaxed);
+        solver.optimistic_successor_popularity = vec![0, 2, 0, 5];
+        solver.optimistic_rank_position_sum = 9;
+        solver.optimistic_rank_position_count = 4;
+        solver.optimistic_repair_candidates_scanned = 7;
+        solver.search.optimistic_repairs_attempted = 2;
+
+        let stats = solver.compute_metrics();
+        assert_eq!(stats.search, solver.search);
+        assert_eq!(stats.geometry_cache_hits, 5);
+        assert_eq!(stats.geometry_cache_misses, 7);
+        assert_eq!(stats.parallel_batch_size, ProofSolver::EXPAND_BATCH_SIZE);
+        assert_eq!(stats.parent_segments_allocated, 1);
+        assert_eq!(stats.parent_links_stored, 2);
+        assert_eq!(stats.avg_parent_segments_per_bag, 1.0);
+        assert_eq!(stats.optimistic_policy_entries, 1);
+        assert_eq!(stats.optimistic_ranked_policy_entries, 1);
+        assert_eq!(
+            stats.optimistic_ranked_policy_capacity,
+            ProofSolver::OPTIMISTIC_POLICY_CAPACITY
+        );
+        assert_eq!(stats.optimistic_activated_live_bags, 1);
+        assert_eq!(stats.optimistic_activated_frontier, 1);
+        assert_eq!(stats.optimistic_dormant_child_targets, 1);
+        assert_eq!(stats.optimistic_popularity_nonzero_bags, 2);
+        assert_eq!(stats.optimistic_max_successor_popularity, 5);
+        assert_eq!(stats.optimistic_avg_successor_popularity, 3.5);
+        assert_eq!(stats.optimistic_avg_rank_position_chosen, 2.25);
+        assert_eq!(stats.optimistic_avg_candidates_scanned_per_repair, 3.5);
+    }
+
+    #[test]
     fn closed_winning_set_is_no_when_no_admissible_move_exists() {
         let result = solve_root(SolverConfig {
             admissibility: BoardAdmissibility {
@@ -4572,11 +4530,14 @@ mod tests {
             result.metrics.piece_losing_count,
             result.metrics.piece_node_count
         );
-        assert_eq!(result.metrics.bags_expanded, 1);
-        assert_eq!(result.metrics.branches_expanded, 1);
-        assert_eq!(result.metrics.branches_skipped_due_to_parent_death, 6);
-        assert_eq!(result.metrics.bags_killed_by_first_failed_branch, 1);
-        assert_eq!(result.metrics.skipped_dead_bags, 1);
+        assert_eq!(result.metrics.search.bags_expanded, 1);
+        assert_eq!(result.metrics.search.branches_expanded, 1);
+        assert_eq!(
+            result.metrics.search.branches_skipped_due_to_parent_death,
+            6
+        );
+        assert_eq!(result.metrics.search.bags_killed_by_first_failed_branch, 1);
+        assert_eq!(result.metrics.search.skipped_dead_bags, 1);
         assert!(verify_proof(&result).is_clean());
     }
 
@@ -4597,9 +4558,12 @@ mod tests {
         assert_eq!(result.metrics.bag_node_count, 1);
         assert_eq!(result.metrics.piece_node_count, 1);
         assert_eq!(result.metrics.deduped_edge_count, 0);
-        assert_eq!(result.metrics.bags_expanded, 1);
-        assert_eq!(result.metrics.branches_expanded, 1);
-        assert_eq!(result.metrics.branches_skipped_due_to_parent_death, 6);
+        assert_eq!(result.metrics.search.bags_expanded, 1);
+        assert_eq!(result.metrics.search.branches_expanded, 1);
+        assert_eq!(
+            result.metrics.search.branches_skipped_due_to_parent_death,
+            6
+        );
         assert_eq!(result.root_result.result, NodeResolution::Lost);
         assert_eq!(result.piece_nodes.len(), 1);
         let piece = &result.piece_nodes[0];
@@ -4940,8 +4904,6 @@ mod tests {
         };
 
         let result = ProofSolveResult {
-            solve_mode: SolveMode::Full,
-            used_full_fallback: false,
             root_bag: 0,
             bag_nodes: vec![test_bag_node(child_key, NodeResolution::Won, [None; 7])],
             piece_nodes: vec![test_piece_node(
@@ -5373,16 +5335,16 @@ mod tests {
         assert_eq!(direct.metrics.winning_count, staged.metrics.winning_count);
         assert_eq!(direct.metrics.losing_count, staged.metrics.losing_count);
         assert_eq!(
-            direct.metrics.branches_expanded,
-            staged.metrics.branches_expanded
+            direct.metrics.search.branches_expanded,
+            staged.metrics.search.branches_expanded
         );
         assert_eq!(
-            direct.metrics.branches_skipped_due_to_parent_death,
-            staged.metrics.branches_skipped_due_to_parent_death
+            direct.metrics.search.branches_skipped_due_to_parent_death,
+            staged.metrics.search.branches_skipped_due_to_parent_death
         );
         assert_eq!(
-            direct.metrics.bags_killed_by_first_failed_branch,
-            staged.metrics.bags_killed_by_first_failed_branch
+            direct.metrics.search.bags_killed_by_first_failed_branch,
+            staged.metrics.search.bags_killed_by_first_failed_branch
         );
         assert_eq!(verify_proof(&direct), verify_proof(&staged));
     }
@@ -5447,8 +5409,8 @@ mod tests {
         assert_eq!(core_first.root_result, full.root_result);
         assert_eq!(verify_proof(&core_first), verify_proof(&full));
         assert_eq!(core_first.root_result.result, NodeResolution::Lost);
-        assert!(core_first.used_full_fallback);
-        assert_eq!(core_first.solve_mode, SolveMode::CoreFirst);
+        assert!(core_first.metrics.search.used_full_fallback);
+        assert_eq!(core_first.metrics.solve_mode, SolveMode::CoreFirst);
     }
 
     #[test]
@@ -5513,9 +5475,12 @@ mod tests {
         )
         .expect("optimistic fallback solver should succeed");
 
-        assert_eq!(optimistic.solve_mode, SolveMode::Optimistic);
+        assert_eq!(optimistic.metrics.solve_mode, SolveMode::Optimistic);
         assert!(verify_proof(&optimistic).is_clean());
-        assert!(optimistic.used_full_fallback || !optimistic.metrics.optimistic_fallback_triggered);
+        assert!(
+            optimistic.metrics.search.used_full_fallback
+                || !optimistic.metrics.search.optimistic_fallback_triggered
+        );
     }
 
     #[test]
@@ -5581,11 +5546,11 @@ mod tests {
         solver.piece_nodes[piece_id as usize].active_child_slot = Some(1);
         solver.piece_nodes[piece_id as usize].next_repair_cursor = 2;
         solver.append_parent_links(doomed, &[piece_id]);
-        solver.optimistic_active_parent_links = 1;
+        solver.search.optimistic_active_parent_links = 1;
 
         solver.kill_bag(doomed);
         solver.drain_death_queues();
-        assert_eq!(solver.optimistic_active_parent_links, 0);
+        assert_eq!(solver.search.optimistic_active_parent_links, 0);
         assert_eq!(solver.optimistic_repair_queue.len(), 1);
 
         let completed = solver.process_optimistic_repairs(SolveOptions {
@@ -5593,10 +5558,10 @@ mod tests {
             ..SolveOptions::default()
         });
         assert!(completed);
-        assert_eq!(solver.optimistic_repairs_attempted, 1);
-        assert_eq!(solver.optimistic_repairs_succeeded, 1);
-        assert_eq!(solver.optimistic_repairs_failed, 0);
-        assert_eq!(solver.optimistic_active_parent_links, 1);
+        assert_eq!(solver.search.optimistic_repairs_attempted, 1);
+        assert_eq!(solver.search.optimistic_repairs_succeeded, 1);
+        assert_eq!(solver.search.optimistic_repairs_failed, 0);
+        assert_eq!(solver.search.optimistic_active_parent_links, 1);
         assert_eq!(
             solver.piece_nodes[piece_id as usize].active_child_slot,
             Some(2),
@@ -5699,7 +5664,7 @@ mod tests {
         );
 
         assert_eq!(children[0].placement, placements[2]);
-        assert_eq!(solver.optimistic_repairs_promoted, 1);
+        assert_eq!(solver.search.optimistic_repairs_promoted, 1);
     }
 
     #[test]
@@ -5738,7 +5703,7 @@ mod tests {
             vec![placements[1], placements[0], placements[2]]
         );
         assert_eq!(entry.failed_repairs, 1);
-        assert_eq!(solver.optimistic_repairs_demoted, 1);
+        assert_eq!(solver.search.optimistic_repairs_demoted, 1);
     }
 
     #[test]
@@ -5801,7 +5766,7 @@ mod tests {
         assert_eq!(children[0].succ, succ2);
         assert_eq!(children[1].succ, succ1);
         assert_eq!(children[2].succ, succ0);
-        assert_eq!(solver.optimistic_reorders_using_popularity, 1);
+        assert_eq!(solver.search.optimistic_reorders_using_popularity, 1);
     }
 
     #[test]
@@ -5989,7 +5954,7 @@ mod tests {
         solver.piece_nodes[piece_id as usize].alive_succ_count = 2;
         solver.piece_nodes[piece_id as usize].active_child_slot = Some(0);
         solver.piece_nodes[piece_id as usize].next_repair_cursor = 1;
-        solver.optimistic_active_parent_links = 1;
+        solver.search.optimistic_active_parent_links = 1;
         solver.increment_optimistic_successor_popularity(doomed);
         solver.append_parent_links(doomed, &[piece_id]);
 
@@ -6082,7 +6047,7 @@ mod tests {
         solver.piece_nodes[piece_id as usize].alive_succ_count = 3;
         solver.piece_nodes[piece_id as usize].active_child_slot = Some(0);
         solver.piece_nodes[piece_id as usize].next_repair_cursor = 1;
-        solver.optimistic_active_parent_links = 1;
+        solver.search.optimistic_active_parent_links = 1;
         solver.increment_optimistic_successor_popularity(doomed);
         solver.append_parent_links(doomed, &[piece_id]);
 
@@ -6098,8 +6063,8 @@ mod tests {
             Some(1),
             "repair should reuse the already activated successor before activating a dormant one"
         );
-        assert_eq!(solver.optimistic_repairs_reusing_known_successor, 1);
-        assert_eq!(solver.optimistic_repairs_forcing_novel_activation, 0);
+        assert_eq!(solver.search.optimistic_repairs_reusing_known_successor, 1);
+        assert_eq!(solver.search.optimistic_repairs_forcing_novel_activation, 0);
     }
 
     #[test]
@@ -6151,7 +6116,7 @@ mod tests {
         ];
         solver.piece_nodes[piece_id as usize].active_child_slot = Some(0);
         solver.piece_nodes[piece_id as usize].next_repair_cursor = 1;
-        solver.optimistic_active_parent_links = 1;
+        solver.search.optimistic_active_parent_links = 1;
         solver.increment_optimistic_successor_popularity(doomed);
         solver.append_parent_links(doomed, &[piece_id]);
 
@@ -6171,9 +6136,9 @@ mod tests {
         solver.activate_bag_if_needed(known_succ);
         solver.apply_optimistic_repair_proposal(proposal);
 
-        assert_eq!(solver.optimistic_repair_proposals_revalidated, 1);
-        assert_eq!(solver.optimistic_repairs_reusing_known_successor, 1);
-        assert_eq!(solver.optimistic_repairs_forcing_novel_activation, 0);
+        assert_eq!(solver.search.optimistic_repair_proposals_revalidated, 1);
+        assert_eq!(solver.search.optimistic_repairs_reusing_known_successor, 1);
+        assert_eq!(solver.search.optimistic_repairs_forcing_novel_activation, 0);
         assert_eq!(
             solver.piece_nodes[piece_id as usize].active_child_slot,
             Some(1)
@@ -6246,10 +6211,10 @@ mod tests {
             },
         );
         solver.deduped_edges = 2;
-        solver.bags_expanded = 2;
-        solver.branches_expanded = 3;
-        solver.candidate_core_count = 1;
-        solver.used_full_fallback = true;
+        solver.search.bags_expanded = 2;
+        solver.search.branches_expanded = 3;
+        solver.search.candidate_core_count = 1;
+        solver.search.used_full_fallback = true;
         let full = solver.compute_metrics();
         assert_eq!((full.winning_count, full.losing_count), (1, 1));
         assert_eq!((full.piece_winning_count, full.piece_losing_count), (1, 1));
@@ -6315,7 +6280,7 @@ mod tests {
         )
         .expect("template-kernel solver should succeed");
 
-        assert_eq!(result.solve_mode, SolveMode::TemplateKernel);
+        assert_eq!(result.metrics.solve_mode, SolveMode::TemplateKernel);
         assert_eq!(result.root_result.conclusion, SolveConclusion::Unresolved);
         assert!(!result.metrics.root_reaches_template_family);
         let metrics = &result.metrics;
@@ -6338,9 +6303,12 @@ mod tests {
                 .count()
         );
         assert_eq!(metrics.solve_mode, SolveMode::TemplateKernel);
-        assert_eq!(metrics.largest_scc_bags, metrics.largest_template_scc_bags);
         assert_eq!(
-            metrics.largest_scc_pieces,
+            metrics.search.largest_scc_bags,
+            metrics.largest_template_scc_bags
+        );
+        assert_eq!(
+            metrics.search.largest_scc_pieces,
             metrics.largest_template_scc_pieces
         );
     }

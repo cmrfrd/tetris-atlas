@@ -252,8 +252,9 @@ fn run_solver(
     );
     println!("root_board_rows={}", board_to_rows(config.root.board));
     println!("root_bag_mask={}", u8::from(config.root.bag));
-    println!("solve_mode={:?}", result.solve_mode);
-    println!("used_full_fallback={}", result.used_full_fallback);
+    let search = &result.metrics.search;
+    println!("solve_mode={:?}", result.metrics.solve_mode);
+    println!("used_full_fallback={}", search.used_full_fallback);
     println!("bag_node_count={}", result.metrics.bag_node_count);
     println!("piece_node_count={}", result.metrics.piece_node_count);
     println!("deduped_edge_count={}", result.metrics.deduped_edge_count);
@@ -261,21 +262,21 @@ fn run_solver(
     println!("losing_count={}", result.metrics.losing_count);
     println!("piece_winning_count={}", result.metrics.piece_winning_count);
     println!("piece_losing_count={}", result.metrics.piece_losing_count);
-    println!("bags_expanded={}", result.metrics.bags_expanded);
-    println!("skipped_dead_bags={}", result.metrics.skipped_dead_bags);
+    println!("bags_expanded={}", search.bags_expanded);
+    println!("skipped_dead_bags={}", search.skipped_dead_bags);
     println!(
         "parallel_batches_processed={}",
-        result.metrics.parallel_batches_processed
+        search.parallel_batches_processed
     );
     println!("parallel_batch_size={}", result.metrics.parallel_batch_size);
-    println!("branches_expanded={}", result.metrics.branches_expanded);
+    println!("branches_expanded={}", search.branches_expanded);
     println!(
         "branches_skipped_due_to_parent_death={}",
-        result.metrics.branches_skipped_due_to_parent_death
+        search.branches_skipped_due_to_parent_death
     );
     println!(
         "bags_killed_by_first_failed_branch={}",
-        result.metrics.bags_killed_by_first_failed_branch
+        search.bags_killed_by_first_failed_branch
     );
     println!(
         "avg_branches_expanded_per_bag={:.3}",
@@ -283,23 +284,17 @@ fn run_solver(
     );
     println!(
         "staged_branches_processed={}",
-        result.metrics.staged_branches_processed
+        search.staged_branches_processed
     );
-    println!(
-        "batch_unique_piece_keys={}",
-        result.metrics.batch_unique_piece_keys
-    );
-    println!(
-        "batch_unique_bag_keys={}",
-        result.metrics.batch_unique_bag_keys
-    );
+    println!("batch_unique_piece_keys={}", search.batch_unique_piece_keys);
+    println!("batch_unique_bag_keys={}", search.batch_unique_bag_keys);
     println!(
         "resolved_children_processed={}",
-        result.metrics.resolved_children_processed
+        search.resolved_children_processed
     );
     println!(
         "batched_parent_links_appended={}",
-        result.metrics.batched_parent_links_appended
+        search.batched_parent_links_appended
     );
     println!(
         "parent_segments_allocated={}",
@@ -322,41 +317,38 @@ fn run_solver(
         "optimistic_ranked_policy_capacity={}",
         result.metrics.optimistic_ranked_policy_capacity
     );
-    println!(
-        "optimistic_policy_hits={}",
-        result.metrics.optimistic_policy_hits
-    );
+    println!("optimistic_policy_hits={}", search.optimistic_policy_hits);
     println!(
         "optimistic_policy_misses={}",
-        result.metrics.optimistic_policy_misses
+        search.optimistic_policy_misses
     );
     println!(
         "optimistic_repairs_attempted={}",
-        result.metrics.optimistic_repairs_attempted
+        search.optimistic_repairs_attempted
     );
     println!(
         "optimistic_repairs_succeeded={}",
-        result.metrics.optimistic_repairs_succeeded
+        search.optimistic_repairs_succeeded
     );
     println!(
         "optimistic_repairs_failed={}",
-        result.metrics.optimistic_repairs_failed
+        search.optimistic_repairs_failed
     );
     println!(
         "optimistic_repairs_promoted={}",
-        result.metrics.optimistic_repairs_promoted
+        search.optimistic_repairs_promoted
     );
     println!(
         "optimistic_repairs_demoted={}",
-        result.metrics.optimistic_repairs_demoted
+        search.optimistic_repairs_demoted
     );
     println!(
         "optimistic_reused_ranked_candidates={}",
-        result.metrics.optimistic_reused_ranked_candidates
+        search.optimistic_reused_ranked_candidates
     );
     println!(
         "optimistic_active_parent_links={}",
-        result.metrics.optimistic_active_parent_links
+        search.optimistic_active_parent_links
     );
     println!(
         "optimistic_popularity_nonzero_bags={}",
@@ -372,7 +364,7 @@ fn run_solver(
     );
     println!(
         "optimistic_reorders_using_popularity={}",
-        result.metrics.optimistic_reorders_using_popularity
+        search.optimistic_reorders_using_popularity
     );
     println!(
         "optimistic_avg_candidates_scanned_per_repair={:.3}",
@@ -384,7 +376,7 @@ fn run_solver(
     );
     println!(
         "optimistic_max_repairs_on_single_piece={}",
-        result.metrics.optimistic_max_repairs_on_single_piece
+        search.optimistic_max_repairs_on_single_piece
     );
     println!(
         "optimistic_activated_live_bags={}",
@@ -400,61 +392,55 @@ fn run_solver(
     );
     println!(
         "optimistic_novel_activations={}",
-        result.metrics.optimistic_novel_activations
+        search.optimistic_novel_activations
     );
     println!(
         "optimistic_reuse_activations={}",
-        result.metrics.optimistic_reuse_activations
+        search.optimistic_reuse_activations
     );
     println!(
         "optimistic_repairs_reusing_known_successor={}",
-        result.metrics.optimistic_repairs_reusing_known_successor
+        search.optimistic_repairs_reusing_known_successor
     );
     println!(
         "optimistic_repairs_forcing_novel_activation={}",
-        result.metrics.optimistic_repairs_forcing_novel_activation
+        search.optimistic_repairs_forcing_novel_activation
     );
     println!(
         "optimistic_fallback_triggered={}",
-        result.metrics.optimistic_fallback_triggered
+        search.optimistic_fallback_triggered
     );
     println!(
         "optimistic_expand_proposal_secs={:.3}",
-        result.metrics.optimistic_expand_proposal_secs
+        search.optimistic_expand_proposal_secs
     );
     println!(
         "optimistic_repair_proposal_secs={:.3}",
-        result.metrics.optimistic_repair_proposal_secs
+        search.optimistic_repair_proposal_secs
     );
     println!(
         "optimistic_repair_batches_processed={}",
-        result.metrics.optimistic_repair_batches_processed
+        search.optimistic_repair_batches_processed
     );
     println!(
         "optimistic_expand_proposals_revalidated={}",
-        result.metrics.optimistic_expand_proposals_revalidated
+        search.optimistic_expand_proposals_revalidated
     );
     println!(
         "optimistic_repair_proposals_revalidated={}",
-        result.metrics.optimistic_repair_proposals_revalidated
+        search.optimistic_repair_proposals_revalidated
     );
-    println!(
-        "candidate_core_count={}",
-        result.metrics.candidate_core_count
-    );
-    println!("largest_scc_bags={}", result.metrics.largest_scc_bags);
-    println!("largest_scc_pieces={}", result.metrics.largest_scc_pieces);
-    println!("closed_core_found={}", result.metrics.closed_core_found);
+    println!("candidate_core_count={}", search.candidate_core_count);
+    println!("largest_scc_bags={}", search.largest_scc_bags);
+    println!("largest_scc_pieces={}", search.largest_scc_pieces);
+    println!("closed_core_found={}", search.closed_core_found);
     println!(
         "core_certification_secs={:.3}",
-        result.metrics.core_certification_secs
+        search.core_certification_secs
     );
-    println!(
-        "bridge_search_secs={:.3}",
-        result.metrics.bridge_search_secs
-    );
-    println!("stage_secs={:.3}", result.metrics.stage_secs);
-    println!("commit_secs={:.3}", result.metrics.commit_secs);
+    println!("bridge_search_secs={:.3}", search.bridge_search_secs);
+    println!("stage_secs={:.3}", search.stage_secs);
+    println!("commit_secs={:.3}", search.commit_secs);
     println!(
         "template_member_bags={}",
         result.metrics.template_member_bags
@@ -495,8 +481,8 @@ fn run_solver(
         result.metrics.bag_node_count as f64 / result.total_secs.max(1e-9)
     );
     println!("dependency_count={}", result.metrics.dependency_count);
-    println!("cache_hits={}", result.metrics.cache_hits);
-    println!("cache_misses={}", result.metrics.cache_misses);
+    println!("cache_hits={}", search.cache_hits);
+    println!("cache_misses={}", search.cache_misses);
     println!("geometry_cache_hits={}", result.metrics.geometry_cache_hits);
     println!(
         "geometry_cache_misses={}",
@@ -593,16 +579,8 @@ struct ExportConfig {
 }
 
 #[derive(Debug, Serialize)]
-struct ExportGraphVerification {
-    bag_nodes_checked: usize,
-    piece_nodes_checked: usize,
-    witness_failures: usize,
-    resolution_failures: usize,
-}
-
-#[derive(Debug, Serialize)]
 struct ExportVerification {
-    graph: ExportGraphVerification,
+    graph: crate::proof::ProofVerification,
     replay: ReplayVerification,
 }
 
@@ -696,12 +674,7 @@ fn export_result(
         },
         metrics: result.metrics.clone(),
         verification: ExportVerification {
-            graph: ExportGraphVerification {
-                bag_nodes_checked: verification.bag_nodes_checked,
-                piece_nodes_checked: verification.piece_nodes_checked,
-                witness_failures: verification.witness_failures,
-                resolution_failures: verification.resolution_failures,
-            },
+            graph: *verification,
             replay: *replay_verification,
         },
         root,
@@ -799,122 +772,52 @@ mod tests {
     }
 
     #[test]
-    fn export_writes_summary_and_proof_graph() {
-        let config = SolverConfig {
-            admissibility: BoardAdmissibility {
-                max_height: 0,
-                max_holes: 0,
-                max_cells: 0,
-                max_roughness: u32::MAX,
-                max_height_spread: u32::MAX,
-            },
-            root: crate::config::RootStateConfig::default(),
-        };
-        let result = solve_root(config).expect("solver should succeed");
+    fn export_keeps_flat_metrics_failing_draws_and_graph_links() -> Result<()> {
+        let mut config = SolverConfig::default();
+        config.admissibility.max_height = 0;
+        let result = solve_root(config)?;
         let verification = verify_proof(&result);
-        let replay_verification = verify_replay(config, &result);
+        let replay = verify_replay(config, &result);
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("test_summary.json");
+        assert_eq!(
+            export_result(Some(path.clone()), config, &result, &verification, &replay)?,
+            path
+        );
 
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("time should be after epoch")
-            .as_nanos();
-        let export_path = std::env::temp_dir().join(format!(
-            "tetris_success_set_solver_test_{unique}_summary.json"
-        ));
-        let proof_path = companion_proof_graph_path(&export_path);
-
-        let written_path = export_result(
-            Some(export_path.clone()),
-            config,
-            &result,
-            &verification,
-            &replay_verification,
-        )
-        .expect("export should succeed");
-
-        assert_eq!(written_path, export_path);
-        assert!(written_path.exists());
-        assert!(proof_path.exists());
-
-        let summary = fs::read_to_string(&written_path).expect("summary should be readable");
-        assert!(summary.contains("\"result\": \"NO\""));
-        assert!(summary.contains("\"winning_count\": 0"));
-        assert!(summary.contains("\"replay\""));
-
-        let proof_graph = fs::read_to_string(&proof_path).expect("proof graph should be readable");
-        assert!(proof_graph.contains("\"kind\":\"bag\""));
-        assert!(proof_graph.contains("\"kind\":\"piece\""));
-
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = fs::remove_file(written_path);
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = fs::remove_file(proof_path);
-    }
-
-    #[test]
-    fn export_no_summary_contains_precise_failing_pieces() {
-        let config = SolverConfig {
-            admissibility: BoardAdmissibility {
-                max_height: 0,
-                max_holes: 0,
-                max_cells: 0,
-                max_roughness: u32::MAX,
-                max_height_spread: u32::MAX,
-            },
-            root: crate::config::RootStateConfig::default(),
-        };
-        let result = solve_root(config).expect("solver should succeed");
-        let verification = verify_proof(&result);
-        let replay_verification = verify_replay(config, &result);
-
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("time should be after epoch")
-            .as_nanos();
-        let export_path = std::env::temp_dir().join(format!(
-            "tetris_success_set_solver_no_test_{unique}_summary.json"
-        ));
-        let proof_path = companion_proof_graph_path(&export_path);
-
-        let written_path = export_result(
-            Some(export_path.clone()),
-            config,
-            &result,
-            &verification,
-            &replay_verification,
-        )
-        .expect("export should succeed");
-
-        let summary = fs::read_to_string(&written_path).expect("summary should be readable");
-        assert!(summary.contains("\"result\": \"NO\""));
-        assert!(summary.contains("\"winning_count\": 0"));
-        assert!(summary.contains(&format!(
-            "\"losing_count\": {}",
-            result.metrics.losing_count
-        )));
-        for piece in ["O", "I", "S", "Z", "T", "L", "J"] {
-            assert!(summary.contains(&format!("\"{piece}\"")));
-        }
-
-        let proof_graph = fs::read_to_string(&proof_path).expect("proof graph should be readable");
-        assert!(proof_graph.contains("\"resolution\":\"lost\""));
-
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = fs::remove_file(written_path);
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = fs::remove_file(proof_path);
+        let summary: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+        let metrics = &summary["metrics"];
+        assert!(metrics.get("search").is_none());
+        assert_eq!(metrics["cache_misses"], 2);
+        assert_eq!(metrics["branches_expanded"], 1);
+        assert_eq!(metrics["winning_count"], 0);
+        assert_eq!(metrics["losing_count"], 1);
+        assert_eq!(summary["root"]["result"], "NO");
+        assert_eq!(
+            summary["root"]["root_failing_pieces"],
+            serde_json::json!(["O", "I", "S", "Z", "T", "L", "J"])
+        );
+        assert_eq!(
+            summary["verification"]["graph"],
+            serde_json::to_value(verification)?
+        );
+        assert_eq!(
+            summary["verification"]["replay"],
+            serde_json::to_value(replay)?
+        );
+        let graph = fs::read_to_string(companion_proof_graph_path(&path))?;
+        assert!(graph.ends_with('\n'));
+        let rows = graph
+            .lines()
+            .map(serde_json::from_str)
+            .collect::<serde_json::Result<Vec<serde_json::Value>>>()?;
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["kind"], "bag");
+        assert_eq!(rows[0]["is_root"], true);
+        assert_eq!(rows[1]["kind"], "piece");
+        assert_eq!(rows[1]["parent_bag"], rows[0]["id"]);
+        assert!(rows.iter().all(|row| row["resolution"] == "lost"));
+        Ok(())
     }
 
     #[test]
