@@ -17,6 +17,7 @@ import {
   openExplorer,
   openNetwork,
   start,
+  trackGraphReads,
 } from './support';
 
 test('hovering the current marker previews the live board and clicking opens that same state', async ({
@@ -24,10 +25,7 @@ test('hovering the current marker previews the live board and clicking opens tha
 }) => {
   await openNetwork(page);
   const tip = page.locator('.tip');
-  const reads: string[] = [];
-  page.on('request', (request) => {
-    if (/\/atlas\/(pages|layer-)/.test(request.url())) reads.push(request.url());
-  });
+  const reads = trackGraphReads(page);
 
   await hoverTarget(marker(page));
   await expect(tip.locator('.state-facts')).toHaveAttribute('data-state-id', start);
@@ -130,10 +128,7 @@ test('Cycle zooms from bag labels to real board thumbnails without loading a pag
 }) => {
   await openNetwork(page);
   await page.mouse.move(1, 1);
-  const reads: string[] = [];
-  page.on('request', (r) => {
-    if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-  });
+  const reads = trackGraphReads(page);
   const svg = page.locator('.atlas');
   await expect(svg).toHaveAttribute('data-detail', 'overview');
   for (let i = 0; i < 4; i++) await button(page, 'Zoom in').click();

@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { button, positionInput, test } from '../fixtures';
 import { PARTITIONS } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
-import { network, openExplorer, openNetwork } from './support';
+import { network, openExplorer, openIndexedExplorer, openNetwork } from './support';
 
 test('touch-sized layouts keep the game, graph, and camera on screen', async ({ page }) => {
   await openExplorer(page);
@@ -100,8 +100,7 @@ test(
   'cell class stays anchored through 28 → 8 → 28 in Interactive',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
 
     const rank = positionInput(page);
     await button(page, 'Network view').click();

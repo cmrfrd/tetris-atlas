@@ -2,13 +2,11 @@ import { expect, test, vi } from 'bun:test';
 import { draw, initState, nodeValid, play } from '../src/engine/board';
 import { stateId } from '../src/engine/state-id';
 import { Family } from '../src/engine/family';
-import { createHost } from '../src/engine/host';
 import { available, FULL_BAG, rustDegrees } from '../src/engine/pieces';
-import type { FromWorker } from '../src/engine/protocol';
 import { randomIndex } from '../src/engine/random';
 import { HISTORY_LIMIT, Session } from '../src/engine/session';
 import { matchesBoard, occupied } from '../src/engine/stack';
-import { loadGame, readGaps } from './fixture';
+import { loadGame, readGaps, testHost } from './fixture';
 
 const gaps = readGaps();
 const family = Family.decode(gaps);
@@ -214,16 +212,11 @@ test.each([1, 6, 7, 8, 14])(
   30_000,
 );
 
-function host(bytes: Uint8Array) {
-  const posted: FromWorker[] = [];
-  return { send: createHost({ bytes: () => bytes, post: (m) => posted.push(m) }), posted };
-}
-
 test('corrupt and truncated lists fail closed', () => {
   const bad = gaps.slice();
   bad[0] = bad[0]! ^ 1;
   for (const input of [bad, gaps.subarray(0, 1000)]) {
-    const { send, posted } = host(input);
+    const { send, posted } = testHost(input);
     send({ type: 'load' });
     send({ type: 'start', token: 1, at: atDraw(66) });
     expect(posted).toEqual([{ type: 'failed', reason: 'data' }]);
@@ -232,7 +225,7 @@ test('corrupt and truncated lists fail closed', () => {
 
 test('a bad reload discards the previous family and session until both are restored', () => {
   const bytes = gaps.slice();
-  const { posted, send } = host(bytes);
+  const { posted, send } = testHost(bytes);
   send({ type: 'load' });
   expect(posted).toEqual([{ type: 'ready' }]);
   send({ type: 'start', token: 1, at: atDraw(45) });
@@ -256,7 +249,7 @@ test('a bad reload discards the previous family and session until both are resto
 });
 
 test('the worker sends a consistent board and legal choices on start, draw and undo', () => {
-  const { send, posted } = host(gaps);
+  const { send, posted } = testHost(gaps);
   send({ type: 'draw', token: 0, pieces: ['I'] });
   expect(posted).toEqual([]);
   send({ type: 'load' });
@@ -282,7 +275,7 @@ test('the worker sends a consistent board and legal choices on start, draw and u
 });
 
 test('worker restart clears indexed state, bag progress, and undo history', () => {
-  const { send, posted } = host(gaps);
+  const { send, posted } = testHost(gaps);
   send({ type: 'load' });
   send({ type: 'start', token: 1, at: atDraw(45) });
   send({ type: 'draw', token: 2, pieces: ['O'] });

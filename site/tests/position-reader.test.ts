@@ -2,7 +2,7 @@ import { expect, test, vi } from 'bun:test';
 import { Archive, openArchive, type ReadBytes } from '../src/engine/archive';
 import { initState } from '../src/engine/board';
 import { first as root, singlePosition } from './graph-fixture';
-import { browserGlobals } from './globals';
+import { mockBrowser } from './globals';
 import { PositionReader } from '../src/engine/position-reader';
 
 const { manifest, pages: directory } = singlePosition();
@@ -15,15 +15,12 @@ function fixture() {
 }
 
 function bundledGraph() {
-  const request = vi.fn();
-  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-  const signal = new AbortController().signal;
+  const browser = mockBrowser();
+  browser.request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
   return {
-    ...browserGlobals({ location: new URL('https://example.test/'), fetch: request }),
-    request,
-    signal,
+    ...browser,
     async open() {
-      const archive = (await openArchive(signal))!;
+      const archive = (await openArchive(browser.signal))!;
       return new PositionReader(archive);
     },
   };

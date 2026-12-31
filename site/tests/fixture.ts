@@ -1,6 +1,8 @@
 // The recorded native game: "READY", then one answer per piece as produced by
 // `rule-player-ready`. Each answer is rotation in the Rust engine's degrees,
 // left column, lines cleared, remaining bag mask, then ten column masks.
+import { createHost } from '../src/engine/host';
+import type { FromWorker } from '../src/engine/protocol';
 import { PIECES, pieceMask, type Piece } from '../src/engine/pieces';
 
 const game = await Bun.file(import.meta.dir + '/fixtures/ready-game.txt').text();
@@ -33,6 +35,11 @@ export function loadGame(): RecordedMove[] {
 
 export function readGaps(): Uint8Array {
   return gaps.slice();
+}
+
+export function testHost(bytes = readGaps()) {
+  const posted: FromWorker[] = [];
+  return { send: createHost({ bytes: () => bytes, post: (m) => posted.push(m) }), posted };
 }
 
 // Starting empty, the last O clears both remaining rows. The available

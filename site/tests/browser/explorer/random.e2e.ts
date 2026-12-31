@@ -10,6 +10,7 @@ import {
   openExplorer,
   openNetwork,
   start,
+  trackGraphReads,
 } from './support';
 
 test(
@@ -78,10 +79,7 @@ test(
     await button(page, 'Play T').click();
     await expect(button(page, 'Back one piece')).toBeEnabled();
     await expect(rank).toBeEnabled();
-    const reads: string[] = [];
-    page.on('request', (r) => {
-      if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-    });
+    const reads = trackGraphReads(page);
     await nextSamples(page, beforeGroup(partition(84, 4)) + 142178);
     await button(page, 'Random').click();
     await expect(rank).toHaveValue('142179');

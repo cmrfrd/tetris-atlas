@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { Manifest } from '../../../src/engine/archive-format';
+import { PARTITIONS } from '../../../src/engine/network';
 import { initState } from '../../../src/engine/board';
 import { stateId } from '../../../src/engine/state-id';
 import { loadGame } from '../../fixture';
@@ -27,6 +28,20 @@ export async function openExplorer(page: Page, url = '/') {
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
   await expect(page.locator('.choice')).toHaveCount(7);
   await expect(button(page, 'Play')).toBeEnabled();
+}
+
+export async function openIndexedExplorer(page: Page) {
+  await openExplorer(page);
+  await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+}
+
+/** Record page and layer requests from this point on, excluding the manifest. */
+export function trackGraphReads(page: Page) {
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    if (/^\/atlas\/(pages|layer-)/.test(new URL(request.url()).pathname)) reads.push(request.url());
+  });
+  return reads;
 }
 
 export async function openNetwork(page: Page) {

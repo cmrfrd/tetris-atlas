@@ -13,6 +13,7 @@ import {
   network,
   nextSamples,
   openExplorer,
+  openIndexedExplorer,
   openNetwork,
   start,
 } from './support';
@@ -80,8 +81,7 @@ test(
   'a position strip selection updates the well and can become a playable starting board',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
 
     const rank = positionInput(page);
     await expect(rank).toHaveValue('1');
@@ -169,8 +169,7 @@ test(
   'a slow lookup cannot flash the original game or commit an outdated selection',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
     const board = page.locator('#board');
     const saved = (await board.getAttribute('data-state'))!;
 

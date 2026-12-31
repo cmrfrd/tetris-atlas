@@ -6,7 +6,7 @@ import * as familyCodec from '../src/engine/family';
 import { classAfter, cycle, partition, projectPartition } from '../src/engine/network';
 import { FULL_BAG, PIECES } from '../src/engine/pieces';
 import { RETURN_TO_EMPTY } from './fixture';
-import { browserGlobals } from './globals';
+import { mockBrowser } from './globals';
 import { first, singlePosition } from './graph-fixture';
 
 const { sha256Hex } = familyCodec;
@@ -17,6 +17,9 @@ test('a graph record has one reply per draw and a full physical identity', () =>
   expect(start.edges.map((e) => e.piece)).toEqual([...PIECES]);
   expect(physicalKey(start.state)).toBe(127n << 120n);
   expect(physicalKey({ ...start.state, remaining: 0 })).toBe(physicalKey(start.state));
+  const invalid = first.slice();
+  invalid[15] = 0;
+  expect(() => vertex(invalid)).toThrow('Invalid board record');
   const wrong = first.slice();
   wrong[16] = 9;
   expect(() => vertex(wrong)).toThrow('Incorrect move');
@@ -201,9 +204,8 @@ test('ID lookup ignores unencodable and impossible boards without reading any gr
 });
 
 test('standalone play requires a local file or an explicit no-index response', async () => {
-  const request = vi.fn();
-  using _browser = browserGlobals({ location: new URL('file:///index.html'), fetch: request });
-  const signal = new AbortController().signal;
+  using browser = mockBrowser('file:///index.html');
+  const { request, signal } = browser;
   expect(await openArchive(signal)).toBeUndefined();
   expect(request).not.toHaveBeenCalled();
 
@@ -216,12 +218,8 @@ test('standalone play requires a local file or an explicit no-index response', a
 
 test('a null manifest or run fails before the browser requests a page', async () => {
   const { manifest } = singlePosition();
-  const request = vi.fn();
-  using _browser = browserGlobals({
-    location: new URL('https://example.test/'),
-    fetch: request,
-  });
-  const signal = new AbortController().signal;
+  using browser = mockBrowser();
+  const { request, signal } = browser;
   request.mockResolvedValueOnce(Response.json(null));
   await expect(openArchive(signal)).rejects.toThrow('Incorrect Atlas directory');
   request.mockResolvedValueOnce(Response.json({ ...manifest, runs: [null] }));
@@ -231,12 +229,8 @@ test('a null manifest or run fails before the browser requests a page', async ()
 
 test('packed lookups reject unknown formats, missing files and invalid graph data', async () => {
   const { manifest, pages } = singlePosition();
-  const request = vi.fn();
-  using _browser = browserGlobals({
-    location: new URL('https://example.test/'),
-    fetch: request,
-  });
-  const signal = new AbortController().signal;
+  using browser = mockBrowser();
+  const { request, signal } = browser;
   request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'raw-gzip' }));
   await expect(openArchive(signal)).rejects.toThrow('Incorrect Atlas directory');
   request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
@@ -262,8 +256,8 @@ test('packed lookups reject unknown formats, missing files and invalid graph dat
 
 test('oversized directories and bundles are discarded and bypass the HTTP cache on Retry', async () => {
   const { manifest, pages } = singlePosition();
-  const request = vi.fn();
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
+  using browser = mockBrowser();
+  const { request, signal } = browser;
   // Use valid gzip streams so a decoder error cannot mask either size check.
   const oversized = new Uint8Array(GRAPH_READ_BYTES + 1);
   oversized.set(first);
@@ -274,7 +268,7 @@ test('oversized directories and bundles are discarded and bypass the HTTP cache 
   // At the exact transfer limit a truncated stream reaches the gzip decoder.
   // At the exact decoded limit a valid stream still yields the requested page.
   request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-  const boundary = (await openArchive(new AbortController().signal))!;
+  const boundary = (await openArchive(signal))!;
   request.mockResolvedValueOnce(new Response(pages));
   request.mockResolvedValueOnce(new Response(overWire.subarray(0, GRAPH_READ_BYTES)));
   await expect(boundary.find(initState())).rejects.toThrow('Invalid graph bundle');
@@ -285,7 +279,7 @@ test('oversized directories and bundles are discarded and bypass the HTTP cache 
   for (const bytes of [overDirectory, overWire, overDecoded]) {
     const directory = bytes === overDirectory;
     request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-    const archive = (await openArchive(new AbortController().signal))!;
+    const archive = (await openArchive(signal))!;
     if (!directory) request.mockResolvedValueOnce(new Response(pages));
     request.mockResolvedValueOnce(new Response(bytes));
     await expect(archive.find(initState())).rejects.toThrow('Oversized graph response');
@@ -302,16 +296,16 @@ test('oversized directories and bundles are discarded and bypass the HTTP cache 
 test('cancellation wins over a late decompression error and discards the bundle', async () => {
   const { manifest, pages } = singlePosition();
   const selection = new AbortController();
-  const request = vi
-    .fn()
+  using browser = mockBrowser();
+  const { request, signal } = browser;
+  request
     .mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }))
     .mockResolvedValueOnce(new Response(pages))
     .mockImplementationOnce(() => {
       selection.abort();
       return new Response('bad gzip');
     });
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  const archive = (await openArchive(new AbortController().signal))!;
+  const archive = (await openArchive(signal))!;
   await expect(archive.find(initState(), selection.signal)).rejects.toHaveProperty(
     'name',
     'AbortError',
@@ -322,15 +316,16 @@ test('cancellation wins over a late decompression error and discards the bundle'
 
 test('manual Retry reloads only the damaged file, even if its HTTP response was immutable', async () => {
   const { manifest, pages } = singlePosition();
-  const request = vi.fn(async (url: URL, options: RequestInit) => {
+  using browser = mockBrowser();
+  const { request, signal } = browser;
+  request.mockImplementation(async (url: URL, options: RequestInit) => {
     if (url.pathname.endsWith('/index.json'))
       return Response.json({ ...manifest, storage: 'gzip-bundles' });
     if (url.pathname.includes('/pages-')) return new Response(pages);
     // A normal fetch keeps returning the bad HTTP cache entry.
     return new Response(options.cache === 'reload' ? Bun.gzipSync(first) : 'corrupt');
   });
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  const archive = (await openArchive(new AbortController().signal))!;
+  const archive = (await openArchive(signal))!;
   await expect(archive.find(initState())).rejects.toThrow('Invalid graph bundle');
   expect((await archive.find(initState()))?.id).toBe('3Z');
   expect((await archive.find(initState()))?.id).toBe('3Z');
@@ -344,7 +339,8 @@ test('manual Retry reloads only the damaged file, even if its HTTP response was 
 
 test('the reader bounds streamed manifests and refuses incorrect byte ranges', async () => {
   const { manifest, pages } = singlePosition();
-  const request = vi.fn();
+  using browser = mockBrowser('https://example.test/demo/');
+  const { request, signal } = browser;
   const stream = (bytes: Uint8Array, status = 200, span?: string) =>
     new Response(
       new ReadableStream({
@@ -359,11 +355,6 @@ test('the reader bounds streamed manifests and refuses incorrect byte ranges', a
         headers: span ? { 'Content-Range': span } : { 'Content-Type': 'application/json' },
       },
     );
-  using _browser = browserGlobals({
-    location: new URL('https://example.test/demo/'),
-    fetch: request,
-  });
-  const signal = new AbortController().signal;
   request.mockResolvedValueOnce(stream(new Uint8Array(2 ** 20 + 1)));
   await expect(openArchive(signal)).rejects.toThrow('Oversized graph response');
   request.mockResolvedValueOnce(stream(new TextEncoder().encode(JSON.stringify(manifest))));

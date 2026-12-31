@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { button, enabledPosition, holdRequests, positionInput, test } from '../fixtures';
 import { stateFromId } from '../../../src/engine/state-id';
-import { PARTITIONS, partition, projectPartition } from '../../../src/engine/network';
+import { partition, projectPartition } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
 import {
   neighborhood,
@@ -9,8 +9,10 @@ import {
   nativeIndex,
   network,
   openExplorer,
+  openIndexedExplorer,
   openNetwork,
   start,
+  trackGraphReads,
 } from './support';
 
 test(
@@ -64,8 +66,7 @@ test(
   'stepping changes one board while paging moves 200 within a bag and cell class',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
 
     const rank = positionInput(page);
     const dots = page.locator('.shelf canvas');
@@ -144,8 +145,7 @@ test(
   'the four rows of 50 dots preview and open the same exact positions',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
 
     const rank = positionInput(page);
     await expect(rank).toHaveValue('1');
@@ -230,10 +230,7 @@ test(
   'autoplay keeps the position browser visible without fetching or selecting boards',
   { tag: '@indexed' },
   async ({ page }) => {
-    const reads: string[] = [];
-    page.on('request', (r) => {
-      if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-    });
+    const reads = trackGraphReads(page);
     await openExplorer(page);
     await expect(enabledPosition(page)).toHaveValue('1');
     await expect.poll(() => reads.length).toBeGreaterThan(1);
@@ -387,8 +384,7 @@ test(
   'position previews start without a timer and discard an older read',
   { tag: '@indexed' },
   async ({ page }) => {
-    await openExplorer(page);
-    await expect(network(page).locator('[data-positions]')).toHaveCount(PARTITIONS);
+    await openIndexedExplorer(page);
 
     await expect(page.locator('#ordinal')).toHaveValue('1');
     const strip = page.locator('.shelf canvas');

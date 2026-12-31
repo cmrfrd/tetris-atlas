@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 /** Scope browser globals to a single Bun test, including on assertion failure. */
 export function browserGlobals(values: Record<string, unknown>) {
   const saved = new Map<string, PropertyDescriptor | undefined>();
@@ -12,5 +14,15 @@ export function browserGlobals(values: Record<string, unknown>) {
         else Reflect.deleteProperty(globalThis, key);
       }
     },
+  };
+}
+
+/** A fresh fetch queue and abort signal for one archive test. */
+export function mockBrowser(url = 'https://example.test/') {
+  const request = vi.fn();
+  return {
+    ...browserGlobals({ location: new URL(url), fetch: request }),
+    request,
+    signal: new AbortController().signal,
   };
 }

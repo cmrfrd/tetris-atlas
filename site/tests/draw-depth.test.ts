@@ -1,15 +1,13 @@
 import { expect, test } from 'bun:test';
 import { initState } from '../src/engine/board';
 import { Family } from '../src/engine/family';
-import { createHost } from '../src/engine/host';
 import { available, BAG_ORDER } from '../src/engine/pieces';
-import type { FromWorker } from '../src/engine/protocol';
 import { choices, continuations } from '../src/engine/player';
 import type { DrawDepth } from '../src/engine/routes';
 import { Session } from '../src/engine/session';
 import { matchesBoard, settle } from '../src/engine/stack';
 import { adjacentBranch, drawLayout } from '../src/ui/draw-layout';
-import { readGaps, loadGame } from './fixture';
+import { loadGame, readGaps, testHost } from './fixture';
 
 const family = Family.decode(readGaps());
 const root = choices(initState(), family);
@@ -47,11 +45,17 @@ test('every landing is present in draw order even when two paths have one destin
   }
 });
 
-test('arrows reach every drawn path and never skip a forced draw or a bag refill', () => {
+function* firstBagPreviews() {
   const game = new Session(family);
   for (const { piece } of loadGame().slice(0, 7)) {
     const node = game.choices();
-    const next = continuations(node, 3, family);
+    yield { node, next: continuations(node, 3, family) };
+    game.advance(piece);
+  }
+}
+
+test('arrows reach every drawn path and never skip a forced draw or a bag refill', () => {
+  for (const { node, next } of firstBagPreviews()) {
     for (const depth of [1, 2, 3] as const) {
       const { branches } = drawLayout(node, next, depth, 840, 540);
       const byCode = new Map(branches.map((branch) => [branch.code, branch]));
@@ -70,15 +74,11 @@ test('arrows reach every drawn path and never skip a forced draw or a bag refill
         expect(adjacentBranch(branches, branch, 'Tab')).toBeUndefined();
       }
     }
-    game.advance(piece);
   }
 });
 
 test('each ring fits the viewport for every starting bag size including refills', () => {
-  const game = new Session(family);
-  for (const { piece } of loadGame().slice(0, 7)) {
-    const node = game.choices();
-    const next = continuations(node, 3, family);
+  for (const { node, next } of firstBagPreviews()) {
     let count = 1;
     let remaining = node.edges.length;
     const widths = [1, 2, 3].map(() => {
@@ -101,18 +101,16 @@ test('each ring fits the viewport for every starting bag size including refills'
         expect(Math.hypot(x - parent.x, y - parent.y)).toBeGreaterThan((size + parent.size) * 0.6);
       }
     }
-    game.advance(piece);
   }
 });
 
 test('the worker sends only the requested rings and a failed preview never consumes a draw', () => {
-  const posted: FromWorker[] = [];
-  const worker = createHost({ bytes: readGaps, post: (m) => posted.push(m) });
-  worker({ type: 'load' });
-  worker({ type: 'start', token: 1, depth: 3 });
-  worker({ type: 'draw', token: 2, pieces: ['I'], depth: 2 });
-  worker({ type: 'draw', token: 3, pieces: ['O'], depth: 4 as DrawDepth });
-  worker({ type: 'back', token: 4, depth: 1 });
+  const { send, posted } = testHost();
+  send({ type: 'load' });
+  send({ type: 'start', token: 1, depth: 3 });
+  send({ type: 'draw', token: 2, pieces: ['I'], depth: 2 });
+  send({ type: 'draw', token: 3, pieces: ['O'], depth: 4 as DrawDepth });
+  send({ type: 'back', token: 4, depth: 1 });
   const game = new Session(family);
   expect(posted).toHaveLength(5);
   for (const [index, scene] of posted.slice(1).entries()) {
@@ -134,20 +132,19 @@ test('the worker sends only the requested rings and a failed preview never consu
 });
 
 test('an expansion error is isolated and a multi-draw commit can be undone one draw at a time', () => {
-  const posted: FromWorker[] = [];
-  const worker = createHost({ bytes: readGaps, post: (m) => posted.push(m) });
-  worker({ type: 'load' });
-  worker({ type: 'start', token: 1 });
-  worker({ type: 'expand', root, depth: 4 as DrawDepth, request: 1 });
-  worker({ type: 'expand', root, depth: 2, request: 2 });
+  const { send, posted } = testHost();
+  send({ type: 'load' });
+  send({ type: 'start', token: 1 });
+  send({ type: 'expand', root, depth: 4 as DrawDepth, request: 1 });
+  send({ type: 'expand', root, depth: 2, request: 2 });
   expect(posted[2]).toEqual({ type: 'branches', request: 1 });
   expect(posted[3]).toMatchObject({ type: 'branches', request: 2 });
   if (posted[3]?.type !== 'branches') throw new Error('missing expansion');
   expect(posted[3].replies?.size).toBe(7);
-  worker({ type: 'draw', token: 2, pieces: ['I', 'O', 'S'] });
+  send({ type: 'draw', token: 2, pieces: ['I', 'O', 'S'] });
   const ids = ['KPKFR', replies.get('297X')!.find((e) => e.piece === 'O')!.to, '297X', root.id];
   for (const [index, id] of ids.entries()) {
-    if (index) worker({ type: 'back', token: index + 2 });
+    if (index) send({ type: 'back', token: index + 2 });
     const scene = posted.at(-1);
     if (scene?.type !== 'scene') throw new Error('missing scene');
     expect(scene.token).toBe(index + 2);

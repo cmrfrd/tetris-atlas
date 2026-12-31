@@ -15,6 +15,7 @@ import {
   openExplorer,
   openNetwork,
   start,
+  trackGraphReads,
 } from './support';
 
 test('the network controls and crossing arrows leave every node clickable', async ({ page }) => {
@@ -124,10 +125,7 @@ test(
       hoverTarget(button(page, 'Play T')),
     ]);
     await button(page, 'Speed up').click();
-    const reads: string[] = [];
-    page.on('request', (r) => {
-      if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-    });
+    const reads = trackGraphReads(page);
     await button(page, 'Network view').click();
     await expect(page.getByRole('group', { name: 'Network layout' })).toHaveCount(0);
     await expect(page.locator('.atlas .cycle-guide')).toBeVisible();
@@ -154,10 +152,7 @@ test('the network legend explains cell class and highlights the graph without ch
   const key = button(page, 'Reading the network');
   const diagram = page.locator('.atlas');
   const legend = page.getByRole('dialog', { name: 'Reading the network' });
-  const reads: string[] = [];
-  page.on('request', (r) => {
-    if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-  });
+  const reads = trackGraphReads(page);
   await hoverTarget(key);
   await expect(legend).toBeVisible();
   await expect(legend).toContainText('Same remaining pieces and cell class');
@@ -329,10 +324,7 @@ test('Cycle compares one cell class without changing the live draw or looking up
   const guide = page.locator('.atlas .cycle-guide');
   const current = guide.locator('.spoke[aria-current=true]');
   const ink = await current.locator('.class-mark').evaluate((node) => getComputedStyle(node).fill);
-  const reads: string[] = [];
-  page.on('request', (r) => {
-    if (/\/atlas\/(pages|layer-)/.test(r.url())) reads.push(r.url());
-  });
+  const reads = trackGraphReads(page);
   const outlined = () =>
     guide
       .locator('.spoke:not([aria-current])')
