@@ -7,6 +7,7 @@ use tetris_game::{
 };
 
 pub mod search;
+pub mod tree;
 
 const BAGS_PER_SEQUENCE: u32 = 5;
 pub const BAG_COUNT: usize = BAGS_PER_SEQUENCE as usize;
@@ -109,6 +110,17 @@ pub const fn build_sequence(indices: [usize; BAG_COUNT]) -> [TetrisPiece; TOTAL_
 }
 
 #[cfg(test)]
+fn known_return() -> ([TetrisPiece; TOTAL_PIECES], tree::Placements) {
+    let pieces = build_sequence([4449, 3599, 3928, 4243, 763]);
+    let moves = [
+        150, 15, 0, 44, 63, 111, 42, 80, 133, 95, 48, 42, 16, 1, 122, 40, 76, 43, 148, 7, 19, 98,
+        145, 25, 75, 4, 57, 35, 16, 2, 59, 132, 32, 112, 64,
+    ]
+    .map(TetrisPiecePlacement::from_index);
+    (pieces, moves)
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use tetris_game::TetrisPieceOrientation;
@@ -133,12 +145,7 @@ mod tests {
 
     #[test]
     fn replay_checks_every_piece_and_the_post_clear_height_limit() {
-        let pieces = build_sequence([4449, 3599, 3928, 4243, 763]);
-        let moves = [
-            150, 15, 0, 44, 63, 111, 42, 80, 133, 95, 48, 42, 16, 1, 122, 40, 76, 43, 148, 7, 19,
-            98, 145, 25, 75, 4, 57, 35, 16, 2, 59, 132, 32, 112, 64,
-        ]
-        .map(TetrisPiecePlacement::from_index);
+        let (pieces, moves) = known_return();
         let replay = replay_witness(&pieces, &moves, 20).expect("first benchmark sequence");
         assert_eq!(replay.lines_cleared, 14);
         assert_eq!(

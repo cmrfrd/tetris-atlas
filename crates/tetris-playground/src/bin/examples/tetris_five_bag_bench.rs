@@ -13,13 +13,18 @@ use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
 use tetris_playground::five_bag::search::{
-    ActionEdge, Candidates, DEFAULT_PLACEMENT, PriorNoise, nonterminal_value, rank_priors,
-    ranked_candidates, scorer_prior, select_child, terminal_failure_value,
+    DEFAULT_PLACEMENT, nonterminal_value, rank_priors, scorer_prior,
 };
+use tetris_playground::five_bag::tree::{DEADLINE_CHECK_MASK, Placements, PuctTree, TreeOptions};
 use tetris_playground::five_bag::{
     TOTAL_FIVE_BAG_SEQUENCES, TOTAL_PIECES, bag_tuple_from_ordinal, build_sequence,
     next_random_word, replay_witness,
 };
+
+const PER_SEQ_TIMEOUT_SECS: u64 = 10;
+const GLOBAL_TIMEOUT_SECS: u64 = 360;
+const DEFAULT_MAX_ITERS_PER_RESTART: u64 = u64::MAX;
+const DEFAULT_MAX_RESTARTS: u32 = u32::MAX;
 
 const NUM_SEQUENCES: usize = 10;
 
@@ -42,8 +47,9 @@ const BENCH_SEQUENCES: [[TetrisPiece; TOTAL_PIECES]; NUM_SEQUENCES] = {
 
 // --- PUCT/MCTS search ---
 
+const ROLLOUT_CELL_SCALE: f32 = 20.0;
 const BEAM_ROLLOUT_WIDTH: usize = 8;
-const BEAM_ROLLOUT_MIN_DEPTH: u8 = 28; // only do rollout for last bag (step >= 28)
+const BEAM_ROLLOUT_MIN_DEPTH: usize = TOTAL_PIECES - tetris_playground::bags::PIECES_PER_BAG;
 
 const MCTS_EXPLORATION: f32 = 1.0;
 #[allow(
@@ -54,268 +60,66 @@ const MAX_HEIGHT: u32 = StandardTetris::ROWS as u32;
 const MAX_CHILDREN: usize = 20;
 const PRIOR_NOISE_AMPLITUDE: f32 = 1.0;
 
-const RANK_PRIORS: [f32; MAX_CHILDREN] = rank_priors();
+const OPTIONS: TreeOptions = TreeOptions {
+    exploration: MCTS_EXPLORATION,
+    rank_priors: &rank_priors::<MAX_CHILDREN>(),
+    noise_amplitude: PRIOR_NOISE_AMPLITUDE,
+    max_nodes: u32::MAX as usize,
+};
 
-#[derive(Clone, Copy, Debug)]
-struct SearchState {
-    board: TetrisBoard<10, 20>,
-    step: u8,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct SearchNode {
-    state: SearchState,
-    visits: u32,
-    expanded: bool,
-    children_start: u32, // index into edge arena
-    children_len: u16,
-}
-
-impl SearchNode {
-    fn new(state: SearchState) -> Self {
-        Self {
-            state,
-            visits: 0,
-            expanded: false,
-            children_start: 0,
-            children_len: 0,
-        }
-    }
-}
-
+#[derive(Default)]
 struct SearchResult {
-    placements: Option<[TetrisPiecePlacement<10>; TOTAL_PIECES]>,
+    placements: Option<Placements>,
     iterations: u64,
     restarts: u32,
     nodes: usize,
 }
 
-struct PuctSearch<'a> {
-    pieces: &'a [TetrisPiece],
-    nodes: Vec<SearchNode>,
-    edges: Vec<ActionEdge>, // flat arena for all edges
-    witness_placements: Option<[TetrisPiecePlacement<10>; TOTAL_PIECES]>,
-    noise_seed: u64,
-    // Reusable scratch space (avoids re-init each call)
-    path_edges: [(usize, usize); TOTAL_PIECES],
-    path_placements: [TetrisPiecePlacement<10>; TOTAL_PIECES],
-    expand_candidates: Candidates,
-    beam_scratch: BeamRolloutScratch,
-}
-
-impl<'a> PuctSearch<'a> {
-    fn new(pieces: &'a [TetrisPiece]) -> Self {
-        let root_state = SearchState {
-            board: TetrisBoard::<10, 20>::new(),
-            step: 0u8,
-        };
-        let mut nodes = Vec::with_capacity(64 * 1024);
-        nodes.push(SearchNode::new(root_state));
-        Self {
-            pieces,
-            nodes,
-            edges: Vec::with_capacity(64 * 1024),
-            witness_placements: None,
-            noise_seed: 0,
-            path_edges: [(usize::MAX, usize::MAX); TOTAL_PIECES],
-            path_placements: [DEFAULT_PLACEMENT; TOTAL_PIECES],
-            expand_candidates: Candidates::new(),
-            beam_scratch: BeamRolloutScratch::new(),
-        }
-    }
-
-    /// Clear the tree for a new restart, reusing allocated memory.
-    fn reset(&mut self, noise_seed: u64) {
-        self.nodes.clear();
-        self.edges.clear();
-        self.nodes.push(SearchNode::new(SearchState {
-            board: TetrisBoard::<10, 20>::new(),
-            step: 0u8,
-        }));
-        self.witness_placements = None;
-        self.noise_seed = noise_seed;
-    }
-
-    /// Run MCTS with noise-based restarts until deadline or solution found.
-    fn search_until_deadline(
-        &mut self,
-        deadline: Instant,
-        max_iters_per_restart: u64,
-        max_restarts: u32,
-    ) -> SearchResult {
-        let mut total_iters = 0u64;
-        let mut total_nodes = 0usize;
-        for restart in 0..max_restarts {
-            let noise_seed = if restart == 0 { 0 } else { restart as u64 };
-            self.reset(noise_seed);
-            for iter in 0..max_iters_per_restart {
-                self.run_iteration();
-                if self.witness_placements.is_some() {
-                    total_iters += iter + 1;
-                    total_nodes += self.nodes.len();
-                    return SearchResult {
-                        placements: self.witness_placements,
-                        iterations: total_iters,
-                        restarts: restart + 1,
-                        nodes: total_nodes,
-                    };
-                }
-                if iter & 0x1FFF == 0x1FFF && Instant::now() >= deadline {
-                    total_iters += iter + 1;
-                    total_nodes += self.nodes.len();
-                    return SearchResult {
-                        placements: None,
-                        iterations: total_iters,
-                        restarts: restart + 1,
-                        nodes: total_nodes,
-                    };
-                }
-            }
-            total_iters += max_iters_per_restart;
-            total_nodes += self.nodes.len();
-            if Instant::now() >= deadline {
-                return SearchResult {
-                    placements: None,
-                    iterations: total_iters,
-                    restarts: restart + 1,
-                    nodes: total_nodes,
-                };
-            }
-        }
-        SearchResult {
-            placements: None,
-            iterations: total_iters,
-            restarts: max_restarts,
-            nodes: total_nodes,
-        }
-    }
-
-    #[inline(always)]
-    fn node_edge_mut(&mut self, node_id: usize, edge_idx: usize) -> &mut ActionEdge {
-        &mut self.edges[self.nodes[node_id].children_start as usize + edge_idx]
-    }
-
-    fn run_iteration(&mut self) {
-        let mut node_id = 0usize;
-        let mut path_len = 0usize;
-
-        let value = loop {
-            if self.is_terminal(node_id) {
-                break self.evaluate_terminal(node_id, path_len);
-            }
-
-            if !self.nodes[node_id].expanded {
-                if self.expand_node(node_id) {
-                    break self.evaluate_leaf(node_id, path_len);
-                }
-                break -1.0;
-            }
-
-            let node = &self.nodes[node_id];
-            let start = node.children_start as usize;
-            let children = &self.edges[start..start + usize::from(node.children_len)];
-            let Some(edge_id) = select_child(node.visits, children, MCTS_EXPLORATION) else {
-                break -1.0;
-            };
-            let edge = children[edge_id];
-            if path_len == TOTAL_PIECES {
-                break -1.0;
-            }
-
-            self.path_edges[path_len] = (node_id, edge_id);
-            self.path_placements[path_len] = edge.placement;
-            path_len += 1;
-            node_id = edge.child;
-        };
-
-        self.nodes[node_id].visits = self.nodes[node_id].visits.saturating_add(1);
-
-        for i in 0..path_len {
-            let (parent_id, edge_id) = self.path_edges[i];
-            self.nodes[parent_id].visits = self.nodes[parent_id].visits.saturating_add(1);
-
-            let edge = self.node_edge_mut(parent_id, edge_id);
-            edge.record(value);
-        }
-    }
-
-    fn is_terminal(&self, node_id: usize) -> bool {
-        self.nodes[node_id].state.step as usize == self.pieces.len()
-    }
-
-    fn evaluate_terminal(&mut self, node_id: usize, prefix_len: usize) -> f32 {
-        let board = self.nodes[node_id].state.board;
-        if board.count() == 0 && prefix_len == self.pieces.len() {
-            self.witness_placements = Some(self.path_placements);
-            return 1.0;
-        }
-        if board.count() == 0 {
-            1.0
-        } else {
-            terminal_failure_value(board)
-        }
-    }
-
-    fn evaluate_leaf(&mut self, node_id: usize, path_len: usize) -> f32 {
-        let state = self.nodes[node_id].state;
-
-        // For deep nodes, use beam rollout for better value estimate
-        if state.step >= BEAM_ROLLOUT_MIN_DEPTH {
-            let (value, witness) = self.beam_scratch.rollout(
-                state.board,
-                state.step as usize,
-                self.pieces,
-                &self.path_placements,
+/// Restart on the same sequence with new deterministic noise until the
+/// iteration limit, deadline or first candidate witness.
+fn search_until_deadline(
+    tree: &mut PuctTree,
+    beam: &mut BeamRolloutScratch,
+    pieces: &[TetrisPiece; TOTAL_PIECES],
+    deadline: Instant,
+    max_iters_per_restart: u64,
+    max_restarts: u32,
+) -> SearchResult {
+    let mut result = SearchResult::default();
+    for restart in 0..max_restarts {
+        tree.reset(*pieces, u64::from(restart));
+        result.restarts += 1;
+        for iter in 0..max_iters_per_restart {
+            result.placements = tree.iterate(
+                |board, _| board.height() <= MAX_HEIGHT,
+                |board, path| {
+                    if path.len() >= BEAM_ROLLOUT_MIN_DEPTH {
+                        beam.rollout(board, pieces, path)
+                    } else {
+                        (nonterminal_value(board, path.len(), TOTAL_PIECES), None)
+                    }
+                },
             );
-            if let Some(placements) = witness
-                && path_len == state.step as usize
+            result.iterations += 1;
+            if result.placements.is_some()
+                || (iter & DEADLINE_CHECK_MASK == DEADLINE_CHECK_MASK && Instant::now() >= deadline)
             {
-                self.witness_placements = Some(placements);
+                result.nodes += tree.node_count();
+                return result;
             }
-            return value;
         }
-
-        nonterminal_value(state.board, state.step as usize, self.pieces.len())
-    }
-
-    fn expand_node(&mut self, node_id: usize) -> bool {
-        let state = self.nodes[node_id].state;
-        let piece = self.pieces[state.step as usize];
-        let noise = (self.noise_seed != 0).then_some(PriorNoise {
-            seed: self.noise_seed,
-            amplitude: PRIOR_NOISE_AMPLITUDE,
-        });
-        let candidates = ranked_candidates(
-            &mut self.expand_candidates,
-            state.board,
-            piece,
-            usize::from(state.step),
-            noise,
-            |next| next.height() <= MAX_HEIGHT,
-        );
-        let edges_start = u32::try_from(self.edges.len()).expect("MCTS edge offset must fit u32");
-        for (candidate, prior) in candidates.iter().zip(RANK_PRIORS) {
-            let child = self.nodes.len();
-            self.nodes.push(SearchNode::new(SearchState {
-                board: candidate.board,
-                step: state.step + 1,
-            }));
-            self.edges
-                .push(ActionEdge::new(candidate.placement, child, prior));
+        result.nodes += tree.node_count();
+        if Instant::now() >= deadline {
+            break;
         }
-        let child_len = u16::try_from(self.edges.len() - edges_start as usize)
-            .expect("A placement catalog fits in u16");
-        self.nodes[node_id].children_start = edges_start;
-        self.nodes[node_id].children_len = child_len;
-        self.nodes[node_id].expanded = true;
-        child_len > 0
     }
+    result
 }
 
-/// Pre-allocated scratch memory for beam rollout.
 const MAX_BEAM_CANDS: usize =
     BEAM_ROLLOUT_WIDTH * <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT;
 
+/// Pre-allocated scratch memory for beam rollout.
 struct BeamRolloutScratch {
     beam_boards: [TetrisBoard<10, 20>; BEAM_ROLLOUT_WIDTH],
     beam_actions: [[TetrisPiecePlacement<10>; TOTAL_PIECES]; BEAM_ROLLOUT_WIDTH],
@@ -337,7 +141,7 @@ impl BeamRolloutScratch {
         }
     }
 
-    /// Run beam rollout from (board, start_step) over remaining pieces.
+    /// Continue a PUCT prefix over the remaining pieces.
     /// Returns (value, optional witness placements).
     #[allow(
         clippy::cast_precision_loss,
@@ -354,16 +158,15 @@ impl BeamRolloutScratch {
     fn rollout(
         &mut self,
         board: TetrisBoard<10, 20>,
-        start_step: usize,
         pieces: &[TetrisPiece],
-        path_so_far: &[TetrisPiecePlacement<10>; TOTAL_PIECES],
-    ) -> (f32, Option<[TetrisPiecePlacement<10>; TOTAL_PIECES]>) {
+        path_so_far: &[TetrisPiecePlacement<10>],
+    ) -> (f32, Option<Placements>) {
         const K: usize = BEAM_ROLLOUT_WIDTH;
         let mut beam_len = 1usize;
 
         self.beam_boards[0] = board;
-        // Copy the PUCT path for steps 0..start_step into beam element 0
-        self.beam_actions[0] = *path_so_far;
+        let start_step = path_so_far.len();
+        self.beam_actions[0][..start_step].copy_from_slice(path_so_far);
 
         for step in start_step..pieces.len() {
             let piece = pieces[step];
@@ -429,14 +232,9 @@ impl BeamRolloutScratch {
         for bi in 0..beam_len {
             best_cells = best_cells.min(self.beam_boards[bi].count());
         }
-        ((-(best_cells as f32) / 20.0).max(-1.0), None)
+        ((-(best_cells as f32) / ROLLOUT_CELL_SCALE).max(-1.0), None)
     }
 }
-
-const PER_SEQ_TIMEOUT_SECS: u64 = 10;
-const GLOBAL_TIMEOUT_SECS: u64 = 360;
-const DEFAULT_MAX_ITERS_PER_RESTART: u64 = u64::MAX;
-const DEFAULT_MAX_RESTARTS: u32 = u32::MAX;
 
 #[allow(
     clippy::cast_precision_loss,
@@ -448,7 +246,8 @@ fn main() {
     let mut solved = 0usize;
     let mut total_solve_time = 0.0f64;
 
-    let mut search = PuctSearch::new(&BENCH_SEQUENCES[0]);
+    let mut tree = PuctTree::new(BENCH_SEQUENCES[0], OPTIONS);
+    let mut beam = BeamRolloutScratch::new();
 
     for (seq_idx, pieces) in BENCH_SEQUENCES.iter().enumerate() {
         if Instant::now() >= global_deadline {
@@ -457,11 +256,13 @@ fn main() {
             continue;
         }
 
-        search.pieces = pieces;
         let seq_start = Instant::now();
         let seq_deadline =
             (seq_start + std::time::Duration::from_secs(PER_SEQ_TIMEOUT_SECS)).min(global_deadline);
-        let result = search.search_until_deadline(
+        let result = search_until_deadline(
+            &mut tree,
+            &mut beam,
+            pieces,
             seq_deadline,
             DEFAULT_MAX_ITERS_PER_RESTART,
             DEFAULT_MAX_RESTARTS,
@@ -500,6 +301,30 @@ mod tests {
     use tetris_playground::bags::BAG_PERMUTATIONS;
 
     #[test]
+    fn bounded_restarts_reset_the_tree_and_accumulate_only_actual_work() {
+        let mut tree = PuctTree::new(BENCH_SEQUENCES[0], OPTIONS);
+        let mut beam = BeamRolloutScratch::new();
+        let pieces = &BENCH_SEQUENCES[1];
+        for limit in [0, 1, 2] {
+            let result = search_until_deadline(
+                &mut tree,
+                &mut beam,
+                pieces,
+                Instant::now() + std::time::Duration::from_secs(60),
+                1,
+                limit,
+            );
+            assert_eq!(result.placements, None);
+            assert_eq!(result.iterations, u64::from(limit));
+            assert_eq!(result.restarts, limit);
+            let width = TetrisPiecePlacement::<10>::all_from_piece(pieces[0])
+                .len()
+                .min(MAX_CHILDREN);
+            assert_eq!(result.nodes, (1 + width) * limit as usize);
+        }
+    }
+
+    #[test]
     fn final_bag_rollout_returns_a_replayable_witness_for_the_first_workload() {
         // Prefix reached on iteration 167087. In-place beam promotion used to
         // find an empty board here but return a different history for it.
@@ -516,7 +341,7 @@ mod tests {
             assert!(!board.apply_piece_placement(path[i]).is_lost);
         }
         let (value, witness) =
-            BeamRolloutScratch::new().rollout(board, prefix.len(), pieces, &path);
+            BeamRolloutScratch::new().rollout(board, pieces, &path[..prefix.len()]);
         let witness = witness.expect("rollout should reach the empty board");
         assert_eq!(value, 1.0);
         assert_eq!(witness[..prefix.len()], path[..prefix.len()]);
@@ -526,10 +351,9 @@ mod tests {
     #[test]
     fn promoted_beam_histories_replay_to_their_own_boards() {
         let mut scratch = BeamRolloutScratch::new();
-        let path = [DEFAULT_PLACEMENT; TOTAL_PIECES];
         for pieces in BENCH_SEQUENCES {
             for depth in 1..=7 {
-                let _ = scratch.rollout(TetrisBoard::new(), 0, &pieces[..depth], &path);
+                let _ = scratch.rollout(TetrisBoard::new(), &pieces[..depth], &[]);
                 for (slot, actions) in scratch.beam_actions.iter().enumerate() {
                     let mut board = TetrisBoard::new();
                     for (index, &placement) in actions[..depth].iter().enumerate() {
