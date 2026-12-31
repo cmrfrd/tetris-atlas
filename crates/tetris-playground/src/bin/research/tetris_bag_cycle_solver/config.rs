@@ -1,7 +1,9 @@
 use clap::ValueEnum;
 use serde::Serialize;
-use tetris_game::TetrisBoard;
+use tetris_game::{TetrisBoard, TetrisPieceBagState};
 pub use tetris_playground::bag_graph::BoardAdmissibility;
+
+pub const BAG_LEN: u32 = TetrisPieceBagState::FULL_MASK.count_ones();
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ValueEnum)]
 pub enum SearchAlgorithm {
@@ -35,7 +37,7 @@ pub struct SolverConfig {
 impl SolverConfig {
     #[inline]
     pub const fn total_pieces(self) -> u32 {
-        self.bag_cycles * 7
+        self.bag_cycles * BAG_LEN
     }
 
     #[inline]

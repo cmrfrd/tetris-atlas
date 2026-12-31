@@ -1,3 +1,5 @@
+use std::collections::hash_map::Entry;
+
 use rustc_hash::FxHashMap;
 use serde::Serialize;
 
@@ -48,10 +50,13 @@ impl TransitionCache {
         piece: TetrisPiece,
     ) -> &[BoardTransition] {
         let key = TransitionKey { board, piece };
-        if self.cache.contains_key(&key) {
-            self.stats.cache_hits += 1;
-            return self.cache.get(&key).map_or(&[], Vec::as_slice);
-        }
+        let vacant = match self.cache.entry(key) {
+            Entry::Occupied(entry) => {
+                self.stats.cache_hits += 1;
+                return entry.into_mut();
+            }
+            Entry::Vacant(entry) => entry,
+        };
 
         self.stats.cache_misses += 1;
         let mut successors = Vec::new();
@@ -74,8 +79,7 @@ impl TransitionCache {
             });
         }
 
-        self.cache.insert(key, successors);
-        self.cache.get(&key).map_or(&[], Vec::as_slice)
+        vacant.insert(successors)
     }
 
     #[inline]

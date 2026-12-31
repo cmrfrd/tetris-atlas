@@ -5,10 +5,11 @@ use serde::Serialize;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
 
 use tetris_playground::bags::{PIECES_PER_BAG, PieceBranch, piece_branches};
+use tetris_utils::HeaplessVec;
 
-use crate::config::SolverConfig;
+use crate::config::{BAG_LEN, SolverConfig};
 use crate::state::{BoardCache, BoardId, MemoKey, WitnessKey};
-use crate::transition::{BoardTransition, TransitionCache, TransitionStats};
+use crate::transition::{TransitionCache, TransitionStats};
 
 /// Statistics collected during the search.
 #[derive(Debug, Clone, Copy, Default, Serialize)]
@@ -136,24 +137,16 @@ impl RootProgress {
             .count()
     }
 
-    pub fn running_piece_name(self) -> Option<&'static str> {
-        self.statuses
-            .iter()
-            .position(|&status| status == RootPieceStatus::Running)
-            .map(piece_name_from_index)
+    fn running_piece(self) -> Option<TetrisPiece> {
+        TetrisPiece::all()
+            .into_iter()
+            .find(|piece| self.statuses[piece.index() as usize] == RootPieceStatus::Running)
     }
 
     pub fn compact(self) -> String {
         TetrisPiece::all()
             .into_iter()
-            .map(|piece| {
-                let idx = piece.index() as usize;
-                format!(
-                    "{}:{}",
-                    piece_name_from_index(idx),
-                    self.statuses[idx].short()
-                )
-            })
+            .map(|piece| format!("{piece}:{}", self.statuses[piece.index() as usize].short()))
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -242,8 +235,7 @@ impl Solver {
 
     /// Recursive AND-OR search.
     ///
-    /// Returns `true` if the player can guarantee reaching the empty board
-    /// within the remaining bag cycles, regardless of adversarial piece ordering.
+    /// Every draw must have a reply that reaches the target at the end of the last bag.
     fn search(
         &mut self,
         board_id: BoardId,
@@ -252,7 +244,10 @@ impl Solver {
     ) -> bool {
         // Progress reporting
         self.stats.nodes_explored += 1;
-        self.update_depth_progress(bag, cycles_remaining);
+        let pieces_remaining =
+            u32::from(bag.count()) + cycles_remaining.saturating_sub(1) * BAG_LEN;
+        let ply = self.stats.total_plies.saturating_sub(pieces_remaining);
+        self.stats.deepest_ply_reached = self.stats.deepest_ply_reached.max(ply);
         if self.stats.nodes_explored.is_multiple_of(100_000) {
             self.maybe_report();
         }
@@ -271,14 +266,7 @@ impl Solver {
         //    To reach empty board, must clear complete rows of 10. So the total must be
         //    divisible by 10.
         if self.config.uses_empty_reset() {
-            let pieces_in_bag = bag.count() as u32;
-            let full_bags_remaining = if cycles_remaining > 0 {
-                (cycles_remaining - 1) * 7
-            } else {
-                0
-            };
-            let pieces_remaining = pieces_in_bag + full_bags_remaining;
-            let total_cells = board.count() + 4 * pieces_remaining;
+            let total_cells = u64::from(board.count()) + 4 * u64::from(pieces_remaining);
             if !total_cells.is_multiple_of(10) {
                 self.stats.cell_prunes += 1;
                 self.stats.memo_false += 1;
@@ -287,35 +275,22 @@ impl Solver {
             }
         }
 
-        // 3. AND over adversary piece choices — all pieces in bag must be survivable.
-        //    Order pieces by fewest valid placements first (fail-fast).
-        let pieces: Vec<(TetrisPiece, TetrisPieceBagState)> = bag
-            .iter_pieces()
-            .map(|piece| {
-                let mut next_bag = bag;
-                next_bag.remove(piece);
-                if next_bag.empty() {
-                    next_bag.fill();
-                }
-                (piece, next_bag)
-            })
-            .collect();
-
-        // Sort by number of valid placements (ascending) for fail-fast AND
-        let mut piece_order: Vec<usize> = (0..pieces.len()).collect();
-        piece_order.sort_unstable_by_key(|&i| {
-            let (piece, _) = pieces[i];
-            <TetrisPiecePlacement<10>>::all_from_piece(piece).len()
+        // Try the smallest placement catalogs first so losing branches fail early.
+        let mut draws = HeaplessVec::<PieceBranch, PIECES_PER_BAG>::new();
+        for branch in piece_branches(bag) {
+            draws.push(branch);
+        }
+        draws.as_mut_slice().sort_unstable_by_key(|branch| {
+            <TetrisPiecePlacement<10>>::all_from_piece(branch.piece).len()
         });
 
         let is_root = self.is_root_state(board_id, bag, cycles_remaining);
-        for &i in &piece_order {
-            let (piece, next_bag) = pieces[i];
+        for &branch in draws.to_slice() {
+            let piece = branch.piece;
             if is_root {
                 self.root_progress.statuses[piece.index() as usize] = RootPieceStatus::Running;
             }
-            let witness =
-                self.prove_piece_branch(board_id, board, bag, cycles_remaining, piece, next_bag);
+            let witness = self.prove_piece_branch(board_id, board, bag, cycles_remaining, branch);
             if witness.is_none() {
                 if is_root {
                     self.root_progress.statuses[piece.index() as usize] = RootPieceStatus::Failed;
@@ -334,101 +309,54 @@ impl Solver {
         true
     }
 
+    /// Try clears first. Only the last draw of the last bag checks the terminal target.
     fn prove_piece_branch(
         &mut self,
         board_id: BoardId,
         board: TetrisBoard<10, 20>,
         bag: TetrisPieceBagState,
         cycles_remaining: u32,
-        piece: TetrisPiece,
-        next_bag: TetrisPieceBagState,
+        branch: PieceBranch,
     ) -> Option<WitnessEntry> {
         self.stats.piece_branches_attempted += 1;
-        let witness = if bag.count() == 1 {
-            if cycles_remaining <= 1 {
-                self.try_placements_for_target(board, piece)
+        let cycles_after = cycles_remaining - u32::from(bag.count() == 1);
+
+        // Own the candidates while the recursive search updates the same cache.
+        let mut moves = self.transitions.successors(board, branch.piece).to_vec();
+        self.stats.placement_branches_scanned += moves.len() as u64;
+        moves.sort_unstable_by(|a, b| b.lines_cleared.cmp(&a.lines_cleared));
+
+        for candidate in moves {
+            let child_board_id = if cycles_after == 0 {
+                if !self.config.target_contains(&candidate.board) {
+                    continue;
+                }
+                self.stats.target_hits += 1;
+                self.stats.deepest_ply_reached = self.stats.total_plies;
+                None
             } else {
-                self.try_placements_recursive(board, piece, next_bag, cycles_remaining - 1)
-            }
-        } else {
-            self.try_placements_recursive(board, piece, next_bag, cycles_remaining)
-        };
-
-        let Some(witness) = witness else {
-            self.stats.piece_branches_failed += 1;
-            return None;
-        };
-
-        self.policy.insert(
-            WitnessKey::new(board_id, bag, cycles_remaining, piece),
-            witness,
-        );
-        self.stats.piece_branches_proven += 1;
-        Some(witness)
-    }
-
-    /// OR node: try all placements of `piece` on `board`, looking for one that
-    /// reaches the configured terminal target.
-    fn try_placements_for_target(
-        &mut self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-    ) -> Option<WitnessEntry> {
-        let mut transitions = self.transitions.successors(board, piece).to_vec();
-        self.stats.placement_branches_scanned += transitions.len() as u64;
-        transitions.sort_unstable_by(|a, b| b.lines_cleared.cmp(&a.lines_cleared));
-
-        let target = transitions
-            .into_iter()
-            .find(|transition| self.config.target_contains(&transition.board));
-        if target.is_some() {
-            self.stats.target_hits += 1;
-            self.stats.deepest_ply_reached = self.stats.total_plies;
+                let child = self.boards.get_or_insert(candidate.board);
+                if !self.search(child, branch.next_bag, cycles_after) {
+                    continue;
+                }
+                Some(child)
+            };
+            let witness = WitnessEntry {
+                placement_index: candidate.placement.index(),
+                child_board_id,
+                terminal: child_board_id.is_none(),
+            };
+            self.policy.insert(
+                WitnessKey::new(board_id, bag, cycles_remaining, branch.piece),
+                witness,
+            );
             self.stats.witness_placements_selected += 1;
+            self.stats.piece_branches_proven += 1;
+            return Some(witness);
         }
 
-        target.map(|transition| WitnessEntry {
-            placement_index: transition.placement.index(),
-            child_board_id: None,
-            terminal: true,
-        })
-    }
-
-    /// OR node: try all placements of `piece` on `board`, looking for one where
-    /// the recursive search succeeds. Placements that clear more lines are tried first.
-    fn try_placements_recursive(
-        &mut self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-        next_bag: TetrisPieceBagState,
-        cycles_remaining: u32,
-    ) -> Option<WitnessEntry> {
-        let mut transitions = self.transitions.successors(board, piece).to_vec();
-        self.stats.placement_branches_scanned += transitions.len() as u64;
-
-        // Sort by lines cleared descending (succeed fast).
-        transitions.sort_unstable_by(|a, b| b.lines_cleared.cmp(&a.lines_cleared));
-
-        transitions.into_iter().find_map(|transition| {
-            self.recursive_witness_from_transition(transition, next_bag, cycles_remaining)
-        })
-    }
-
-    fn recursive_witness_from_transition(
-        &mut self,
-        transition: BoardTransition,
-        next_bag: TetrisPieceBagState,
-        cycles_remaining: u32,
-    ) -> Option<WitnessEntry> {
-        let new_id = self.boards.get_or_insert(transition.board);
-        self.search(new_id, next_bag, cycles_remaining).then(|| {
-            self.stats.witness_placements_selected += 1;
-            WitnessEntry {
-                placement_index: transition.placement.index(),
-                child_board_id: Some(new_id),
-                terminal: false,
-            }
-        })
+        self.stats.piece_branches_failed += 1;
+        None
     }
 
     fn diagnose_root_piece_coverage(&mut self) -> RootDiagnostics {
@@ -437,7 +365,7 @@ impl Solver {
         let board_id = self.empty_board_id;
         let board = self.boards.boards[board_id as usize];
         RootDiagnostics::from_witnesses(bag, |branch| {
-            self.prove_piece_branch(board_id, board, bag, cycles, branch.piece, branch.next_bag)
+            self.prove_piece_branch(board_id, board, bag, cycles, branch)
         })
     }
 
@@ -460,7 +388,7 @@ impl Solver {
                 self.stats.total_plies as u64,
             );
             eprintln!(
-                "[search] {:.1}s | nodes={} memo_hits={} memo_size={} memo_true={} memo_false={} memo_win={:.1}% boards={} depth={}/{} ({:.1}%) root=[{}] root_done={}/7 root_failed={} running={} target_hits={} branch_win={:.1}% placements_scanned={} witnesses={} cell_prunes={} lost_prunes={} adm_prunes={} transition_cache={} cache_hits={} cache_misses={} ({:.0} nodes/s)",
+                "[search] {:.1}s | nodes={} memo_hits={} memo_size={} memo_true={} memo_false={} memo_win={:.1}% boards={} depth={}/{} ({:.1}%) root=[{}] root_done={}/{PIECES_PER_BAG} root_failed={} running={} target_hits={} branch_win={:.1}% placements_scanned={} witnesses={} cell_prunes={} lost_prunes={} adm_prunes={} transition_cache={} cache_hits={} cache_misses={} ({:.0} nodes/s)",
                 elapsed,
                 self.stats.nodes_explored,
                 self.stats.memo_hits,
@@ -475,7 +403,9 @@ impl Solver {
                 self.root_progress.compact(),
                 self.root_progress.proven_count(),
                 self.root_progress.failed_count(),
-                self.root_progress.running_piece_name().unwrap_or("-"),
+                self.root_progress
+                    .running_piece()
+                    .map_or_else(|| "-".to_owned(), |p| p.to_string()),
                 self.stats.target_hits,
                 branch_win_pct,
                 self.stats.placement_branches_scanned,
@@ -492,12 +422,6 @@ impl Solver {
         }
     }
 
-    fn update_depth_progress(&mut self, bag: TetrisPieceBagState, cycles_remaining: u32) {
-        let plies_remaining = bag.count() as u32 + cycles_remaining.saturating_sub(1) * 7;
-        let ply = self.stats.total_plies.saturating_sub(plies_remaining);
-        self.stats.deepest_ply_reached = self.stats.deepest_ply_reached.max(ply);
-    }
-
     #[inline]
     fn is_root_state(
         &self,
@@ -511,19 +435,6 @@ impl Solver {
     }
 }
 
-fn piece_name_from_index(index: usize) -> &'static str {
-    match index {
-        0 => "O",
-        1 => "I",
-        2 => "S",
-        3 => "Z",
-        4 => "T",
-        5 => "L",
-        6 => "J",
-        _ => "?",
-    }
-}
-
 #[allow(
     clippy::cast_precision_loss,
     reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
@@ -533,5 +444,93 @@ fn percentage(numerator: u64, denominator: u64) -> f64 {
         0.0
     } else {
         numerator as f64 * 100.0 / denominator as f64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{BoardAdmissibility, TargetMode};
+    use crate::fixtures::{empty_target_config, single_i_bag, single_i_clear_board};
+    use crate::retrograde::solve_with_retrograde;
+    use crate::verifier::verify_witness_policy;
+
+    #[test]
+    fn dfs_checks_the_target_only_on_the_final_draw_of_the_final_cycle() {
+        let config = empty_target_config();
+        let mut solver = Solver::new(config, false);
+        let board_id = solver.boards.get_or_insert(single_i_clear_board());
+        assert!(!solver.search(board_id, single_i_bag(), 2));
+        assert!(solver.search(board_id, single_i_bag(), 1));
+        let replay = verify_witness_policy(
+            config,
+            &solver.boards,
+            &solver.policy,
+            board_id,
+            single_i_bag(),
+            1,
+        );
+        assert!(replay.is_clean());
+        assert_eq!(replay.terminal_target_hits, 1);
+    }
+
+    #[test]
+    fn dfs_and_retrograde_agree_under_independent_board_and_target_caps() {
+        for max_height in 1..=2 {
+            for max_count in [8, 18] {
+                let config = SolverConfig {
+                    bag_cycles: 1,
+                    admissibility: BoardAdmissibility {
+                        max_height,
+                        max_count,
+                        max_holes: 0,
+                        ..BoardAdmissibility::default()
+                    },
+                    target_mode: TargetMode::LowClean,
+                    closed_set_admissibility: BoardAdmissibility {
+                        max_height: 1,
+                        ..BoardAdmissibility::default()
+                    },
+                };
+                let dfs = Solver::new(config, true).solve();
+                let retro = solve_with_retrograde(config);
+                assert_eq!(dfs.winning, retro.winning);
+                let diagnostics = dfs.root_diagnostics.expect("DFS diagnostics enabled");
+                assert_eq!(diagnostics.total_pieces, 7);
+                assert_eq!(
+                    diagnostics.proven_pieces,
+                    retro.root_progress.proven_count()
+                );
+                for (left, right) in diagnostics.pieces.iter().zip(
+                    retro
+                        .root_diagnostics
+                        .expect("retrograde diagnostics")
+                        .pieces,
+                ) {
+                    assert_eq!(left.piece_index, right.piece_index);
+                    assert_eq!(left.proven, right.proven);
+                }
+                assert_eq!(
+                    dfs.stats.piece_branches_attempted,
+                    dfs.stats.piece_branches_failed + dfs.stats.piece_branches_proven
+                );
+                assert_eq!(
+                    dfs.stats.piece_branches_proven,
+                    dfs.stats.witness_placements_selected
+                );
+                assert_eq!(
+                    dfs.stats.transition.cache_hits + dfs.stats.transition.cache_misses,
+                    dfs.stats.piece_branches_attempted
+                );
+                assert_eq!(
+                    dfs.stats.transition_cache_entries as u64,
+                    dfs.stats.transition.cache_misses
+                );
+                assert_eq!(
+                    dfs.stats.memo_true + dfs.stats.memo_false,
+                    dfs.memo_entries as u64
+                );
+            }
+        }
     }
 }

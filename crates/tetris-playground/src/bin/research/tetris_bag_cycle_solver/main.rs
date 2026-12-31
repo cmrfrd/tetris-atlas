@@ -2,7 +2,7 @@
 //! # Bag-Cycle Reset Solver
 //!
 //! Depth-bounded AND-OR search proving the player can force a configured
-//! terminal target within N complete bag cycles, regardless of adversarial piece
+//! terminal target after N complete bag cycles, regardless of adversarial piece
 //! ordering. For the strict empty-board target, infinite play follows by
 //! chaining resets.
 //!
@@ -52,7 +52,7 @@ use clap::Parser;
 use serde::Serialize;
 use time::OffsetDateTime;
 
-use config::{BoardAdmissibility, SearchAlgorithm, SolverConfig, TargetMode};
+use config::{BAG_LEN, BoardAdmissibility, SearchAlgorithm, SolverConfig, TargetMode};
 use retrograde::solve_with_retrograde;
 use solver::Solver;
 use tetris_game::TetrisPieceBagState;
@@ -64,7 +64,11 @@ use verifier::{PolicyVerification, verify_witness_policy};
 #[command(about = "Search for adversarial bag-cycle reset or relaxed terminal strategies")]
 struct Cli {
     /// Number of complete bag cycles (must be a multiple of 5 for --target-mode empty).
-    #[arg(long, default_value_t = 5)]
+    #[arg(
+        long,
+        default_value_t = 5,
+        value_parser = clap::value_parser!(u32).range(1..=i64::from(u32::MAX / BAG_LEN))
+    )]
     bag_cycles: u32,
 
     /// Maximum board height (board.height()).
@@ -129,10 +133,6 @@ fn main() -> Result<()> {
              Each piece adds 4 cells; clearing requires 28N/10 = 14N/5 complete lines.",
             cli.bag_cycles
         );
-        std::process::exit(2);
-    }
-    if cli.bag_cycles == 0 {
-        eprintln!("error: --bag-cycles must be > 0");
         std::process::exit(2);
     }
 
@@ -446,5 +446,21 @@ mod fixtures {
             target_mode: TargetMode::Empty,
             closed_set_admissibility: BoardAdmissibility::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_positive_horizons_that_fit_the_ply_counter() {
+        let parse =
+            |value: u32| Cli::try_parse_from(["solver", "--bag-cycles", &value.to_string()]);
+        assert!(parse(0).is_err());
+        assert!(parse(1).is_ok());
+        let max = u32::MAX / 7;
+        assert!(parse(max).is_ok());
+        assert!(parse(max + 1).is_err());
     }
 }

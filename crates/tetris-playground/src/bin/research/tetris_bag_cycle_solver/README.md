@@ -17,7 +17,9 @@ whose loop state is exactly `(empty_board, full_bag)`.
 
 ## Current Approach
 
-The solver runs a memoized depth-bounded AND-OR search:
+The solver counts remaining placements in a `u32`. It accepts a positive
+number of bags whose total piece count fits that counter. The default
+algorithm runs a memoized depth-bounded AND-OR search:
 
 ```text
 state = (board_id, bag_mask, cycles_remaining)
@@ -197,10 +199,16 @@ specific to its reported denominator and is not a proof-completion percentage.
 
 ## Implementation scope
 
-The default DFS memoizes states and caches board/piece transitions. A bottom-up implementation
-is available with `--algorithm retrograde`. Positive results retain an in-memory witness policy
-and run concrete replay verification; exported summaries include verification results.
+The default DFS memoizes states and caches board/piece transitions. It tries
+draws with fewer placements first, then prefers placements that clear more
+lines. It evaluates root piece branches for diagnostics by default.
+`--no-diagnostics` skips that extra pass.
 
-DFS evaluates root piece branches for diagnostics by default; `--no-diagnostics` disables it. Independent policy
-export/replay and closure across a general low-clean terminal set remain separate from merely
-finding a finite-horizon candidate. Use `--help` for current diagnostic and summary options.
+The bottom-up solver (`--algorithm retrograde`) expands timed states breadth
+first. Each edge consumes one placement, so walking the states in reverse
+insertion order visits every child before its parents.
+
+Both solvers keep winning policies in memory and replay them before reporting
+success. The JSON summary includes the verification results. Exporting a
+standalone policy and checking closure of a general low-clean terminal set
+are separate tasks.

@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 use tetris_game::{TetrisBoard, TetrisPieceBagState};
 
-use tetris_playground::bags::PIECES_PER_BAG;
+use tetris_playground::bags::{PIECES_PER_BAG, piece_branches};
 
-use crate::config::SolverConfig;
+use crate::config::{BAG_LEN, SolverConfig};
 use crate::solver::{
     RootDiagnostics, RootPieceStatus, RootProgress, SolveResult, SolveStats, WitnessEntry,
 };
@@ -27,15 +27,7 @@ struct Edge {
 
 #[derive(Debug, Default)]
 struct StateEdges {
-    piece_edges: [Vec<Edge>; 7],
-}
-
-impl StateEdges {
-    fn new() -> Self {
-        Self {
-            piece_edges: std::array::from_fn(|_| Vec::new()),
-        }
-    }
+    piece_edges: [Vec<Edge>; PIECES_PER_BAG],
 }
 
 pub fn solve_with_retrograde(config: SolverConfig) -> SolveResult {
@@ -78,10 +70,6 @@ impl RetrogradeSolver {
         }
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "State IDs are checked when interned, bounding the state vector length."
-    )]
     fn solve(
         mut self,
         initial_board: TetrisBoard<10, 20>,
@@ -94,7 +82,7 @@ impl RetrogradeSolver {
             bag: initial_bag,
             plies_remaining,
         };
-        let root_state_id = self.get_or_insert_state(root_state);
+        let root_index = self.get_or_insert_state(root_state) as usize;
         self.expand_universe();
 
         let mut winning = vec![false; self.states.len()];
@@ -103,14 +91,12 @@ impl RetrogradeSolver {
         let mut target_hits = 0;
         let mut root_progress = RootProgress::default();
 
-        let mut order: Vec<StateId> = (0..self.states.len() as StateId).collect();
-        order.sort_unstable_by_key(|&id| self.states[id as usize].plies_remaining);
-
-        for state_id in order {
-            let state = self.states[state_id as usize];
-            let board = self.boards.boards[state.board_id as usize];
+        // Breadth-first insertion puts every child after its parents. A timed key
+        // includes the remaining plies, so a child cannot alias an earlier layer.
+        for (state_id, state) in self.states.iter().enumerate().rev() {
             if state.plies_remaining == 0 {
-                winning[state_id as usize] = self.config.target_contains(&board);
+                let board = self.boards.boards[state.board_id as usize];
+                winning[state_id] = self.config.target_contains(&board);
                 continue;
             }
 
@@ -120,7 +106,7 @@ impl RetrogradeSolver {
             let mut all_proven = true;
             for piece in state.bag.iter_pieces() {
                 let index = piece.index() as usize;
-                let edges = &self.edges[state_id as usize].piece_edges[index];
+                let edges = &self.edges[state_id].piece_edges[index];
                 if let Some(edge) = edges.iter().find(|edge| winning[edge.succ as usize]) {
                     let child = self.states[edge.succ as usize];
                     let terminal = child.plies_remaining == 0;
@@ -131,14 +117,14 @@ impl RetrogradeSolver {
                     });
                 } else {
                     all_proven = false;
-                    if state_id != root_state_id {
+                    if state_id != root_index {
                         break;
                     }
                 }
             }
 
             // Report individual replies even when a different draw loses the root.
-            if state_id == root_state_id {
+            if state_id == root_index {
                 root_diagnostics = Some(RootDiagnostics::from_witnesses(state.bag, |branch| {
                     let index = branch.piece.index() as usize;
                     root_progress.statuses[index] = if replies[index].is_some() {
@@ -152,7 +138,7 @@ impl RetrogradeSolver {
             if !all_proven {
                 continue;
             }
-            winning[state_id as usize] = true;
+            winning[state_id] = true;
             if let Some(cycles) = cycles_remaining_from_plies(state.plies_remaining, state.bag) {
                 for piece in state.bag.iter_pieces() {
                     let reply = replies[piece.index() as usize].expect("every draw has a reply");
@@ -184,7 +170,7 @@ impl RetrogradeSolver {
         };
 
         SolveResult {
-            winning: winning[root_state_id as usize],
+            winning: winning[root_index],
             stats,
             boards: self.boards,
             memo_entries: self.state_to_id.len(),
@@ -204,18 +190,14 @@ impl RetrogradeSolver {
             }
 
             let board = self.boards.boards[state.board_id as usize];
-            for piece in state.bag.iter_pieces() {
-                let mut next_bag = state.bag;
-                next_bag.remove(piece);
-                if next_bag.empty() {
-                    next_bag.fill();
-                }
+            for branch in piece_branches(state.bag) {
+                let piece = branch.piece;
                 let successors = self.transitions.successors(board, piece).to_vec();
                 for transition in successors {
                     let child_board_id = self.boards.get_or_insert(transition.board);
                     let child_key = TimedStateKey {
                         board_id: child_board_id,
-                        bag: next_bag,
+                        bag: branch.next_bag,
                         plies_remaining: state.plies_remaining - 1,
                     };
                     let child_state_id = self.get_or_insert_state(child_key);
@@ -239,7 +221,7 @@ impl RetrogradeSolver {
             .expect("graph index must fit its packed representation");
         self.state_to_id.insert(key, id);
         self.states.push(key);
-        self.edges.push(StateEdges::new());
+        self.edges.push(StateEdges::default());
         id
     }
 }
@@ -249,15 +231,15 @@ fn cycles_remaining_from_plies(plies_remaining: u32, bag: TetrisPieceBagState) -
         return Some(0);
     }
 
-    let pieces_in_bag = bag.count() as u32;
+    let pieces_in_bag = u32::from(bag.count());
     if pieces_in_bag == 0 || plies_remaining < pieces_in_bag {
         return None;
     }
     let completed_full_bags = plies_remaining - pieces_in_bag;
-    if !completed_full_bags.is_multiple_of(7) {
+    if !completed_full_bags.is_multiple_of(BAG_LEN) {
         return None;
     }
-    Some(completed_full_bags / 7 + 1)
+    Some(completed_full_bags / BAG_LEN + 1)
 }
 
 #[cfg(test)]
@@ -269,6 +251,37 @@ mod tests {
     use crate::verifier::verify_witness_policy;
 
     use super::*;
+
+    #[test]
+    fn breadth_first_layers_put_every_child_after_all_its_parents() {
+        let mut config = empty_target_config();
+        config.admissibility.max_height = 2;
+        config.admissibility.max_count = 8;
+        let mut graph = RetrogradeSolver::new(config);
+        let board_id = graph.boards.get_or_insert(TetrisBoard::new());
+        graph.get_or_insert_state(TimedStateKey {
+            board_id,
+            bag: single_i_bag(),
+            plies_remaining: 8,
+        });
+        graph.expand_universe();
+        let mut incoming = vec![0; graph.states.len()];
+        for (index, parent) in graph.states.iter().enumerate() {
+            for edge in graph.edges[index].piece_edges.iter().flatten() {
+                let child = edge.succ as usize;
+                assert!(child > index);
+                assert_eq!(
+                    graph.states[child].plies_remaining + 1,
+                    parent.plies_remaining
+                );
+                if index == 0 {
+                    assert_eq!(graph.states[child].bag, TetrisPieceBagState::full());
+                }
+                incoming[child] += 1;
+            }
+        }
+        assert!(incoming.iter().any(|&parents| parents > 1));
+    }
 
     #[test]
     fn cycles_remaining_from_plies_tracks_partial_bag_state() {
