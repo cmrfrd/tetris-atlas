@@ -194,13 +194,15 @@ def main():
     fig.write_html(out_html, auto_open=not args.no_show)
     print(f"Saved interactive 3D plot to {out_html}")
 
-    # Also save a static png
+    # Static export is optional so the HTML viewer can run without a browser.
     try:
         out_png = "artifacts/data/state_trajectory_pca_3d.png"
         fig.write_image(out_png, width=1600, height=800, scale=2)
         print(f"Saved static image to {out_png}")
     except (ImportError, ValueError, RuntimeError, OSError) as e:
-        print(f"Static image export skipped (install kaleido for PNG): {e}")
+        print(
+            f"Static image export skipped (use uv run --with kaleido --script and Chrome for PNG): {e}"
+        )
 
 
 if __name__ == "__main__":

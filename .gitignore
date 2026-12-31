@@ -22,6 +22,7 @@ crates/tetris-playground/archive/*
 # prost-build toolchain (regenerate with `--features regen-protos`)
 
 # generated local outputs
+__pycache__/
 *.bin
 *.csv
 *.tsv

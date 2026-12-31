@@ -73,6 +73,7 @@ The [trajectory recorder](src/bin/visualizations/state_trajectory/main.rs) write
 `artifacts/data/state_trajectory.bin`. Run the companion scripts from the workspace root with
 `uv run --script`. All four views share [record decoding and PCA](src/bin/visualizations/state_trajectory/trajectory.py).
 The reader rejects partial records. Pass `--no-show` to the 3D plot script for headless HTML export.
+For a static PNG as well, use `uv run --with kaleido --script` with Chrome installed.
 The projection scales the features and measures variation about zero. Features include
 transitions at the walls, floor and ceiling.
 
