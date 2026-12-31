@@ -14,7 +14,7 @@ use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlac
 use crate::admissibility::{board_height_spread, board_is_admissible, board_surface_roughness};
 use crate::config::SolverConfig;
 use tetris_playground::bag_graph::PackedPlacement;
-use tetris_playground::bags::{next_bag_state, piece_branches};
+use tetris_playground::bags::{PIECES_PER_BAG, next_bag_state, piece_branches};
 
 pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
@@ -314,11 +314,8 @@ pub struct BagNode {
     pub parents: Vec<PieceNodeId>,
     pub piece_nodes: [Option<PieceNodeId>; 7],
     activated: bool,
-    branch_order: [u8; 7],
-    branch_order_len: u8,
-    next_branch_idx: u8,
+    branch_order: [Option<TetrisPiece>; PIECES_PER_BAG],
     expanded_branch_count: u8,
-    branch_order_initialized: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1871,69 +1868,34 @@ impl ProofSolver {
                 break;
             };
             let bag_id = entry.bag_id;
-            let bag_key = self.bag_nodes[bag_id as usize].key;
-            let bag_resolution = self.bag_nodes[bag_id as usize].resolution;
-            let bag_expanded = self.bag_nodes[bag_id as usize].expanded;
-            if bag_resolution == NodeResolution::Lost {
+            let bag = &self.bag_nodes[bag_id as usize];
+            let bag_key = bag.key;
+            if bag.resolution == NodeResolution::Lost {
                 self.search.skipped_dead_bags += 1;
                 continue;
             }
-            if bag_expanded {
+            if bag.expanded {
                 continue;
             }
 
+            if self.lazy_branch_expansion && bag.branch_order[0].is_none() {
+                let order = self.compute_branch_order(bag_key.board, bag_key.bag);
+                self.bag_nodes[bag_id as usize].branch_order = order;
+            }
+            let task = |piece| ExpandTaskBranch {
+                piece,
+                geometry: self.cached_geometry(bag_key.board, piece),
+            };
             let branches = if self.lazy_branch_expansion {
-                let (board, bag_state, needs_init) = {
-                    let bag = &self.bag_nodes[bag_id as usize];
-                    (bag.key.board, bag.key.bag, !bag.branch_order_initialized)
-                };
-                if needs_init {
-                    let (branch_order, branch_order_len) =
-                        self.compute_branch_order(board, bag_state);
-                    let bag = &mut self.bag_nodes[bag_id as usize];
-                    bag.branch_order = branch_order;
-                    bag.branch_order_len = branch_order_len;
-                    bag.branch_order_initialized = true;
-                }
-
-                let maybe_piece = {
-                    let bag = &self.bag_nodes[bag_id as usize];
-                    (bag.next_branch_idx < bag.branch_order_len).then_some(
-                        TetrisPiece::all()[bag.branch_order[bag.next_branch_idx as usize] as usize],
-                    )
-                };
-                let Some(piece) = maybe_piece else {
+                let bag = &self.bag_nodes[bag_id as usize];
+                let index = usize::from(bag.expanded_branch_count);
+                let Some(&Some(piece)) = bag.branch_order.get(index) else {
                     self.bag_nodes[bag_id as usize].expanded = true;
                     continue;
                 };
-                vec![ExpandTaskBranch {
-                    piece,
-                    geometry: self
-                        .geometry_cache
-                        .get(&GeometryKey { board, piece })
-                        .map(|entry| {
-                            self.geometry_cache_hits
-                                .fetch_add(1, AtomicOrdering::Relaxed);
-                            Arc::clone(entry.value())
-                        }),
-                }]
+                vec![task(piece)]
             } else {
-                piece_branches(bag_key.bag)
-                    .map(|branch| ExpandTaskBranch {
-                        piece: branch.piece,
-                        geometry: self
-                            .geometry_cache
-                            .get(&GeometryKey {
-                                board: bag_key.board,
-                                piece: branch.piece,
-                            })
-                            .map(|entry| {
-                                self.geometry_cache_hits
-                                    .fetch_add(1, AtomicOrdering::Relaxed);
-                                Arc::clone(entry.value())
-                            }),
-                    })
-                    .collect::<Vec<_>>()
+                bag_key.bag.iter_pieces().map(task).collect()
             };
             batch.push(ExpandTask {
                 bag_id,
@@ -1944,22 +1906,20 @@ impl ProofSolver {
         batch
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
     fn compute_branch_order(
-        &mut self,
+        &self,
         board: TetrisBoard<10, 20>,
         bag: TetrisPieceBagState,
-    ) -> ([u8; 7], u8) {
-        let mut scored = piece_branches(bag)
-            .map(|branch| {
-                let geometry = self.geometry_children(board, branch.piece);
-                let branch_features = geometry
+    ) -> [Option<TetrisPiece>; PIECES_PER_BAG] {
+        // Try fewer replies first. Break ties by the best board, then engine piece order.
+        let mut scored = bag
+            .iter_pieces()
+            .map(|piece| {
+                let geometry = self.geometry_children(board, piece);
+                let best = geometry
                     .iter()
-                    .map(|child| self.board_features(child.board))
-                    .min_by_key(|features| {
+                    .map(|child| {
+                        let features = self.board_features(child.board);
                         (
                             features.height,
                             features.holes,
@@ -1968,37 +1928,17 @@ impl ProofSolver {
                             features.height_spread,
                         )
                     })
-                    .unwrap_or(BoardFeatures {
-                        height: u32::MAX,
-                        holes: u32::MAX,
-                        cells: u32::MAX,
-                        roughness: u32::MAX,
-                        height_spread: u32::MAX,
-                        turning_points: u32::MAX,
-                        max_well_depth: u32::MAX,
-                    });
-                (
-                    branch.piece.index(),
-                    geometry.len(),
-                    branch_features.height,
-                    branch_features.holes,
-                    branch_features.cells,
-                    branch_features.roughness,
-                    branch_features.height_spread,
-                )
+                    .min();
+                (geometry.len(), best, piece)
             })
             .collect::<Vec<_>>();
-        scored.sort_unstable_by_key(
-            |&(piece_idx, geom_len, height, holes, cells, roughness, spread)| {
-                (geom_len, height, holes, cells, roughness, spread, piece_idx)
-            },
-        );
+        scored.sort_unstable();
 
-        let mut order = [u8::MAX; 7];
-        for (idx, &(piece_idx, ..)) in scored.iter().enumerate() {
-            order[idx] = piece_idx;
+        let mut order = [None; PIECES_PER_BAG];
+        for (slot, (_, _, piece)) in order.iter_mut().zip(scored) {
+            *slot = Some(piece);
         }
-        (order, scored.len() as u8)
+        order
     }
 
     fn compute_expand_results(&self, batch: Vec<ExpandTask>) -> Vec<ExpandResult> {
@@ -2258,8 +2198,14 @@ impl ProofSolver {
         let bag = &mut self.bag_nodes[bag_id as usize];
         bag.resolution = NodeResolution::Lost;
         if self.lazy_branch_expansion && !bag.expanded {
-            let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-            self.search.branches_skipped_due_to_parent_death += remaining as usize;
+            if bag.branch_order[0].is_some() {
+                let remaining = bag
+                    .key
+                    .bag
+                    .count()
+                    .saturating_sub(bag.expanded_branch_count);
+                self.search.branches_skipped_due_to_parent_death += usize::from(remaining);
+            }
             if bag.expanded_branch_count == 1 {
                 self.search.bags_killed_by_first_failed_branch += 1;
             }
@@ -2396,11 +2342,8 @@ impl ProofSolver {
             parents: Vec::new(),
             piece_nodes: [None; 7],
             activated: activate,
-            branch_order: [u8::MAX; 7],
-            branch_order_len: 0,
-            next_branch_idx: 0,
+            branch_order: [None; PIECES_PER_BAG],
             expanded_branch_count: 0,
-            branch_order_initialized: false,
         });
         self.bag_parent_head.push(None);
         self.bag_parent_tail.push(None);
@@ -2470,11 +2413,10 @@ impl ProofSolver {
             return;
         }
         bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
-        bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
         // Failed pieces are queued. Only the subsequent death drain can kill this
         // bag, and kill_bag accounts for any branches that the drain cancels.
         debug_assert_eq!(bag.resolution, NodeResolution::Won);
-        if bag.expanded_branch_count < bag.branch_order_len {
+        if bag.expanded_branch_count < bag.key.bag.count() {
             self.queue_expansion(bag_id);
             return;
         }
@@ -3455,11 +3397,8 @@ impl ProofSolver {
                 parents: Vec::new(),
                 piece_nodes: [None; 7],
                 activated: true,
-                branch_order: [u8::MAX; 7],
-                branch_order_len: 0,
-                next_branch_idx: 0,
+                branch_order: [None; PIECES_PER_BAG],
                 expanded_branch_count: 0,
-                branch_order_initialized: false,
             })
             .collect::<Vec<_>>();
         let mut piece_nodes = Vec::new();
@@ -3704,17 +3643,26 @@ impl ProofSolver {
         }
     }
 
+    fn cached_geometry(
+        &self,
+        board: TetrisBoard<10, 20>,
+        piece: TetrisPiece,
+    ) -> Option<Arc<[GeometryChild]>> {
+        let children = self.geometry_cache.get(&GeometryKey { board, piece })?;
+        self.geometry_cache_hits
+            .fetch_add(1, AtomicOrdering::Relaxed);
+        Some(Arc::clone(children.value()))
+    }
+
     fn geometry_children(
-        &mut self,
+        &self,
         board: TetrisBoard<10, 20>,
         piece: TetrisPiece,
     ) -> Arc<[GeometryChild]> {
-        let key = GeometryKey { board, piece };
-        if let Some(children) = self.geometry_cache.get(&key) {
-            self.geometry_cache_hits
-                .fetch_add(1, AtomicOrdering::Relaxed);
-            return Arc::clone(children.value());
+        if let Some(children) = self.cached_geometry(board, piece) {
+            return children;
         }
+        let key = GeometryKey { board, piece };
         self.geometry_cache_misses
             .fetch_add(1, AtomicOrdering::Relaxed);
         let children = Arc::<[GeometryChild]>::from(Self::compute_geometry_children_for(
@@ -4120,11 +4068,8 @@ mod tests {
             parents: Vec::new(),
             piece_nodes,
             activated: true,
-            branch_order: [u8::MAX; 7],
-            branch_order_len: 0,
-            next_branch_idx: 0,
+            branch_order: [None; PIECES_PER_BAG],
             expanded_branch_count: 0,
-            branch_order_initialized: false,
         }
     }
 
@@ -4739,7 +4684,7 @@ mod tests {
 
     #[test]
     fn geometry_cache_reuses_board_piece_successors() {
-        let mut solver = ProofSolver::new(SolverConfig {
+        let solver = ProofSolver::new(SolverConfig {
             admissibility: BoardAdmissibility {
                 max_height: 2,
                 max_holes: u32::MAX,
@@ -4783,7 +4728,7 @@ mod tests {
         let min_placement = 66;
         let alt_placement = 83;
         let piece = <TetrisPiecePlacement<10>>::from_index(min_placement).piece;
-        let mut solver = ProofSolver::new(SolverConfig {
+        let solver = ProofSolver::new(SolverConfig {
             admissibility: BoardAdmissibility {
                 max_height: 6,
                 max_holes: u32::MAX,
@@ -4806,6 +4751,23 @@ mod tests {
             <TetrisPiecePlacement<10>>::from_index(alt_placement).piece,
             piece
         );
+    }
+
+    #[test]
+    fn a_requeued_exhausted_branch_never_reads_past_the_bag() {
+        for bag in [single_o_config().root.bag, TetrisPieceBagState::full()] {
+            let mut config = single_o_config();
+            config.root.bag = bag;
+            let mut solver = ProofSolver::new(config);
+            let id = solver.root_bag;
+            let batch = solver.collect_expand_batch();
+            assert_eq!(batch[0].branches.len(), 1);
+            let root = &mut solver.bag_nodes[id as usize];
+            root.expanded_branch_count = bag.count();
+            solver.queue_expansion(id);
+            assert!(solver.collect_expand_batch().is_empty());
+            assert!(solver.bag_nodes[id as usize].expanded);
+        }
     }
 
     #[test]
