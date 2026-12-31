@@ -541,14 +541,13 @@ impl BeamRolloutScratch {
                 }
             }
 
-            // Promote top-K candidates into beam
-            // Copy parent's action history, then append this step's action
+            // A parent may supply several children, in any rank order. Read
+            // every history from the previous beam, including for swaps.
+            let parents = self.beam_actions;
             beam_len = keep;
-            for i in (0..keep).rev() {
+            for i in 0..keep {
                 let pi = self.cand_parent[i] as usize;
-                if i != pi {
-                    self.beam_actions[i] = self.beam_actions[pi];
-                }
+                self.beam_actions[i] = parents[pi];
                 self.beam_actions[i][step] = self.cand_action[i];
                 self.beam_boards[i] = self.cand_boards[i];
             }
@@ -706,6 +705,52 @@ fn main() {
 mod tests {
     use super::*;
     use tetris_playground::bags::BAG_PERMUTATIONS;
+
+    #[test]
+    fn final_bag_rollout_returns_a_replayable_witness_for_the_first_workload() {
+        // Prefix reached on iteration 167087. In-place beam promotion used to
+        // find an empty board here but return a different history for it.
+        let prefix = [
+            150, 15, 0, 44, 63, 111, 42, 80, 133, 95, 48, 42, 16, 1, 122, 40, 76, 43, 148, 7, 19,
+            98, 145, 25, 75, 4, 57, 35,
+        ];
+        let pieces = &BENCH_SEQUENCES[0];
+        let mut path = [DEFAULT_PLACEMENT; TOTAL_PIECES];
+        let mut board = TetrisBoard::new();
+        for (i, index) in prefix.into_iter().enumerate() {
+            path[i] = TetrisPiecePlacement::from_index(index);
+            assert_eq!(path[i].piece, pieces[i]);
+            assert!(!board.apply_piece_placement(path[i]).is_lost);
+        }
+        let (value, witness) =
+            BeamRolloutScratch::new().rollout(board, prefix.len(), pieces, &path);
+        let witness = witness.expect("rollout should reach the empty board");
+        assert_eq!(value, 1.0);
+        assert_eq!(witness[..prefix.len()], path[..prefix.len()]);
+        assert!(replay_witness(pieces, &witness));
+    }
+
+    #[test]
+    fn promoted_beam_histories_replay_to_their_own_boards() {
+        let mut scratch = BeamRolloutScratch::new();
+        let path = [DEFAULT_PLACEMENT; TOTAL_PIECES];
+        for pieces in BENCH_SEQUENCES {
+            for depth in 1..=7 {
+                let _ = scratch.rollout(TetrisBoard::new(), 0, &pieces[..depth], &path);
+                for (slot, actions) in scratch.beam_actions.iter().enumerate() {
+                    let mut board = TetrisBoard::new();
+                    for (index, &placement) in actions[..depth].iter().enumerate() {
+                        assert_eq!(placement.piece, pieces[index]);
+                        assert!(!board.apply_piece_placement(placement).is_lost);
+                    }
+                    assert_eq!(
+                        board, scratch.beam_boards[slot],
+                        "depth={depth} slot={slot}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn benchmark_keeps_all_ten_original_workloads() {
