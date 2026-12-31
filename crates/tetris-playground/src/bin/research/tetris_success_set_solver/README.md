@@ -37,7 +37,8 @@ verification failures. The graph checker validates witnesses and resolutions; th
 recomputes concrete placements and bag transitions with the engine. Unknown results use no
 completed-certificate claim.
 
-Expansion may stop at the first losing draw. For a losing root, `root_failing_pieces` lists
+Expansion may stop at the first losing draw. The graph checker requires an explicit lost
+piece for every lost bag. For a losing root, `root_failing_pieces` lists
 both explicitly lost and unexpanded draws. A recorded winning branch must be absent from that
 list. The list alone cannot establish that each of those draws forces a loss.
 

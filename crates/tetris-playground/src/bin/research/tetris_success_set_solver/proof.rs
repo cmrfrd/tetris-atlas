@@ -4222,41 +4222,40 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
     use std::collections::HashSet;
 
     let mut verification = ProofVerification::default();
-    // Lazy expansion can leave draws unexpanded once a losing branch is known.
-    let fails = |bag: &BagNode, piece: TetrisPiece| {
-        bag.piece_nodes[piece.index() as usize]
-            .is_none_or(|id| result.piece_nodes[id as usize].resolution == NodeResolution::Lost)
+    let Some(root_bag) = result.bag_nodes.get(result.root_bag as usize) else {
+        verification.resolution_failures += 1;
+        return verification;
+    };
+    let piece_for = |bag: &BagNode, piece: TetrisPiece| {
+        bag.piece_nodes[piece.index() as usize].and_then(|id| result.piece_nodes.get(id as usize))
     };
 
     for (bag_id, bag) in result.bag_nodes.iter().enumerate() {
-        match bag.resolution {
-            NodeResolution::Won => {
-                verification.bag_nodes_checked += 1;
-                for branch in piece_branches(bag.key.bag) {
-                    let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                        verification.resolution_failures += 1;
-                        continue;
-                    };
-                    let piece = &result.piece_nodes[piece_id as usize];
-                    if piece.resolution != NodeResolution::Won {
-                        verification.resolution_failures += 1;
-                    }
-                    if piece.parent_bag as usize != bag_id {
-                        verification.resolution_failures += 1;
-                    }
-                    if piece.key.board != bag.key.board
-                        || piece.key.bag != bag.key.bag
-                        || piece.key.piece != branch.piece
-                    {
-                        verification.resolution_failures += 1;
-                    }
-                }
-            }
-            NodeResolution::Lost => {
-                if !bag.key.bag.iter_pieces().any(|piece| fails(bag, piece)) {
+        let mut has_loss = false;
+        for draw in bag.key.bag.iter_pieces() {
+            let Some(piece) = piece_for(bag, draw) else {
+                // Lazy expansion may skip a draw only after a different draw lost.
+                if bag.resolution == NodeResolution::Won
+                    || bag.piece_nodes[draw.index() as usize].is_some()
+                {
                     verification.resolution_failures += 1;
                 }
+                continue;
+            };
+            if piece.parent_bag as usize != bag_id
+                || piece.key.board != bag.key.board
+                || piece.key.bag != bag.key.bag
+                || piece.key.piece != draw
+            {
+                verification.resolution_failures += 1;
             }
+            has_loss |= piece.resolution == NodeResolution::Lost;
+        }
+        if bag.resolution == NodeResolution::Won {
+            verification.bag_nodes_checked += 1;
+        }
+        if has_loss != (bag.resolution == NodeResolution::Lost) {
+            verification.resolution_failures += 1;
         }
     }
 
@@ -4271,23 +4270,21 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
             verification.resolution_failures += 1;
         }
 
-        let unique_succs = piece
-            .children
-            .iter()
-            .map(|child| child.succ)
-            .collect::<HashSet<_>>();
-        if piece.unique_succ_count as usize != unique_succs.len() {
-            verification.resolution_failures += 1;
+        let mut unique_succs = HashSet::new();
+        let mut live_unique_succs = HashSet::new();
+        for child in &piece.children {
+            let Some(successor) = result.bag_nodes.get(child.succ as usize) else {
+                verification.resolution_failures += 1;
+                continue;
+            };
+            unique_succs.insert(child.succ);
+            if successor.resolution == NodeResolution::Won {
+                live_unique_succs.insert(child.succ);
+            }
         }
-        let live_unique_succs = piece
-            .children
-            .iter()
-            .filter_map(|child| {
-                (result.bag_nodes[child.succ as usize].resolution == NodeResolution::Won)
-                    .then_some(child.succ)
-            })
-            .collect::<HashSet<_>>();
-        if piece.alive_succ_count as usize != live_unique_succs.len() {
+        if piece.unique_succ_count as usize != unique_succs.len()
+            || piece.alive_succ_count as usize != live_unique_succs.len()
+        {
             verification.resolution_failures += 1;
         }
 
@@ -4310,24 +4307,21 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
                 }
                 let witness_is_winning = piece.children.iter().any(|child| {
                     child.placement == best_action
-                        && result.bag_nodes[child.succ as usize].resolution == NodeResolution::Won
+                        && live_unique_succs.contains(&child.succ)
+                        && piece.best_child.is_none_or(|best| best == child.succ)
                 });
                 if !witness_is_winning {
                     verification.witness_failures += 1;
                 }
             }
             NodeResolution::Lost => {
-                let has_surviving_child = piece.children.iter().any(|child| {
-                    result.bag_nodes[child.succ as usize].resolution == NodeResolution::Won
-                });
-                if has_surviving_child {
+                if !live_unique_succs.is_empty() {
                     verification.resolution_failures += 1;
                 }
             }
         }
     }
 
-    let root_bag = &result.bag_nodes[result.root_bag as usize];
     if result.root_result.result != root_bag.resolution {
         verification.resolution_failures += 1;
     }
@@ -4336,13 +4330,9 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
             if result.root_result.conclusion != SolveConclusion::Yes {
                 verification.resolution_failures += 1;
             }
-            for branch in piece_branches(root_bag.key.bag) {
-                let Some(piece_id) = root_bag.piece_nodes[branch.piece.index() as usize] else {
-                    verification.resolution_failures += 1;
-                    continue;
-                };
-                if result.root_result.best_action[branch.piece.index() as usize]
-                    != result.piece_nodes[piece_id as usize].best_action
+            for draw in root_bag.key.bag.iter_pieces() {
+                if result.root_result.best_action[draw.index() as usize]
+                    != piece_for(root_bag, draw).and_then(|piece| piece.best_action)
                 {
                     verification.witness_failures += 1;
                 }
@@ -4355,11 +4345,10 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
             if result.root_result.conclusion != SolveConclusion::No {
                 verification.resolution_failures += 1;
             }
-            let expected = root_bag
-                .key
-                .bag
-                .iter_pieces()
-                .filter(|&piece| fails(root_bag, piece));
+            let expected = root_bag.key.bag.iter_pieces().filter(|&draw| {
+                piece_for(root_bag, draw)
+                    .is_none_or(|piece| piece.resolution == NodeResolution::Lost)
+            });
             if !expected.eq(result.root_result.failing_pieces.iter().copied()) {
                 verification.resolution_failures += 1;
             }
@@ -4653,6 +4642,9 @@ mod tests {
         result.root_result.conclusion = SolveConclusion::No;
         result.root_result.failing_pieces = vec![TetrisPiece::I, TetrisPiece::S];
         assert!(verify_proof(&result).is_clean());
+        let mut wrong_witness = result.clone();
+        wrong_witness.piece_nodes[0].best_child = Some(0);
+        assert_eq!(verify_proof(&wrong_witness).witness_failures, 1);
         result.root_result.failing_pieces.insert(0, TetrisPiece::O);
         assert!(!verify_proof(&result).is_clean());
         result.root_result.failing_pieces = vec![TetrisPiece::I];
@@ -5139,6 +5131,35 @@ mod tests {
             .sum::<usize>();
 
         assert_eq!(result.metrics.dependency_count, expected_dependency_count);
+    }
+
+    #[test]
+    fn graph_checker_rejects_missing_loss_evidence_and_out_of_range_ids() -> Result<()> {
+        let mut config = single_o_config();
+        config.admissibility.max_height = 0;
+        let result = solve_root(config)?;
+        assert!(verify_proof(&result).is_clean());
+
+        let mut broken = result.clone();
+        broken.bag_nodes[0].piece_nodes = [None; 7];
+        broken.piece_nodes.clear();
+        assert!(!verify_proof(&broken).is_clean());
+
+        let mut broken = result.clone();
+        broken.root_bag = u32::MAX;
+        assert!(!verify_proof(&broken).is_clean());
+
+        let mut broken = result.clone();
+        broken.bag_nodes[0].piece_nodes[TetrisPiece::O.index() as usize] = Some(u32::MAX);
+        assert!(!verify_proof(&broken).is_clean());
+
+        let mut broken = result;
+        broken.piece_nodes[0].children.push(PieceChild {
+            placement: 0,
+            succ: u32::MAX,
+        });
+        assert!(!verify_proof(&broken).is_clean());
+        Ok(())
     }
 
     #[test]
