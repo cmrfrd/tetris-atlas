@@ -475,6 +475,7 @@ mod tests {
         assert_eq!(solver.stats.target_hits, 1);
         assert_eq!(solver.stats.placement_branches_scanned, 1);
         assert_eq!(solver.stats.witness_placements_selected, 1);
+        assert_eq!(solver.stats.piece_branches_proven, 1);
     }
 
     #[test]
@@ -495,6 +496,10 @@ mod tests {
                         ..BoardAdmissibility::default()
                     },
                 };
+                // Verify the first frontier before expanding the full bag.
+                let mut cache = TransitionCache::new(config.admissibility);
+                let first = cache.successors(TetrisBoard::new(), TetrisPiece::I);
+                assert_eq!(first.len(), 7);
                 let dfs = Solver::new(config, true).solve();
                 let retro = solve_with_retrograde(config);
                 assert_eq!(dfs.winning, retro.winning);

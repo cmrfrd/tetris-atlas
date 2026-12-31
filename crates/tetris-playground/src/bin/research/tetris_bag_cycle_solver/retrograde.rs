@@ -264,6 +264,11 @@ mod tests {
             bag: single_i_bag(),
             plies_remaining: 8,
         });
+        // A bad bound must fail here before creating a huge eight-ply universe.
+        let first = graph
+            .transitions
+            .successors(TetrisBoard::new(), TetrisPiece::I);
+        assert_eq!(first.len(), 7);
         graph.expand_universe();
         let mut incoming = vec![0; graph.states.len()];
         for (index, parent) in graph.states.iter().enumerate() {
