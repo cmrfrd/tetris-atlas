@@ -3802,6 +3802,7 @@ dependencies = [
  "ratatui",
  "rayon",
  "serde",
+ "tempfile",
  "tetris-game",
  "tetris-macros",
  "tetris-search",

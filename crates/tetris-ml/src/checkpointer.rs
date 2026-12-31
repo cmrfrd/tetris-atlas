@@ -1,8 +1,15 @@
 use anyhow::Result;
 use candle_core::Var;
 use candle_nn::VarMap;
-use std::{fs, path::Path, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
 use tracing::info;
+
+const DEFAULT_RETENTION: usize = 3;
+const CHECKPOINT_EXTENSION: &str = ".safetensors";
 
 /// Returns VarMap variables sorted by name for deterministic ordering.
 ///
@@ -10,13 +17,10 @@ use tracing::info;
 /// non-deterministic across runs. This causes optimizer checkpoint mismatches
 /// when save and load see different parameter orderings.
 pub fn sorted_vars(varmap: &VarMap) -> Vec<Var> {
-    let data = varmap
-        .data()
-        .lock()
-        .expect("model variable mutex must not be poisoned in sorted_vars");
-    let mut named: Vec<_> = data.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-    named.sort_by(|a, b| a.0.cmp(&b.0));
-    named.into_iter().map(|(_, v)| v).collect()
+    sorted_named_vars(varmap)
+        .into_iter()
+        .map(|(_, var)| var)
+        .collect()
 }
 
 /// Returns VarMap variables as (name, var) pairs sorted by name.
@@ -60,6 +64,7 @@ impl Checkpointer {
             self.default_suffix.as_deref(),
         )
     }
+
     /// Creates a new checkpointer with default settings.
     ///
     /// Defaults: keeps 3 most recent checkpoints, no prefix/suffix.
@@ -67,18 +72,15 @@ impl Checkpointer {
     /// # Errors
     /// Returns an error if the checkpoint directory cannot be created.
     pub fn new(save_every: usize, checkpoint_dir: PathBuf, run_name: String) -> Result<Self> {
-        // Create checkpoint directory if it doesn't exist
-        fs::create_dir_all(&checkpoint_dir)?;
-
-        Ok(Self {
+        Self::new_with_options(
             save_every,
             checkpoint_dir,
             run_name,
-            keep_all: false,
-            max_checkpoints: 3,
-            default_prefix: None,
-            default_suffix: None,
-        })
+            false,
+            DEFAULT_RETENTION,
+            None,
+            None,
+        )
     }
 
     /// Creates a new checkpointer with custom retention and naming options.
@@ -130,7 +132,7 @@ impl Checkpointer {
         if iteration > 0 && iteration % self.save_every == 0 {
             let _ = self.save_item(iteration, item, prefix, suffix)?;
             if !self.keep_all {
-                self.cleanup_old_checkpoints(iteration)?;
+                self.cleanup_old_checkpoints()?;
             }
             Ok(true)
         } else {
@@ -213,108 +215,59 @@ impl Checkpointer {
             name.push('.');
             name.push_str(s);
         }
-        name.push_str(".safetensors");
+        name.push_str(CHECKPOINT_EXTENSION);
         self.checkpoint_dir.join(name)
     }
 
-    /// Finds the most recent checkpoint file and its iteration number.
-    ///
-    /// Excludes files containing ".optimizer." in the name.
-    ///
-    /// # Returns
-    /// `Some((path, iteration))` if at least one checkpoint exists, `None` otherwise.
+    /// Finds the highest positive iteration, excluding optimizer files.
     pub fn latest_checkpoint(&self) -> Result<Option<(PathBuf, usize)>> {
-        let mut latest_iteration = 0;
-        let mut latest_path = None;
-
-        if !self.checkpoint_dir.exists() {
-            return Ok(None);
-        }
-
-        for entry in fs::read_dir(&self.checkpoint_dir)? {
-            let entry = entry?;
-            let path = entry.path();
-
-            if let Some(filename) = path.file_name().and_then(|n| n.to_str())
-                && filename.starts_with(&self.run_name)
-                && filename.ends_with(".safetensors")
-                && !filename.contains(".optimizer.")
-            {
-                // Expect formats:
-                //   <run>_iter_XXXXXXXX.safetensors
-                //   <run>_iter_XXXXXXXX.<suffix>.safetensors
-                if let Some(after_prefix) =
-                    filename.strip_prefix(&format!("{}_iter_", self.run_name))
-                    && let Some(before_ext) = after_prefix.strip_suffix(".safetensors")
-                {
-                    let digits: String = before_ext
-                        .chars()
-                        .take_while(|c| c.is_ascii_digit())
-                        .collect();
-                    if !digits.is_empty()
-                        && let Ok(iteration) = digits.parse::<usize>()
-                        && iteration > latest_iteration
-                    {
-                        latest_iteration = iteration;
-                        latest_path = Some(path.clone());
-                    }
-                }
-            }
-        }
-
-        Ok(latest_path.map(|path| (path, latest_iteration)))
+        self.latest_matching(|name| !name.contains(".optimizer."))
     }
 
-    /// Finds the most recent checkpoint matching the optional suffix filter.
-    ///
-    /// # Returns
-    /// `Some((path, iteration))` if a matching checkpoint exists, `None` otherwise.
+    /// Finds the highest positive iteration with a matching dot-delimited suffix.
+    /// Without a filter all files are eligible, including optimizer checkpoints.
     pub fn latest_checkpoint_filtered(
         &self,
         suffix: Option<&str>,
     ) -> Result<Option<(PathBuf, usize)>> {
-        let mut latest_iteration = 0;
-        let mut latest_path = None;
+        let pattern = suffix.map(|suffix| format!(".{suffix}."));
+        self.latest_matching(|name| pattern.as_ref().is_none_or(|filter| name.contains(filter)))
+    }
 
+    fn latest_matching(&self, matches: impl Fn(&str) -> bool) -> Result<Option<(PathBuf, usize)>> {
         if !self.checkpoint_dir.exists() {
             return Ok(None);
         }
 
+        let mut latest = None;
+        let mut highest = 0;
+        self.visit_checkpoints(|name, iteration, entry| {
+            if iteration > highest && matches(name) {
+                highest = iteration;
+                latest = Some(entry.path());
+            }
+        })?;
+        Ok(latest.map(|path| (path, highest)))
+    }
+
+    /// Visit only this run's checkpoints. Retention includes iteration zero.
+    fn visit_checkpoints(&self, mut visit: impl FnMut(&str, usize, fs::DirEntry)) -> Result<()> {
+        let prefix = format!("{}_iter_", self.run_name);
         for entry in fs::read_dir(&self.checkpoint_dir)? {
             let entry = entry?;
-            let path = entry.path();
-
-            if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                if !filename.starts_with(&self.run_name) || !filename.ends_with(".safetensors") {
-                    continue;
-                }
-                // Enforce suffix filter if provided.
-                if let Some(sfx) = suffix {
-                    let expect = format!(".{}.", sfx);
-                    if !filename.contains(&expect) {
-                        continue;
-                    }
-                }
-                if let Some(after_prefix) =
-                    filename.strip_prefix(&format!("{}_iter_", self.run_name))
-                    && let Some(before_ext) = after_prefix.strip_suffix(".safetensors")
-                {
-                    let digits: String = before_ext
-                        .chars()
-                        .take_while(|c| c.is_ascii_digit())
-                        .collect();
-                    if !digits.is_empty()
-                        && let Ok(iteration) = digits.parse::<usize>()
-                        && iteration > latest_iteration
-                    {
-                        latest_iteration = iteration;
-                        latest_path = Some(path.clone());
-                    }
+            let filename = entry.file_name();
+            if let Some(name) = filename.to_str()
+                && let Some(stem) = name.strip_prefix(&prefix)
+                && let Some(stem) = stem.strip_suffix(CHECKPOINT_EXTENSION)
+            {
+                // Older checkpoints also use unpadded numbers. Read the leading digits.
+                let digits = stem.bytes().take_while(u8::is_ascii_digit).count();
+                if let Ok(iteration) = stem[..digits].parse() {
+                    visit(name, iteration, entry);
                 }
             }
         }
-
-        Ok(latest_path.map(|path| (path, latest_iteration)))
+        Ok(())
     }
 
     /// Loads checkpoint data from a specific file into a VarMap.
@@ -351,47 +304,22 @@ impl Checkpointer {
     /// multiple checkpoint files exist per iteration.
     ///
     /// Called automatically by `checkpoint_item` when `keep_all` is false.
-    fn cleanup_old_checkpoints(&self, _current_iteration: usize) -> Result<()> {
-        let mut checkpoints: std::collections::HashMap<usize, Vec<PathBuf>> =
-            std::collections::HashMap::new();
+    fn cleanup_old_checkpoints(&self) -> Result<()> {
+        let mut groups: BTreeMap<usize, Vec<PathBuf>> = BTreeMap::new();
+        self.visit_checkpoints(|_, iteration, entry| {
+            groups.entry(iteration).or_default().push(entry.path());
+        })?;
 
-        for entry in fs::read_dir(&self.checkpoint_dir)? {
-            let entry = entry?;
-            let path = entry.path();
-
-            if let Some(filename) = path.file_name().and_then(|n| n.to_str())
-                && filename.starts_with(&self.run_name)
-                && filename.ends_with(".safetensors")
-                && let Some(after_prefix) =
-                    filename.strip_prefix(&format!("{}_iter_", self.run_name))
-                && let Some(before_ext) = after_prefix.strip_suffix(".safetensors")
-            {
-                let digits: String = before_ext
-                    .chars()
-                    .take_while(|c| c.is_ascii_digit())
-                    .collect();
-                if !digits.is_empty()
-                    && let Ok(iteration) = digits.parse::<usize>()
-                {
-                    checkpoints.entry(iteration).or_default().push(path.clone());
-                }
+        for path in groups
+            .into_values()
+            .rev()
+            .skip(self.max_checkpoints)
+            .flatten()
+        {
+            if let Err(error) = fs::remove_file(&path) {
+                eprintln!("Warning: Failed to remove old checkpoint {path:?}: {error}");
             }
         }
-
-        let mut iterations: Vec<usize> = checkpoints.keys().copied().collect();
-        iterations.sort_unstable_by(|a, b| b.cmp(a));
-
-        // Remove all files belonging to iterations beyond max_checkpoints
-        for &iter in iterations.iter().skip(self.max_checkpoints) {
-            if let Some(paths) = checkpoints.get(&iter) {
-                for path in paths {
-                    if let Err(e) = fs::remove_file(path) {
-                        eprintln!("Warning: Failed to remove old checkpoint {:?}: {}", path, e);
-                    }
-                }
-            }
-        }
-
         Ok(())
     }
 }
@@ -415,41 +343,181 @@ impl Checkpointable for VarMap {
         self.load(path)
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use candle_core::{DType, Device};
+    use candle_nn::Init;
+    use tempfile::tempdir;
 
     #[test]
-    fn test_checkpointer_creation() {
-        use std::env;
-        let temp_dir = env::temp_dir().join("test_checkpointer");
-        let checkpointer = Checkpointer::new(10, temp_dir.clone(), "test_run".to_string())
-            .expect("creating the checkpoint fixture must succeed in test_checkpointer_creation");
+    fn default_settings_create_the_run_directory_and_pad_iterations() -> Result<()> {
+        let temp = tempdir()?;
+        let dir = temp.path().join("checkpoints");
+        let run = Checkpointer::new(10, dir.clone(), "test_run".into())?;
 
-        assert_eq!(checkpointer.save_every, 10);
-        assert_eq!(checkpointer.run_name, "test_run");
-        assert!(temp_dir.exists());
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = std::fs::remove_dir_all(temp_dir);
+        assert_eq!(run.save_every, 10);
+        assert_eq!(run.run_name, "test_run");
+        assert!(dir.is_dir());
+        assert_eq!(
+            run.checkpoint_path(1000),
+            dir.join("test_run_iter_00001000.safetensors")
+        );
+        assert_eq!(
+            run.checkpoint_path_with(7, Some("best_"), Some("model")),
+            dir.join("best_test_run_iter_00000007.model.safetensors")
+        );
+        Ok(())
     }
 
     #[test]
-    fn test_checkpoint_path() {
-        use std::env;
-        let temp_dir = env::temp_dir().join("test_checkpointer2");
-        let checkpointer = Checkpointer::new(10, temp_dir.clone(), "test_run".to_string())
-            .expect("creating the checkpoint fixture must succeed in test_checkpoint_path");
+    fn latest_distinguishes_models_from_optimizer_and_filtered_files() -> Result<()> {
+        let temp = tempdir()?;
+        let dir = temp.path();
+        let run = Checkpointer::new(1, dir.into(), "run".into())?;
+        for name in [
+            "run_iter_0.safetensors",
+            "run_iter_.safetensors",
+            "run_iter_oops1.safetensors",
+            "run_iter_9999999999999999999999999.safetensors",
+            "run_iter_20.safetensors.partial",
+            "runner_iter_21.safetensors",
+            "best_run_iter_22.safetensors",
+        ] {
+            fs::write(dir.join(name), [])?;
+        }
+        assert_eq!(run.latest_checkpoint()?, None);
+        assert_eq!(run.latest_checkpoint_filtered(None)?, None);
 
-        let path = checkpointer.checkpoint_path(1000);
-        let expected = temp_dir.join("test_run_iter_00001000.safetensors");
-        assert_eq!(path, expected);
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = std::fs::remove_dir_all(temp_dir);
+        let model = dir.join("run_iter_10.model.best.safetensors");
+        let optimizer = run.checkpoint_path_with(11, None, Some("optimizer"));
+        for file in [&model, &optimizer, &dir.join("run_iter_9.safetensors")] {
+            fs::write(file, [])?;
+        }
+        assert_eq!(run.latest_checkpoint()?, Some((model.clone(), 10)));
+        assert_eq!(
+            run.latest_checkpoint_filtered(Some("best"))?,
+            Some((model, 10))
+        );
+        assert_eq!(run.latest_checkpoint_filtered(Some("opt"))?, None);
+        assert_eq!(
+            run.latest_checkpoint_filtered(Some("optimizer"))?,
+            Some((optimizer.clone(), 11))
+        );
+        assert_eq!(run.latest_checkpoint_filtered(None)?, Some((optimizer, 11)));
+        temp.close()?;
+        assert_eq!(run.latest_checkpoint()?, None);
+        assert_eq!(run.latest_checkpoint_filtered(None)?, None);
+        Ok(())
+    }
+
+    #[test]
+    fn restore_loads_model_weights_even_when_optimizer_is_newer() -> Result<()> {
+        let temp = tempdir()?;
+        let run = Checkpointer::new(1, temp.path().into(), "run".into())?;
+        let mut restored = VarMap::new();
+        let weight = |vars: &VarMap, value| {
+            vars.get((), "weight", Init::Const(value), DType::F32, &Device::Cpu)
+        };
+        let restored_weight = weight(&restored, 0.0)?;
+        assert_eq!(run.load_latest_checkpoint(&mut restored)?, None);
+        for (iteration, value, suffix) in [(2, 17.0, None), (3, 23.0, Some("optimizer"))] {
+            let vars = VarMap::new();
+            let _ = weight(&vars, value)?;
+            run.force_checkpoint_item(iteration, &vars, None, suffix)?;
+        }
+        assert_eq!(run.load_latest_checkpoint(&mut restored)?, Some(2));
+        assert_eq!(restored_weight.to_scalar::<f32>()?, 17.0);
+        let loaded = run.load_item_latest(&mut restored, Some("optimizer"))?;
+        assert_eq!(
+            loaded,
+            Some((run.checkpoint_path_with(3, None, Some("optimizer")), 3))
+        );
+        assert_eq!(restored_weight.to_scalar::<f32>()?, 23.0);
+        Ok(())
+    }
+
+    #[test]
+    fn retention_operates_on_complete_iterations_of_one_run() -> Result<()> {
+        let temp = tempdir()?;
+        let dir = temp.path();
+        let run =
+            Checkpointer::new_with_options(2, dir.into(), "run".into(), false, 2, None, None)?;
+        let other = [
+            "runner_iter_1.safetensors",
+            "run_iter_invalid.safetensors",
+            "run_iter_1.safetensors.tmp",
+        ];
+        for name in other {
+            fs::write(dir.join(name), b"untouched")?;
+        }
+        let vars = VarMap::new();
+        for iteration in [0, 8, 10, 2] {
+            for suffix in [None, Some("optimizer")] {
+                run.force_checkpoint_item(iteration, &vars, None, suffix)?;
+            }
+        }
+        assert!(!run.checkpoint_item(0, &vars, None, None)?);
+        assert!(!run.checkpoint_item(11, &vars, None, None)?);
+        assert!(!run.checkpoint_path(11).exists());
+        assert!(run.checkpoint_path(0).exists());
+        assert!(run.checkpoint_item(12, &vars, None, None)?);
+        for iteration in [0, 2, 8, 10, 12] {
+            assert_eq!(run.checkpoint_path(iteration).exists(), iteration >= 10);
+            assert_eq!(
+                run.checkpoint_path_with(iteration, None, Some("optimizer"))
+                    .exists(),
+                iteration == 10
+            );
+        }
+        for name in other {
+            assert_eq!(fs::read(dir.join(name))?, b"untouched");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn keep_all_overrides_the_retention_limit() -> Result<()> {
+        let temp = tempdir()?;
+        let run = Checkpointer::new_with_options(
+            1,
+            temp.path().into(),
+            "run".into(),
+            true,
+            1,
+            None,
+            None,
+        )?;
+        for iteration in 1..=3 {
+            assert!(run.checkpoint_item(iteration, &VarMap::new(), None, None)?);
+        }
+        assert!(run.checkpoint_path(1).exists());
+        assert_eq!(run.latest_checkpoint()?, Some((run.checkpoint_path(3), 3)));
+        Ok(())
+    }
+
+    #[test]
+    fn named_and_unnamed_optimizer_parameters_have_the_same_order() -> Result<()> {
+        let vars = VarMap::new();
+        for (name, value) in [("z", 3.0), ("a", 1.0), ("b", 2.0)] {
+            let _ = vars.get((), name, Init::Const(value), DType::F32, &Device::Cpu)?;
+        }
+        let named = sorted_named_vars(&vars);
+        assert_eq!(
+            named
+                .iter()
+                .map(|(name, _)| name.as_str())
+                .collect::<Vec<_>>(),
+            ["a", "b", "z"]
+        );
+        assert_eq!(
+            sorted_vars(&vars)
+                .iter()
+                .map(|v| v.id())
+                .collect::<Vec<_>>(),
+            named.iter().map(|(_, v)| v.id()).collect::<Vec<_>>()
+        );
+        Ok(())
     }
 }
