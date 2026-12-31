@@ -15,6 +15,7 @@ use crate::admissibility::{board_height_spread, board_is_admissible, board_surfa
 use crate::config::SolverConfig;
 use tetris_playground::bag_graph::PackedPlacement;
 use tetris_playground::bags::{PIECES_PER_BAG, next_bag_state, piece_branches};
+use tetris_playground::components::visit_strongly_connected_components;
 
 pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
@@ -2943,15 +2944,27 @@ impl ProofSolver {
             .map(|(id, _)| BagNodeId::try_from(id).expect("node IDs are checked when interned"))
     }
 
+    fn live_piece(&self, bag: &BagNode, draw: TetrisPiece) -> Option<&PieceNode> {
+        let id = bag.piece_nodes[draw.index() as usize]?;
+        let piece = &self.piece_nodes[id as usize];
+        (piece.resolution == NodeResolution::Won).then_some(piece)
+    }
+
     fn has_reply_in(&self, bag: &BagNode, draw: TetrisPiece, target: &[BridgeDepth]) -> bool {
-        bag.piece_nodes[draw.index() as usize].is_some_and(|id| {
-            let piece = &self.piece_nodes[id as usize];
-            piece.resolution == NodeResolution::Won
-                && piece
-                    .children
-                    .iter()
-                    .any(|child| target[child.succ as usize].is_some())
+        self.live_piece(bag, draw).is_some_and(|piece| {
+            piece
+                .children
+                .iter()
+                .any(|child| target[child.succ as usize].is_some())
         })
+    }
+
+    fn all_draws_reach(&self, id: BagNodeId, target: &[BridgeDepth]) -> bool {
+        let bag = &self.bag_nodes[id as usize];
+        bag.key
+            .bag
+            .iter_pieces()
+            .all(|draw| self.has_reply_in(bag, draw, target))
     }
 
     /// One layer adds bags with a reply into the previous layers for *every* draw.
@@ -2971,12 +2984,7 @@ impl ProofSolver {
         // A shortest bridge cannot be longer than the number of distinct bag IDs.
         for depth in 1..=u32::try_from(max_depth).unwrap_or(u32::MAX) {
             pending.retain(|&id| {
-                let bag = &self.bag_nodes[id as usize];
-                let reaches = bag
-                    .key
-                    .bag
-                    .iter_pieces()
-                    .all(|draw| self.has_reply_in(bag, draw, target));
+                let reaches = self.all_draws_reach(id, target);
                 if reaches {
                     layer.push(id);
                 }
@@ -3003,124 +3011,24 @@ impl ProofSolver {
             return Ok(None);
         }
 
-        let mut id_to_pos = vec![None; self.bag_nodes.len()];
-        for (pos, &bag_id) in expanded_live.iter().enumerate() {
-            id_to_pos[bag_id as usize] = Some(pos);
-        }
-
-        let mut adjacency = vec![Vec::<usize>::new(); expanded_live.len()];
-        let mut reverse = vec![Vec::<usize>::new(); expanded_live.len()];
-        for (pos, &bag_id) in expanded_live.iter().enumerate() {
-            let bag = &self.bag_nodes[bag_id as usize];
-            let mut succs = Vec::new();
-            for branch in piece_branches(bag.key.bag) {
-                let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                    continue;
-                };
-                let piece = &self.piece_nodes[piece_id as usize];
-                if piece.resolution == NodeResolution::Lost {
-                    continue;
-                }
-                for child in &piece.children {
-                    if self.bag_nodes[child.succ as usize].expanded
-                        && self.bag_nodes[child.succ as usize].resolution == NodeResolution::Won
-                        && let Some(next_pos) = id_to_pos[child.succ as usize]
-                    {
-                        succs.push(next_pos);
-                    }
-                }
+        let mut candidates = Vec::new();
+        let mut target = vec![None; self.bag_nodes.len()];
+        let (bags, pieces) = self.visit_bag_components(&expanded_live, |component| {
+            for &id in component {
+                target[id as usize] = Some(0);
             }
-            succs.sort_unstable();
-            succs.dedup();
-            for &next in &succs {
-                adjacency[pos].push(next);
-                reverse[next].push(pos);
+            if component
+                .iter()
+                .all(|&id| self.all_draws_reach(id, &target))
+            {
+                candidates.push(component.to_vec());
             }
-        }
-
-        let mut order = Vec::with_capacity(expanded_live.len());
-        let mut seen = vec![false; expanded_live.len()];
-        for start in 0..expanded_live.len() {
-            if seen[start] {
-                continue;
+            for &id in component {
+                target[id as usize] = None;
             }
-            let mut stack = vec![(start, 0usize)];
-            seen[start] = true;
-            while let Some((node, edge_idx)) = stack.pop() {
-                if edge_idx < adjacency[node].len() {
-                    stack.push((node, edge_idx + 1));
-                    let next = adjacency[node][edge_idx];
-                    if !seen[next] {
-                        seen[next] = true;
-                        stack.push((next, 0));
-                    }
-                } else {
-                    order.push(node);
-                }
-            }
-        }
-
-        let mut comp_index = vec![usize::MAX; expanded_live.len()];
-        let mut components = Vec::<Vec<usize>>::new();
-        for &start in order.iter().rev() {
-            if comp_index[start] != usize::MAX {
-                continue;
-            }
-            let comp_id = components.len();
-            let mut stack = vec![start];
-            let mut component = Vec::new();
-            comp_index[start] = comp_id;
-            while let Some(node) = stack.pop() {
-                component.push(node);
-                for &prev in &reverse[node] {
-                    if comp_index[prev] == usize::MAX {
-                        comp_index[prev] = comp_id;
-                        stack.push(prev);
-                    }
-                }
-            }
-            components.push(component);
-        }
-
-        self.search.largest_scc_bags = self
-            .search
-            .largest_scc_bags
-            .max(components.iter().map(Vec::len).max().unwrap_or(0));
-
-        let mut candidates = Vec::<Vec<BagNodeId>>::new();
-        let mut component_set = vec![None; self.bag_nodes.len()];
-        for component in components {
-            let component_bags = component
-                .into_iter()
-                .map(|pos| expanded_live[pos])
-                .collect::<Vec<_>>();
-            for &id in &component_bags {
-                component_set[id as usize] = Some(0);
-            }
-            let mut closed = true;
-            let mut piece_count = 0usize;
-            for &bag_id in &component_bags {
-                let bag = &self.bag_nodes[bag_id as usize];
-                for draw in bag.key.bag.iter_pieces() {
-                    piece_count += 1;
-                    if !self.has_reply_in(bag, draw, &component_set) {
-                        closed = false;
-                        break;
-                    }
-                }
-                if !closed {
-                    break;
-                }
-            }
-            for &id in &component_bags {
-                component_set[id as usize] = None;
-            }
-            self.search.largest_scc_pieces = self.search.largest_scc_pieces.max(piece_count);
-            if closed {
-                candidates.push(component_bags);
-            }
-        }
-
+        });
+        self.search.largest_scc_bags = self.search.largest_scc_bags.max(bags);
+        self.search.largest_scc_pieces = self.search.largest_scc_pieces.max(pieces);
         self.search.candidate_core_count += candidates.len();
         self.search.core_certification_secs += certification_start.elapsed().as_secs_f64();
 
@@ -3128,10 +3036,12 @@ impl ProofSolver {
             return Ok(None);
         }
 
+        // Try larger cores first. Preserve reverse DFS completion order on ties.
+        candidates.reverse();
         candidates.sort_by_key(|bags| std::cmp::Reverse(bags.len()));
         let bridge_start = Instant::now();
         for core_bags in candidates {
-            let mut target = vec![None; self.bag_nodes.len()];
+            target.fill(None);
             for &bag_id in &core_bags {
                 target[bag_id as usize] = Some(0);
             }
@@ -3178,7 +3088,7 @@ impl ProofSolver {
             }
             member_bags.push(bag_id);
             signatures.insert(Self::board_signature_for(board));
-            member_piece_count += piece_branches(bag_key).count();
+            member_piece_count += usize::from(bag_key.count());
         }
 
         let mut member_set = vec![None; self.bag_nodes.len()];
@@ -3199,7 +3109,7 @@ impl ProofSolver {
         self.search.core_certification_secs += member_start.elapsed().as_secs_f64();
 
         let (largest_template_scc_bags, largest_template_scc_pieces) =
-            self.compute_member_scc_metrics(&member_bags, &member_set);
+            self.visit_bag_components(&member_bags, |_| {});
 
         let mut target = member_set;
         if family_closed {
@@ -3250,88 +3160,54 @@ impl ProofSolver {
         Ok(result)
     }
 
-    fn compute_member_scc_metrics(
+    /// Visit the graph induced by the selected bags. Count all possible draws in
+    /// a component, even if the caller stops checking closure at the first failure.
+    fn visit_bag_components(
         &self,
-        member_bags: &[BagNodeId],
-        member_set: &[BridgeDepth],
+        members: &[BagNodeId],
+        mut visit: impl FnMut(&[BagNodeId]),
     ) -> (usize, usize) {
-        if member_bags.is_empty() {
+        if members.is_empty() {
             return (0, 0);
         }
-        let mut id_to_pos = vec![None; self.bag_nodes.len()];
-        for (pos, &bag_id) in member_bags.iter().enumerate() {
-            id_to_pos[bag_id as usize] = Some(pos);
+        let mut positions = vec![None; self.bag_nodes.len()];
+        for (pos, &id) in members.iter().enumerate() {
+            positions[id as usize] = Some(pos);
         }
-        let mut adjacency = vec![Vec::<usize>::new(); member_bags.len()];
-        let mut reverse = vec![Vec::<usize>::new(); member_bags.len()];
-        for (pos, &bag_id) in member_bags.iter().enumerate() {
-            let bag = &self.bag_nodes[bag_id as usize];
-            for branch in piece_branches(bag.key.bag) {
-                let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                    continue;
-                };
-                let piece = &self.piece_nodes[piece_id as usize];
-                for child in &piece.children {
-                    if member_set[child.succ as usize].is_some()
-                        && let Some(next_pos) = id_to_pos[child.succ as usize]
-                    {
-                        adjacency[pos].push(next_pos);
-                        reverse[next_pos].push(pos);
-                    }
+        let mut edges = Vec::with_capacity(members.len());
+        for &id in members {
+            let bag = &self.bag_nodes[id as usize];
+            let mut successors = Vec::new();
+            for draw in bag.key.bag.iter_pieces() {
+                if let Some(piece) = self.live_piece(bag, draw) {
+                    successors.extend(
+                        piece
+                            .children
+                            .iter()
+                            .filter_map(|c| positions[c.succ as usize]),
+                    );
                 }
             }
-            adjacency[pos].sort_unstable();
-            adjacency[pos].dedup();
+            successors.sort_unstable();
+            successors.dedup();
+            edges.push(successors);
         }
+        drop(positions);
 
-        let mut order = Vec::with_capacity(member_bags.len());
-        let mut seen = vec![false; member_bags.len()];
-        for start in 0..member_bags.len() {
-            if seen[start] {
-                continue;
-            }
-            let mut stack = vec![(start, 0usize)];
-            seen[start] = true;
-            while let Some((node, edge_idx)) = stack.pop() {
-                if edge_idx < adjacency[node].len() {
-                    stack.push((node, edge_idx + 1));
-                    let next = adjacency[node][edge_idx];
-                    if !seen[next] {
-                        seen[next] = true;
-                        stack.push((next, 0));
-                    }
-                } else {
-                    order.push(node);
-                }
-            }
-        }
-
-        let mut comp_index = vec![usize::MAX; member_bags.len()];
-        let mut largest_bags = 0usize;
-        let mut largest_pieces = 0usize;
-        for &start in order.iter().rev() {
-            if comp_index[start] != usize::MAX {
-                continue;
-            }
-            let comp_id = start;
-            let mut stack = vec![start];
-            comp_index[start] = comp_id;
-            let mut bag_count = 0usize;
-            let mut piece_count = 0usize;
-            while let Some(node) = stack.pop() {
-                bag_count += 1;
-                piece_count +=
-                    piece_branches(self.bag_nodes[member_bags[node] as usize].key.bag).count();
-                for &prev in &reverse[node] {
-                    if comp_index[prev] == usize::MAX {
-                        comp_index[prev] = comp_id;
-                        stack.push(prev);
-                    }
-                }
-            }
-            largest_bags = largest_bags.max(bag_count);
-            largest_pieces = largest_pieces.max(piece_count);
-        }
+        let mut largest_bags = 0;
+        let mut largest_pieces = 0;
+        let mut bags = Vec::new();
+        visit_strongly_connected_components(&edges, |component| {
+            bags.clear();
+            bags.extend(component.iter().map(|&pos| members[pos]));
+            let pieces = bags
+                .iter()
+                .map(|&id| usize::from(self.bag_nodes[id as usize].key.bag.count()))
+                .sum();
+            largest_bags = largest_bags.max(bags.len());
+            largest_pieces = largest_pieces.max(pieces);
+            visit(&bags);
+        });
         (largest_bags, largest_pieces)
     }
 
@@ -6157,6 +6033,50 @@ mod tests {
                 ..SolveOptions::default()
             },
         )
+    }
+
+    #[test]
+    fn core_first_counts_every_draw_even_when_the_component_is_open() -> Result<()> {
+        let mut solver = bridge_graph(2);
+        solver.bag_nodes[0].key.bag = TetrisPieceBagState::full();
+        solver.piece_nodes[0].key.bag = TetrisPieceBagState::full();
+        solver.solve_mode = SolveMode::CoreFirst;
+        let now = Instant::now();
+        assert!(solver.try_build_core_first_result(now, now)?.is_none());
+        assert_eq!(solver.search.candidate_core_count, 0);
+        assert_eq!(solver.search.largest_scc_bags, 1);
+        assert_eq!(solver.search.largest_scc_pieces, PIECES_PER_BAG);
+        Ok(())
+    }
+
+    #[test]
+    fn core_first_checks_closed_components_in_stable_order() -> Result<()> {
+        // Two singleton cores. The first reply from the root leads to 0, so DFS
+        // finishes 0 before 2. The original core-first tie rule tries 2 first.
+        let mut solver = bridge_graph(1);
+        solver.solve_mode = SolveMode::CoreFirst;
+        solver.piece_nodes[1].children.insert(
+            0,
+            PieceChild {
+                placement: 1,
+                succ: 0,
+            },
+        );
+        solver.piece_nodes[2].children[0].succ = 2;
+        let now = Instant::now();
+        let result = solver
+            .try_build_core_first_result(now, now)?
+            .expect("reachable core");
+        assert_eq!(result.metrics.search.candidate_core_count, 2);
+        assert_eq!(result.bag_nodes.len(), 2);
+        assert_eq!(result.bag_nodes[1].key, solver.bag_nodes[2].key);
+        assert_eq!(
+            result.root_result.best_action[TetrisPiece::O.index() as usize],
+            Some(0)
+        );
+        assert!(result.metrics.search.closed_core_found);
+        assert!(verify_proof(&result).is_clean());
+        Ok(())
     }
 
     #[test]

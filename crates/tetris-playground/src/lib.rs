@@ -27,6 +27,7 @@
 pub mod atlas_explorer;
 pub mod bag_graph;
 pub mod bags;
+pub mod components;
 pub mod five_bag;
 #[cfg(feature = "rocksdb-backend")]
 pub mod frontier;

@@ -62,6 +62,8 @@ result at the empty/full-bag seed must include verified closure over every legal
 Node, edge and dependency counts describe the exported graph. Cache, expansion and timing
 statistics cover all search work, including states outside an extracted winning set. Template
 statistics describe the sampled family even when its closure remains unresolved.
+The largest strongly connected component (SCC) counts are separate maxima for bag nodes
+and for all their possible draws, even when a component fails the closure check.
 
 ## Modules
 
@@ -70,6 +72,7 @@ statistics describe the sampled family even when its closure remains unresolved.
 | `main.rs` | CLI, result reporting, verification orchestration, exports |
 | `config.rs` | Board admissibility and root-state configuration |
 | `admissibility.rs` | Concrete admissibility checks |
+| [`components.rs`](../../../components.rs) | Iterative traversal of strongly connected components |
 | [`bags.rs`](../../../bags.rs), [`bag_graph.rs`](../../../bag_graph.rs) | Draw order, refill rules and shared flat graph records |
 | `proof.rs` | Current proof-graph search, solve modes, witness and resolution checks |
 | `verifier.rs` | Concrete engine replay verification |
