@@ -42,6 +42,9 @@ room for the tip even on diagonal branches or tall stacks.
 Each thumbnail shows the landing before compaction. Translucent gray
 bands mark the rows in the move’s clear mask. The game keeps the
 landing ghost, and Network thumbnails show settled destinations.
+The [board painter](../src/ui/board-view.ts) uses one landing for the
+ghost and the fall. It prepares the compacted shapes only on the first
+frame after the flash, so a hover never builds them.
 During autoplay and single drops, Interactive emphasizes only the first
 arrow for the piece in play, with a bold letter and a tinted landing.
 The same letter lights up in **Remaining bag** so the draw stays legible

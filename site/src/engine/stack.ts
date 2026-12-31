@@ -41,15 +41,19 @@ export function landing(edge: Edge) {
 
 export function settle(stack: Block[], edge: Edge): Block[] {
   const blocks = [...stack, landing(edge)];
-  if (!edge.fullRows) return blocks;
+  return edge.fullRows ? clearBlocks(blocks, edge.fullRows) : blocks;
+}
+
+/** Compact an already landed stack, preserving each cell's original color. */
+export function clearBlocks(blocks: Block[], fullRows: number): Block[] {
   const result: Block[] = [];
   for (const block of blocks) {
     const cells: Cell[] = [];
     for (const [col, row] of block.cells) {
       const bit = 1 << row;
-      if (edge.fullRows & bit) continue;
+      if (fullRows & bit) continue;
       let y = row;
-      for (let below = edge.fullRows & (bit - 1); below; below &= below - 1) y--;
+      for (let below = fullRows & (bit - 1); below; below &= below - 1) y--;
       cells.push([col, y]);
     }
     if (cells.length) result.push({ piece: block.piece, cells });

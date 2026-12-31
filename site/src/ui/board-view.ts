@@ -1,6 +1,6 @@
 import { COLUMNS, ROWS } from '../engine/board';
 import type { Edge } from '../engine/routes';
-import { landing, settle, type Block } from '../engine/stack';
+import { clearBlocks, landing, type Block } from '../engine/stack';
 import { fill, outline } from './outline';
 import { timeline } from './timeline';
 import { type Palette, PIECE_COLOR } from './tokens';
@@ -46,8 +46,9 @@ export function boardView(
       settled.forEach(paint);
     };
 
-  const live = paths(landing(edge));
-  const frame = timeline(edge);
+  const block = landing(edge);
+  const live = paths(block);
+  const frame = timeline(block, edge.lines);
   // A preview never reaches row compaction. Defer those paths until the
   // flash finishes and reuse them for the rest of the animation.
   let after: ReturnType<typeof paths>[] | undefined;
@@ -55,7 +56,7 @@ export function boardView(
     ctx.clearRect(0, -ROWS, COLUMNS, ROWS);
     const moment = frame(time);
     if (moment.settled && edge.fullRows) {
-      after ??= settle(stack, edge).map(paths);
+      after ??= clearBlocks([...stack, block], edge.fullRows).map(paths);
       return after.forEach(paint);
     }
     settled.forEach(paint);

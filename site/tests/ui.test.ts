@@ -5,14 +5,15 @@ import { stateId } from '../src/engine/state-id';
 import { Family } from '../src/engine/family';
 import { project, network } from '../src/engine/network';
 import { actions, PIECES, rustDegrees } from '../src/engine/pieces';
-import { placement, type Edge } from '../src/engine/routes';
+import { placement } from '../src/engine/routes';
 import { Session } from '../src/engine/session';
-import { landing, settle, type Block } from '../src/engine/stack';
+import { landing, occupied, settle, type Block } from '../src/engine/stack';
+import { boardView } from '../src/ui/board-view';
 import { Clock } from '../src/ui/clock';
 import { arrow } from '../src/ui/arrows';
 import { outline } from '../src/ui/outline';
-import { BEAT, LAND, stepDuration, timeline, turnTiming } from '../src/ui/timeline';
-import { PIECE_COLOR } from '../src/ui/tokens';
+import { BEAT, LAND, timeline, turnTiming } from '../src/ui/timeline';
+import { PALETTES, PIECE_COLOR } from '../src/ui/tokens';
 import { loadGame, readGaps } from './fixture';
 
 const family = Family.decode(readGaps());
@@ -21,7 +22,6 @@ test('every color and cell survives replay, clears and undo', () => {
   let state = initState();
   let stack: Block[] = [];
   const seen = new Set<string>();
-  let clear: Edge | undefined;
   const session = new Session(family);
   for (const [i, move] of loadGame().entries()) {
     const { piece, column, degrees, columns } = move;
@@ -33,7 +33,6 @@ test('every color and cell survives replay, clears and undo', () => {
     seen.add(PIECE_COLOR[landed.piece]);
     expect(landed.cells).toHaveLength(4);
     expect(landed.piece).toBe(piece);
-    if (edge.lines) clear = edge;
     stack = settle(stack, edge);
     const board = new Uint32Array(10);
     for (const block of stack) {
@@ -54,17 +53,27 @@ test('every color and cell survives replay, clears and undo', () => {
     state = edge.after;
   }
   expect(seen.size).toBe(PIECES.length);
-  expect(clear).toBeDefined();
-  const at = timeline(clear!);
-  expect(at(0).offset).toBeGreaterThan(0);
+}, 60_000);
+
+test.each([0, 1, 2, 3, 4])('landing and frame timing for %i cleared rows', (lines) => {
+  const state = initState();
+  state.board.fill((1 << lines) - 1, 1);
+  const edge = placement(stateId(state), draw(state, 'I')!, { rotation: 1, column: 0 });
+  expect(edge.lines).toBe(lines);
+  const at = timeline(landing(edge), edge.lines);
+  const clear = LAND + (lines ? BEAT.flash : 0);
+  expect(at(0).offset).toBe(16);
   expect(at(16).offset).toBeLessThan(at(0).offset);
-  expect(at(LAND)).toEqual({ offset: 0, flash: true, settled: false });
-  expect(at(LAND + BEAT.flash)).toEqual({ offset: 0, flash: false, settled: true });
-  expect(at(stepDuration(clear!)).settled).toBe(true);
-  const normal = turnTiming(clear!, 1);
-  expect(at(normal.frame(LAND)).flash).toBe(true);
+  expect(at(LAND - 1).flash).toBe(false);
+  expect(at(LAND)).toEqual({ offset: 0, flash: lines > 0, settled: lines === 0 });
+  expect(at(clear - 1).settled).toBe(false);
+  expect(at(clear - 1).flash).toBe(lines > 0);
+  expect(at(clear)).toEqual({ offset: 0, flash: false, settled: true });
+  const normal = turnTiming(edge, 1);
+  expect(normal.duration).toBe(clear + BEAT.rest);
+  expect(at(normal.frame(LAND)).flash).toBe(lines > 0);
   for (const rate of [4, 8]) {
-    const fast = turnTiming(clear!, rate);
+    const fast = turnTiming(edge, rate);
     expect(fast.wait).toBeGreaterThan(0);
     expect(fast.wait + fast.duration).toBe(normal.wait + normal.duration);
     expect(fast.duration / rate).toBeGreaterThanOrEqual(60);
@@ -72,7 +81,43 @@ test('every color and cell survives replay, clears and undo', () => {
       expect(at(fast.frame(time)).flash).toBe(false);
     expect(at(fast.frame(fast.duration)).settled).toBe(true);
   }
-}, 60_000);
+});
+
+test('the painter compacts once after the flash and can still replay the landing', () => {
+  const state = initState();
+  state.board.fill(0b0101, 1);
+  const edge = placement(stateId(state), draw(state, 'I')!, { rotation: 1, column: 0 });
+  const stack = [{ piece: null, cells: occupied(state.board) }];
+  const paths: string[] = [];
+  class Path2D {
+    constructor(readonly d: string) {
+      paths.push(d);
+    }
+  }
+  using _browser = browserGlobals({ devicePixelRatio: 1, Path2D });
+  const fill = vi.fn();
+  const flash = vi.fn();
+  const noop = () => {};
+  const context = {
+    fill, fillRect: flash, strokeRect: noop, setTransform: noop, clearRect: noop,
+    save: noop, translate: noop, restore: noop, stroke: noop,
+  };
+  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+  const paint = boardView(canvas, 100, PALETTES.light, stack, edge);
+  paint(0);
+  expect(paths).toHaveLength(4); // Fill and outline for just the stack and the falling piece.
+  expect(flash).not.toHaveBeenCalled();
+  paint(LAND);
+  expect(flash.mock.calls).toEqual([[0, -1, 10, 1], [0, -3, 10, 1]]);
+  expect(paths).toHaveLength(4);
+  const landed = fill.mock.lastCall![0];
+  paint(LAND + BEAT.flash);
+  expect(fill.mock.lastCall![0].d).toBe('M0 -1h1v1h-1ZM0 -2h1v1h-1Z');
+  paint(LAND + BEAT.flash + BEAT.rest);
+  paint(LAND);
+  expect(fill.mock.lastCall![0]).toBe(landed);
+  expect(paths).toHaveLength(6); // Only two surviving I cells remain after compaction.
+});
 
 test('the boundary excludes both sides of a shared edge', () => {
   const square = outline([

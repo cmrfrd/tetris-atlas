@@ -1,6 +1,6 @@
 import { ROWS } from '../engine/board';
 import type { Edge } from '../engine/routes';
-import { landing } from '../engine/stack';
+import type { Block } from '../engine/stack';
 
 export const BEAT = { flash: 85, rest: 20 } as const;
 export const LAND = 155;
@@ -8,14 +8,13 @@ const FAST_SPEED = 4;
 const MIN_DROP_MS = 65;
 const DWELL = 540;
 
-export function stepDuration(step: Edge): number {
-  return LAND + (step.lines ? BEAT.flash : 0) + BEAT.rest;
+function clearTime(lines: number) {
+  return LAND + (lines ? BEAT.flash : 0);
 }
 
-export function timeline(step: Edge) {
-  const live = landing(step);
-  const start = ROWS - 1 - Math.max(...live.cells.map(([, y]) => y));
-  const clear = LAND + (step.lines ? BEAT.flash : 0);
+export function timeline(block: Block, lines: number) {
+  const start = ROWS - 1 - Math.max(...block.cells.map(([, y]) => y));
+  const clear = clearTime(lines);
   return (time: number) => {
     const fall = Math.min(1, Math.max(0, time / LAND));
     return {
@@ -29,7 +28,7 @@ export function timeline(step: Edge) {
 /** Borrow time from the reading pause to keep a fast drop visible for
  * several frames without changing the total turn length. */
 export function turnTiming(step: Edge, speed: number) {
-  const duration = stepDuration(step);
+  const duration = clearTime(step.lines) + BEAT.rest;
   if (speed < FAST_SPEED) return { wait: DWELL, duration, frame: (time: number) => time };
 
   const flight = MIN_DROP_MS * speed;
