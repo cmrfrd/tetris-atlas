@@ -23,6 +23,10 @@ Rollout falsification samples continuations and does not exhaust the adversary's
 Optimistic representative selection or ignored unknown successors can leave spurious candidates;
 concrete closure, transition replay, and empty-seed reachability remain separate obligations.
 
+Incremental reports count only strongly connected components that contain a cycle.
+A single vertex qualifies only with a self-loop. Cycle IDs follow graph traversal
+order within each report. A cycle in the sampled graph still needs a closure check.
+
 ## Constraints
 
 - Configurable bucket sizes for height, holes, roughness

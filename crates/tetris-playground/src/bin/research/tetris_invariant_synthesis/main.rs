@@ -17,6 +17,7 @@ use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPieceBagState,
     TetrisPiecePlacement,
 };
+use tetris_playground::components::visit_strongly_connected_components;
 
 #[derive(Parser, Debug, Clone)]
 #[command(name = "tetris-invariant-synthesis")]
@@ -319,7 +320,7 @@ fn run_tetris_invariant_incremental(cli: Cli) {
         let coverage =
             compute_transition_coverage(&model, &best_round_cfg, cli.unknown_successor_policy);
         let graph = build_policy_graph(&model, &solved, &policy, &best_round_cfg);
-        let sccs = strongly_connected_components(&graph, solved.kept_states.len());
+        let sccs = cyclic_components(&graph.edges);
         let empty_abs = abstract_state(
             ConcreteState {
                 board: TetrisBoard::<10, 20>::new(),
@@ -1151,68 +1152,14 @@ fn build_policy_graph(
     }
 }
 
-fn strongly_connected_components(graph: &PolicyGraph, kept_len: usize) -> Vec<Vec<usize>> {
-    if kept_len == 0 {
-        return Vec::new();
-    }
-    struct TarjanCtx {
-        index_counter: usize,
-        indices: Vec<Option<usize>>,
-        lowlink: Vec<usize>,
-        stack: Vec<usize>,
-        on_stack: Vec<bool>,
-        sccs: Vec<Vec<usize>>,
-    }
-    fn strongconnect(v: usize, graph: &PolicyGraph, ctx: &mut TarjanCtx) {
-        ctx.indices[v] = Some(ctx.index_counter);
-        ctx.lowlink[v] = ctx.index_counter;
-        ctx.index_counter += 1;
-        ctx.stack.push(v);
-        ctx.on_stack[v] = true;
-
-        for &w in &graph.edges[v] {
-            if ctx.indices[w].is_none() {
-                strongconnect(w, graph, ctx);
-                ctx.lowlink[v] = ctx.lowlink[v].min(ctx.lowlink[w]);
-            } else if ctx.on_stack[w] {
-                let w_idx = ctx.indices[w].expect("index exists");
-                ctx.lowlink[v] = ctx.lowlink[v].min(w_idx);
-            }
+fn cyclic_components(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    let mut cycles = Vec::new();
+    visit_strongly_connected_components(edges, |members| {
+        if members.len() > 1 || edges[members[0]].contains(&members[0]) {
+            cycles.push(members.to_vec());
         }
-
-        let v_idx = ctx.indices[v].expect("index exists");
-        if ctx.lowlink[v] == v_idx {
-            let mut component = Vec::new();
-            loop {
-                let w = ctx.stack.pop().expect("non-empty stack");
-                ctx.on_stack[w] = false;
-                component.push(w);
-                if w == v {
-                    break;
-                }
-            }
-            if component.len() > 1 || graph.edges[component[0]].contains(&component[0]) {
-                ctx.sccs.push(component);
-            }
-        }
-    }
-
-    let n = graph.nodes.len();
-    let mut ctx = TarjanCtx {
-        index_counter: 0,
-        indices: vec![None; n],
-        lowlink: vec![0; n],
-        stack: Vec::new(),
-        on_stack: vec![false; n],
-        sccs: Vec::new(),
-    };
-
-    for v in 0..n {
-        if ctx.indices[v].is_none() {
-            strongconnect(v, graph, &mut ctx);
-        }
-    }
-    ctx.sccs
+    });
+    cycles
 }
 
 #[allow(
@@ -1494,5 +1441,21 @@ fn falsify_with_rollouts(
         successes,
         failures,
         earliest_failure_step,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cyclic_components_ignore_isolated_states_and_preserve_candidate_ids() {
+        // Two cycles, an isolated vertex, a self-loop and one path between cycles.
+        let edges = vec![vec![1], vec![0, 2], vec![3], vec![2], vec![], vec![5]];
+        let mut cycles = cyclic_components(&edges);
+        for cycle in &mut cycles {
+            cycle.sort_unstable();
+        }
+        assert_eq!(cycles, [vec![2, 3], vec![0, 1], vec![5]]);
     }
 }
