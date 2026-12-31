@@ -357,7 +357,9 @@ instead of installing Chromium. Local browser tests start a private preview serv
 and write failures under `../artifacts/explorer/playwright` or
 `../artifacts/explorer/playwright-standalone`. The shared
 [browser fixture](tests/browser/fixtures.ts) checks for uncaught errors and
-alerts and blocks mail links across tabs.
+alerts and blocks mail links across tabs. For slow reads, use `holdRequests`
+to delay the next match or every match until the test callback returns.
+Await its `started` promise before asserting the pending state.
 Check contact and bug report addresses via their `href` without activating them.
 
 For a shorter timing check, run

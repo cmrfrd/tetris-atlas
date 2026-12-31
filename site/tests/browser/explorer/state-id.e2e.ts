@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { button, enabledPosition, positionInput, test } from '../fixtures';
+import { button, enabledPosition, holdRequests, positionInput, test } from '../fixtures';
 import { PARTITIONS } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
 import {
@@ -278,27 +278,15 @@ test(
 
     const rank = positionInput(page);
     await expect(rank).toHaveValue('1');
-    let release!: () => void;
-    const block = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route('**/atlas/layer-7', async (route) => {
-      await block;
-      await route.continue();
-    });
-    try {
+    await holdRequests(page, '**/atlas/layer-7', 'all', async (started) => {
       await button(page, 'Find by State ID').click();
       const input = page.getByRole('textbox', { name: 'State ID' });
       await input.fill('9CQZ');
-      const lookup = page.waitForRequest('**/atlas/layer-7');
       await input.press('Enter');
-      await lookup;
+      await started;
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
-    } finally {
-      release();
-    }
-    await page.unrouteAll({ behavior: 'wait' });
+    });
     await expect(rank).toHaveValue('1');
     expect(await checkIndexedBoard(page)).toBe(start);
     await expect(page.locator('.detail')).toHaveAttribute('data-live', 'true');

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { button, enabledPosition, test } from './fixtures';
+import { button, enabledPosition, holdRequests, test } from './fixtures';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
 import type { Manifest } from '../../src/engine/archive-format';
 import { checkIndexedBoard } from './board';
@@ -487,16 +487,9 @@ test('a pending draw keeps the confirmed board, family and page together until i
   const total = await page.locator('.address .total').textContent();
   const draw = page.locator('.choice[data-path="I"]');
   const target = await draw.getAttribute('data-target');
-  const gate = Promise.withResolvers<void>();
-  const files = '**/atlas/*.bin';
-  await page.route(files, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    const sent = page.waitForRequest(files);
+  await holdRequests(page, '**/atlas/*.bin', 'all', async (started) => {
     await draw.dispatchEvent('click');
-    await sent;
+    await started;
     await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('#ordinal')).toBeDisabled();
     expect(await detail.getAttribute('data-group')).toBe(family);
@@ -506,9 +499,11 @@ test('a pending draw keeps the confirmed board, family and page together until i
     await expect(page.locator('#board')).toHaveAttribute('data-state', parent);
     await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', parent);
     await expect(button(page, 'Play')).toBeDisabled();
-  } finally {
-    gate.resolve();
-  }
+    await expect(page.locator('.choice[aria-disabled="true"]')).toHaveCount(7);
+    await expect(page.locator('.choice[tabindex="0"], .draw:enabled')).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#board')).toHaveAttribute('data-state', parent);
+  });
   await expect(page.locator('#board')).toHaveAttribute('data-state', target!);
   await expect(detail).not.toHaveAttribute('data-group', family!);
   await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
@@ -530,24 +525,15 @@ test('Back cancels an indexed draw without consuming the previous visit or its b
   const parent = await checkIndexedBoard(page);
   const board = page.locator('#board');
   const back = button(page, 'Previous inspected position');
-  const gate = Promise.withResolvers<void>();
-  await page.route(layers, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    const sent = page.waitForRequest(layers);
+  await holdRequests(page, layers, 'all', async (started) => {
     await page.locator('.choice[data-path="I"]').dispatchEvent('click');
-    await sent;
+    await started;
     await expect(board).toHaveAttribute('aria-busy', 'true');
     await back.click();
     await expect(board).toHaveAttribute('aria-busy', 'false');
     await expect(enabledPosition(page)).toHaveValue('201');
     expect(await checkIndexedBoard(page)).toBe(parent);
-  } finally {
-    gate.resolve();
-    await page.unrouteAll({ behavior: 'wait' });
-  }
+  });
   await back.click();
   await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).toBe(previous);
@@ -604,20 +590,9 @@ test('a stalled selection times out and a late response cannot undo the next mov
 }) => {
   await open(page);
   await expect(enabledPosition(page)).toHaveValue('1');
-  let release!: () => void;
-  const stalled = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(
-    layers,
-    async (route) => {
-      await stalled;
-      await route.continue();
-    },
-    { times: 1 },
-  );
-  try {
+  await holdRequests(page, layers, 'next', async (started) => {
     await jump(page, '150000');
+    await started;
     await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('#ordinal')).toBeDisabled();
     await expect(page.locator('#ordinal')).toHaveValue('1');
@@ -626,10 +601,7 @@ test('a stalled selection times out and a late response cannot undo the next mov
     await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
     await button(page, 'Play O').click();
     await expect(page.locator('.choice')).toHaveCount(6);
-  } finally {
-    release();
-  }
-  await page.unrouteAll({ behavior: 'wait' });
+  });
   await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await expect(button(page, 'Retry')).toHaveCount(0);
   expect(await checkIndexedBoard(page)).not.toBe('3Z');

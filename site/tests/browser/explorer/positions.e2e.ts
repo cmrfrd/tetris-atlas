@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { button, enabledPosition, positionInput, test } from '../fixtures';
+import { button, enabledPosition, holdRequests, positionInput, test } from '../fixtures';
 import { stateFromId } from '../../../src/engine/state-id';
 import { PARTITIONS, partition, projectPartition } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
@@ -400,43 +400,30 @@ test(
     await strip.hover({ position: first });
     await expect(facts).toHaveAttribute('data-state-id', '3Z');
 
-    let release!: () => void;
-    const blocked = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route(
-      '**/atlas/layer-*',
-      async (route) => {
-        await blocked;
-        await route.continue();
-      },
-      { times: 1 },
-    );
     try {
-      const lookup = page.waitForRequest('**/atlas/layer-*');
-      await strip.hover({ position: { x: width * 0.76, y: height / 2 } });
-      await lookup;
-      await expect(facts).toHaveCount(0);
-      // Prevent a delayed preview from passing just because the browser waited for it.
-      await page.clock.install();
-      await page.clock.pauseAt(new Date(Date.now() + 1000));
-      await strip.evaluate((canvas, point) => {
-        const r = canvas.getBoundingClientRect();
-        canvas.dispatchEvent(
-          new PointerEvent('pointermove', {
-            bubbles: true,
-            pointerType: 'mouse',
-            clientX: r.left + point.x,
-            clientY: r.top + point.y,
-          }),
-        );
-      }, first);
-      await expect(facts).toHaveAttribute('data-state-id', '3Z');
+      await holdRequests(page, '**/atlas/layer-*', 'next', async (started) => {
+        await strip.hover({ position: { x: width * 0.76, y: height / 2 } });
+        await started;
+        await expect(facts).toHaveCount(0);
+        // Prevent a delayed preview from passing just because the browser waited for it.
+        await page.clock.install();
+        await page.clock.pauseAt(new Date(Date.now() + 1000));
+        await strip.evaluate((canvas, point) => {
+          const r = canvas.getBoundingClientRect();
+          canvas.dispatchEvent(
+            new PointerEvent('pointermove', {
+              bubbles: true,
+              pointerType: 'mouse',
+              clientX: r.left + point.x,
+              clientY: r.top + point.y,
+            }),
+          );
+        }, first);
+        await expect(facts).toHaveAttribute('data-state-id', '3Z');
+      });
     } finally {
-      release();
       await page.clock.resume();
     }
-    await page.unrouteAll({ behavior: 'wait' });
     await expect(facts).toHaveAttribute('data-state-id', '3Z');
     await expect(page.locator('#ordinal')).toHaveValue('1');
     await page.mouse.move(0, 0);

@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test';
-import { button, enabledPosition, setConnection, test, waitForLayer } from './fixtures';
+import { button, enabledPosition, holdRequests, setConnection, test, waitForLayer } from './fixtures';
 import { checkIndexedBoard } from './board';
 
 const bundles = '**/atlas/layer-*.bin';
+const directories = '**/atlas/pages-*.bin';
 const choice = (page: Page, path: string) => page.locator(`.choice[data-path="${path}"]`);
 
 async function paused(page: Page, connection?: { saveData: boolean; effectiveType: string }) {
@@ -56,22 +57,12 @@ test('a manual draw without hover starts its lookup while the piece is still fal
 
 test('resuming autoplay cancels a pending preview before the layer download', async ({ page }) => {
   const files = await paused(page);
-  const gate = Promise.withResolvers<void>();
-  const directories = '**/atlas/pages-*.bin';
-  await page.route(directories, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    const started = page.waitForRequest(directories);
+  await holdRequests(page, directories, 'all', async (started) => {
     await choice(page, 'O').focus();
     await started;
     await button(page, 'Play').click();
     await expect(button(page, 'Pause to browse')).toBeVisible();
-  } finally {
-    gate.resolve();
-  }
-  await page.unrouteAll({ behavior: 'wait' });
+  });
   await expect(page.locator('#board')).not.toHaveAttribute('data-state', '3Z');
   const first = await page.locator('#board').getAttribute('data-state');
   await button(page, 'Play I').hover({ force: true });
@@ -83,22 +74,12 @@ test('leaving Interactive retires its preview and reopening starts a fresh looku
   page,
 }) => {
   const files = await paused(page);
-  const gate = Promise.withResolvers<void>();
-  const directories = '**/atlas/pages-*.bin';
-  await page.route(directories, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    const started = page.waitForRequest(directories);
+  await holdRequests(page, directories, 'all', async (started) => {
     await choice(page, 'O').focus();
     await started;
     await button(page, 'Network view').click();
     await expect(page.locator('.neighborhood')).toHaveCount(0);
-  } finally {
-    gate.resolve();
-  }
-  await page.unrouteAll({ behavior: 'wait' });
+  });
   await button(page, 'Interactive').click();
   await expect(enabledPosition(page)).toHaveValue('1');
   expect(files).toEqual([expect.stringContaining('/pages-')]);
@@ -136,24 +117,16 @@ test('a bag hover and a click on the matching arrow share an unfinished slice', 
   page,
 }) => {
   const files = await paused(page);
-  const gate = Promise.withResolvers<void>();
-  await page.route(bundles, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    const bundle = page.waitForRequest(bundles);
+  await holdRequests(page, bundles, 'all', async (started) => {
     await button(page, 'Play I').hover();
-    await bundle;
+    await started;
     expect(await checkIndexedBoard(page)).toBe('3Z');
     await choice(page, 'I').click();
     await expect(page.locator('#board')).toHaveAttribute('data-state', '297X');
     // The game is local and never waits on the position number.
     await expect(button(page, 'Play')).toBeEnabled();
     await expect(page.locator('#ordinal')).toBeDisabled();
-  } finally {
-    gate.resolve();
-  }
+  });
   await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('297X');
   expect(files).toEqual([expect.stringContaining('/pages-'), expect.stringContaining('/layer-')]);
@@ -180,25 +153,17 @@ test('clicking a position dot adopts the pending preview without fetching the sl
   page,
 }) => {
   const files = await paused(page);
-  const gate = Promise.withResolvers<void>();
-  await page.route(bundles, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
   const dots = page.locator('.shelf canvas');
   const bounds = (await dots.boundingBox())!;
   const position = { x: (1.5 * bounds.width) / 50, y: bounds.height / 8 };
-  try {
-    const started = page.waitForRequest(bundles);
+  await holdRequests(page, bundles, 'all', async (started) => {
     await dots.hover({ position });
     await started;
     await expect(page.locator('.hover-board')).toContainText('Position 2');
     await dots.click({ position });
     await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('.hover-board')).toHaveCount(0);
-  } finally {
-    gate.resolve();
-  }
+  });
   await expect(enabledPosition(page)).toHaveValue('2');
   expect(await checkIndexedBoard(page)).not.toBe('3Z');
   expect(files).toHaveLength(2);
@@ -298,29 +263,16 @@ test('replacing a slow hover discards its response and never selects the wrong b
   page,
 }) => {
   const files = await paused(page);
-  const gate = Promise.withResolvers<void>();
-  await page.route(
-    bundles,
-    async (route) => {
-      await gate.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
   const target = choice(page, 'O');
   const id = await target.getAttribute('data-target');
-  try {
-    const first = page.waitForRequest(bundles);
+  await holdRequests(page, bundles, 'next', async (started) => {
     await choice(page, 'I').hover();
-    await first;
+    await started;
     await Promise.all([waitForLayer(page), target.hover()]);
     await target.click();
     await expect(page.locator('#board')).toHaveAttribute('data-state', id!);
     await expect(enabledPosition(page)).toHaveValue('1');
-  } finally {
-    gate.resolve();
-  }
-  await page.unrouteAll({ behavior: 'wait' });
+  });
   expect(await checkIndexedBoard(page)).toBe(id);
   expect(new Set(files).size).toBe(4);
   expect(files).toHaveLength(4);

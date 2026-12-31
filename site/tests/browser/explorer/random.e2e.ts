@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { button, enabledPosition, test } from '../fixtures';
+import { button, enabledPosition, holdRequests, test } from '../fixtures';
 import { PARTITIONS, partition } from '../../../src/engine/network';
 import { checkIndexedBoard } from '../board';
 import {
@@ -19,16 +19,10 @@ test(
     await openNetwork(page);
     await expect(button(page, 'Random')).toBeEnabled();
     await nextSamples(page, 0);
-    const gate = Promise.withResolvers<void>();
-    await page.route('**/atlas/layer-*', async (route) => {
-      await gate.promise;
-      await route.continue();
-    }, { times: 1 });
     const outgoing = page.locator('.outgoing');
-    try {
-      const pending = page.waitForRequest('**/atlas/layer-*');
+    await holdRequests(page, '**/atlas/layer-*', 'next', async (started) => {
       await button(page, 'Random').click();
-      await pending;
+      await started;
       await expect(button(page, 'Step forward')).toBeDisabled();
       await expect(page.locator('.draw:enabled')).toHaveCount(0);
       await expect(outgoing.locator('[aria-disabled=true]')).toHaveCount(7);
@@ -38,9 +32,7 @@ test(
       await arrow.press('Enter');
       await page.keyboard.press('ArrowRight');
       await expect(marker(page)).toHaveAttribute('data-state', start);
-    } finally {
-      gate.resolve();
-    }
+    });
     await expect(marker(page)).toHaveAttribute('data-state', 'U1');
     await expect(button(page, 'Step forward')).toBeEnabled();
     await expect(outgoing.locator('[tabindex="0"]')).toHaveCount(1);
@@ -53,25 +45,16 @@ test(
   'Random waits for the position index without delaying Interactive or Restart',
   { tag: '@indexed' },
   async ({ page }) => {
-    let release!: () => void;
-    const blocked = new Promise<void>((end) => {
-      release = end;
-    });
-    await page.route('**/atlas/index.json', async (route) => {
-      await blocked;
-      await route.continue();
-    });
-    try {
+    await holdRequests(page, '**/atlas/index.json', 'all', async (started) => {
       await openExplorer(page);
+      await started;
       await expect(button(page, 'Random')).toBeDisabled();
       await button(page, 'Step forward').click();
       await expect(page.locator('.choice')).toHaveCount(6);
       await button(page, 'Restart').click();
       await expect(neighborhood(page)).toHaveAttribute('data-state', start);
       await expect(button(page, 'Random')).toBeDisabled();
-    } finally {
-      release();
-    }
+    });
     await expect(button(page, 'Random')).toBeEnabled();
     await nextSamples(page, 0);
     await button(page, 'Random').click();
@@ -190,22 +173,14 @@ test(
     await button(page, 'Restart').click();
     await queued;
     await nextSamples(page, 0);
-    const gate = Promise.withResolvers<void>();
-    await page.route('**/atlas/layer-*', async (route) => {
-      await gate.promise;
-      await route.continue();
-    });
-    try {
-      const lookup = page.waitForRequest('**/atlas/layer-*');
+    await holdRequests(page, '**/atlas/layer-*', 'all', async (started) => {
       await button(page, 'Random').click();
-      await lookup;
+      await started;
       await page.evaluate(() => window.dispatchEvent(new Event('deliver-start')));
       await expect(neighborhood(page)).toHaveAttribute('data-state', start);
       await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'true');
       await expect(button(page, 'Play')).toBeDisabled();
-    } finally {
-      gate.resolve();
-    }
+    });
     await expect(page.locator('.bag-name')).toHaveText('O');
     await expect(marker(page)).toHaveAttribute('data-current', '0');
     await expect(button(page, 'Back one piece')).toBeDisabled();
@@ -226,22 +201,9 @@ for (const action of ['Restart', 'Random'] as const) {
       await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
       const last = await checkIndexedBoard(page);
       await nextSamples(page, 0, nodes - 1);
-      let release!: () => void;
-      const blocked = new Promise<void>((end) => {
-        release = end;
-      });
-      await page.route(
-        '**/atlas/layer-*',
-        async (route) => {
-          await blocked;
-          await route.continue();
-        },
-        { times: 1 },
-      );
-      try {
-        const lookup = page.waitForRequest('**/atlas/layer-*');
+      await holdRequests(page, '**/atlas/layer-*', 'next', async (started) => {
         await button(page, 'Random').click();
-        await lookup;
+        await started;
         await expect(button(page, 'Play')).toBeDisabled();
         await expect(button(page, 'Step forward')).toBeDisabled();
         await expect(neighborhood(page)).toHaveAttribute('data-state', last);
@@ -250,10 +212,7 @@ for (const action of ['Restart', 'Random'] as const) {
         await button(page, action).click();
         await expect(page.locator('.choice')).toHaveCount(7);
         await expect(button(page, 'Back one piece')).toBeDisabled();
-      } finally {
-        release();
-      }
-      await page.unrouteAll({ behavior: 'wait' });
+      });
       await expect(button(page, 'Play')).toBeEnabled();
       await expect(page.locator('.detail')).toHaveAttribute('data-live', 'true');
       await expect(page.locator('#ordinal')).toBeEnabled();

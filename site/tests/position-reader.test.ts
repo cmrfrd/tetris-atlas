@@ -14,6 +14,21 @@ function fixture() {
   return { read, archive, reader: new PositionReader(archive) };
 }
 
+function bundledGraph() {
+  const request = vi.fn();
+  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
+  const signal = new AbortController().signal;
+  return {
+    ...browserGlobals({ location: new URL('https://example.test/'), fetch: request }),
+    request,
+    signal,
+    async open() {
+      const archive = (await openArchive(signal))!;
+      return new PositionReader(archive);
+    },
+  };
+}
+
 test('identical post-clear boards share one read across a worker copy and bag refill', async () => {
   const { read, reader, archive } = fixture();
   const gate = Promise.withResolvers<Uint8Array>();
@@ -108,12 +123,9 @@ test('a click does not restart an adopted read on a non-retryable error', async 
 });
 
 test.each([false, true])('one gateway retry per selection, adopted preview = %s', async (adopt) => {
-  const request = vi.fn();
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-  const signal = new AbortController().signal;
-  const archive = (await openArchive(signal))!;
-  const reader = new PositionReader(archive);
+  using graph = bundledGraph();
+  const { request, signal } = graph;
+  const reader = await graph.open();
   request
     .mockResolvedValueOnce(new Response(null, { status: 502 }))
     .mockResolvedValueOnce(new Response(directory))
@@ -122,18 +134,15 @@ test.each([false, true])('one gateway retry per selection, adopted preview = %s'
   if (adopt) void reader.prefetch(address);
   await expect(reader.open(address, signal)).rejects.toThrow('Missing static graph file');
   expect(request).toHaveBeenCalledTimes(4); // Manifest, directory twice, bundle once.
-  expect(archive.cachedBytes).toBe(directory.length);
+  expect(reader.archive.cachedBytes).toBe(directory.length);
   expect((await reader.open(address, signal))?.id).toBe('3Z');
   expect(request).toHaveBeenCalledTimes(5);
 });
 
 test('a preview, directory, corrupt bundle and its replacement share one deadline', async () => {
-  const request = vi.fn();
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-  const signal = new AbortController().signal;
-  const archive = (await openArchive(signal))!;
-  const reader = new PositionReader(archive);
+  using graph = bundledGraph();
+  const { request, signal } = graph;
+  const reader = await graph.open();
   request
     .mockResolvedValueOnce(new Response(directory))
     .mockResolvedValueOnce(new Response(Bun.gzipSync(new Uint8Array(root.length))))
@@ -149,11 +158,9 @@ test('a preview, directory, corrupt bundle and its replacement share one deadlin
 });
 
 test('a late bundle cannot extend the directory deadline or populate the cache', async () => {
-  const request = vi.fn();
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  request.mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }));
-  const signal = new AbortController().signal;
-  const archive = (await openArchive(signal))!;
+  using graph = bundledGraph();
+  const { request, signal } = graph;
+  const { archive } = await graph.open();
   const first = new AbortController();
   const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => first.signal);
   try {
@@ -177,21 +184,18 @@ test('a late bundle cannot extend the directory deadline or populate the cache',
 });
 
 test('gateway recovery leaves no retry for a corrupt adopted bundle', async () => {
-  const request = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json({ ...manifest, storage: 'gzip-bundles' }))
+  using graph = bundledGraph();
+  const { request, signal } = graph;
+  const reader = await graph.open();
+  request
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(new Response(directory))
     .mockResolvedValueOnce(new Response('bad gzip'))
     .mockImplementation(() => new Response(Bun.gzipSync(root)));
-  using _browser = browserGlobals({ location: new URL('https://example.test/'), fetch: request });
-  const signal = new AbortController().signal;
-  const archive = (await openArchive(signal))!;
-  const reader = new PositionReader(archive);
   void reader.prefetch(address);
   await expect(reader.open(address, signal)).rejects.toThrow('Invalid graph bundle');
   expect(request).toHaveBeenCalledTimes(4);
-  expect(archive.cachedBytes).toBe(directory.length);
+  expect(reader.archive.cachedBytes).toBe(directory.length);
   expect((await reader.open(address, signal))?.id).toBe('3Z');
 });
 

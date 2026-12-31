@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { button, positionInput, test } from '../fixtures';
+import { button, holdRequests, positionInput, test } from '../fixtures';
 import { stateFromId } from '../../../src/engine/state-id';
 import { BAG_ORDER } from '../../../src/engine/pieces';
 import { PARTITIONS, project } from '../../../src/engine/network';
@@ -179,23 +179,10 @@ test(
     const firstBoard = await checkIndexedBoard(page);
     const picture = () => board.evaluate((el: HTMLCanvasElement) => el.toDataURL());
     const before = await picture();
-    let release!: () => void;
-    const blocked = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route(
-      '**/atlas/layer-*',
-      async (route) => {
-        await blocked;
-        await route.continue();
-      },
-      { times: 1 },
-    );
-    try {
-      const lookup = page.waitForRequest('**/atlas/layer-*');
+    await holdRequests(page, '**/atlas/layer-*', 'next', async (started) => {
       await rank.fill('150000');
       await rank.press('Enter');
-      await lookup;
+      await started;
       await expect(board).toHaveAttribute('aria-busy', 'true');
       await expect(button(page, 'Step forward')).toBeDisabled();
       await expect(button(page, 'Play')).toBeDisabled();
@@ -210,9 +197,7 @@ test(
       await button(page, 'Previous inspected position').click();
       await expect(rank).toHaveValue('1');
       await expect(board).toHaveAttribute('aria-busy', 'false');
-    } finally {
-      release();
-    }
+    });
     await button(page, 'Next board in group').click();
     await expect(rank).toHaveValue('2');
     await checkIndexedBoard(page);

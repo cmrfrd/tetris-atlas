@@ -35,6 +35,35 @@ export function waitForLayer(page: Page, path = /^\/atlas\/layer-.*\.bin$/) {
   });
 }
 
+/** Install before the gesture. Only unblock our own requests, even on test failure. */
+export async function holdRequests(
+  page: Page,
+  pattern: string,
+  scope: 'next' | 'all',
+  exercise: (started: Promise<void>) => Promise<void>,
+) {
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const held: Promise<void>[] = [];
+  await using _handler = await page.route(
+    pattern,
+    (route) => {
+      started.resolve();
+      const pending = release.promise.then(() => route.continue());
+      held.push(pending);
+      return pending;
+    },
+    { times: scope === 'next' ? 1 : undefined },
+  );
+  try {
+    await exercise(started.promise);
+  } finally {
+    release.resolve();
+    // Disabling interception before continue() completes can release a request twice.
+    await Promise.all(held);
+  }
+}
+
 // External protocols can reach the host OS without making a network request.
 function blockMailLinks() {
   function cancelMail(event: MouseEvent) {
