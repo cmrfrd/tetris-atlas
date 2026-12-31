@@ -514,12 +514,6 @@ impl ProofSolver {
     }
 
     #[cfg(test)]
-    fn is_live_and_dormant(&self, bag_id: BagNodeId) -> bool {
-        self.bag_nodes[bag_id as usize].resolution == NodeResolution::Won
-            && !self.bag_nodes[bag_id as usize].activated
-    }
-
-    #[cfg(test)]
     fn new(config: SolverConfig) -> Self {
         Self::new_with_mode(config, SolveMode::Full, FrontierMode::FragileFirst)
     }
@@ -640,16 +634,6 @@ impl ProofSolver {
             .sum()
     }
 
-    fn ranked_placements_for(
-        &self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-    ) -> Option<Vec<PackedPlacement>> {
-        self.optimistic_policy
-            .get(&GeometryKey { board, piece })
-            .map(|entry| entry.placements.clone())
-    }
-
     fn ensure_optimistic_children(&mut self, piece_id: PieceNodeId) {
         if !self.is_optimistic() {
             return;
@@ -763,59 +747,6 @@ impl ProofSolver {
         }
     }
 
-    fn reorder_piece_children_optimistically(
-        &mut self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-        children: &mut [PieceChild],
-    ) -> usize {
-        if !self.is_optimistic() {
-            return 0;
-        }
-        let mut target_idx = 0usize;
-        if let Some(ranked) = self.ranked_placements_for(board, piece) {
-            for preferred in ranked {
-                if let Some(idx) = children[target_idx..]
-                    .iter()
-                    .position(|child| child.placement == preferred)
-                {
-                    let idx = target_idx + idx;
-                    if idx != target_idx {
-                        children[target_idx..=idx].rotate_right(1);
-                    }
-                    target_idx += 1;
-                }
-            }
-        }
-        target_idx
-    }
-
-    fn reorder_piece_children_by_successor_popularity(
-        &mut self,
-        children: &mut [PieceChild],
-        locked_prefix: usize,
-    ) {
-        if !self.is_optimistic() || children.len() < 2 {
-            return;
-        }
-        let locked_prefix = locked_prefix.min(children.len());
-        if children.len().saturating_sub(locked_prefix) < 2 {
-            return;
-        }
-        let mut used_popularity = false;
-        children[locked_prefix..].sort_by(|lhs, rhs| {
-            let lhs_pop = self.optimistic_successor_popularity[lhs.succ as usize];
-            let rhs_pop = self.optimistic_successor_popularity[rhs.succ as usize];
-            if lhs_pop != rhs_pop {
-                used_popularity = true;
-            }
-            rhs_pop.cmp(&lhs_pop)
-        });
-        if used_popularity {
-            self.search.optimistic_reorders_using_popularity += 1;
-        }
-    }
-
     fn optimistic_staged_child_rank(&self, child: &StagedPieceChild) -> (u8, usize) {
         if let Some(&bag_id) = self.bag_map.get(&child.succ_key) {
             let bag = &self.bag_nodes[bag_id as usize];
@@ -883,49 +814,6 @@ impl ProofSolver {
             }
         }
         fallback
-    }
-
-    #[cfg(test)]
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
-    fn choose_optimistic_child_slot_strict_reuse(
-        &self,
-        children: &[PieceChild],
-        probe_width: usize,
-    ) -> Option<(u32, bool)> {
-        let probe_width = probe_width.max(1);
-        let activated = children
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, child)| self.is_live_and_activated(child.succ).then_some(idx))
-            .collect::<Vec<_>>();
-        if !activated.is_empty() {
-            let prefix = activated.len().min(probe_width);
-            if let Some(&idx) = activated
-                .iter()
-                .take(prefix)
-                .chain(activated.iter().skip(prefix))
-                .next()
-            {
-                return Some((idx as u32, true));
-            }
-        }
-
-        let dormant = children
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, child)| self.is_live_and_dormant(child.succ).then_some(idx))
-            .collect::<Vec<_>>();
-        let prefix = dormant.len().min(probe_width);
-        dormant
-            .iter()
-            .take(prefix)
-            .chain(dormant.iter().skip(prefix))
-            .next()
-            .copied()
-            .map(|idx| (idx as u32, false))
     }
 
     fn optimistic_activation_metrics(&self) -> (usize, usize, usize) {
@@ -1484,24 +1372,14 @@ impl ProofSolver {
                 self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
 
                 let merge_start = Instant::now();
-                if self.staged_merge {
-                    let stage_start = Instant::now();
-                    let staged_results = self.stage_expand_results(expand_results);
-                    self.search.stage_secs += stage_start.elapsed().as_secs_f64();
-
-                    let commit_start = Instant::now();
-                    self.apply_staged_batch(staged_results);
-                    self.search.commit_secs += commit_start.elapsed().as_secs_f64();
-                } else {
-                    let proposal_start = Instant::now();
-                    let proposals = self.compute_optimistic_expand_proposals(expand_results);
-                    self.search.optimistic_expand_proposal_secs +=
-                        proposal_start.elapsed().as_secs_f64();
-                    for proposal in proposals {
-                        self.apply_optimistic_expand_proposal(proposal);
-                    }
-                    self.search.commit_secs += merge_start.elapsed().as_secs_f64();
+                let proposal_start = Instant::now();
+                let proposals = self.compute_optimistic_expand_proposals(expand_results);
+                self.search.optimistic_expand_proposal_secs +=
+                    proposal_start.elapsed().as_secs_f64();
+                for proposal in proposals {
+                    self.apply_optimistic_expand_proposal(proposal);
                 }
+                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
                 self.drain_death_queues();
                 if !self.process_optimistic_repairs(limits) {
                     return false;
@@ -1647,6 +1525,10 @@ impl ProofSolver {
             return false;
         }
 
+        debug_assert!(
+            !self.is_optimistic(),
+            "optimistic discovery uses ranked proposals"
+        );
         let local_expand_start = Instant::now();
         let expand_results = self.compute_expand_results(batch);
         self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
@@ -2251,14 +2133,7 @@ impl ProofSolver {
                     .or_insert_with(|| branch.geometry.clone());
 
                 self.deduped_edges += branch.children.len();
-                let mut children = branch.children;
-                let locked_prefix = self.reorder_piece_children_optimistically(
-                    resolved.key.board,
-                    branch.piece,
-                    &mut children,
-                );
-                self.reorder_piece_children_by_successor_popularity(&mut children, locked_prefix);
-                self.piece_nodes[piece_id as usize].children = children;
+                self.piece_nodes[piece_id as usize].children = branch.children;
                 self.piece_nodes[piece_id as usize].unique_succ_count = branch.unique_succ_count;
                 self.piece_nodes[piece_id as usize].alive_succ_count =
                     branch.live_unique_succs.len() as u32;
@@ -2307,104 +2182,42 @@ impl ProofSolver {
                     })
                     .or_insert_with(|| branch.geometry.clone());
 
-                if self.is_optimistic() {
-                    for child in branch.geometry.iter() {
-                        let _ = self.board_features(child.board);
-                    }
-                    let mut children = self.stage_children(key.bag, &branch);
-                    if self.rank_optimistic_children(key.board, branch.piece, &mut children) {
-                        self.search.optimistic_reorders_using_popularity += 1;
-                    }
-                    self.deduped_edges += children.len();
-                    self.piece_nodes[piece_id as usize].optimistic_children = children
-                        .iter()
-                        .copied()
-                        .map(|child| OptimisticChild {
-                            placement: child.placement,
-                            target: OptimisticChildTarget::Dormant(child.succ_key),
-                        })
-                        .collect();
-                    self.piece_nodes[piece_id as usize].unique_succ_count = children
-                        .iter()
-                        .map(|child| child.succ_key)
-                        .collect::<HashSet<_>>()
-                        .len()
-                        as u32;
-                    self.piece_nodes[piece_id as usize].alive_succ_count =
-                        self.piece_nodes[piece_id as usize].unique_succ_count;
-                    let active_slot = self.choose_optimistic_child(&children);
-                    self.piece_nodes[piece_id as usize].active_child_slot =
-                        active_slot.map(|(slot, _)| slot);
-                    self.piece_nodes[piece_id as usize].next_repair_cursor =
-                        active_slot.map_or(0, |(slot, _)| slot.saturating_add(1));
-                    if let Some((slot, _)) = active_slot {
-                        let child = children[slot as usize];
-                        let (succ, novel_activation) =
-                            if let Some(&known_succ) = self.bag_map.get(&child.succ_key) {
-                                self.activate_bag_if_needed(known_succ);
-                                (known_succ, false)
-                            } else {
-                                (self.intern_bag(child.succ_key), true)
-                            };
-                        self.piece_nodes[piece_id as usize].optimistic_children[slot as usize]
-                            .target = OptimisticChildTarget::Activated(succ);
-                        self.note_ranked_choice(key.board, branch.piece, child.placement);
-                        self.promote_policy_placement(
-                            key.board,
-                            branch.piece,
-                            child.placement,
-                            false,
-                        );
-                        self.append_parent_links(succ, &[piece_id]);
-                        self.search.optimistic_active_parent_links += 1;
-                        self.increment_optimistic_successor_popularity(succ);
-                        if !novel_activation {
-                            self.search.optimistic_reuse_activations += 1;
-                        } else {
-                            self.search.optimistic_novel_activations += 1;
-                        }
-                    } else {
-                        self.kill_piece(piece_id);
-                    }
-                } else {
-                    let mut children = Vec::with_capacity(branch.geometry.len());
-                    for child in branch.geometry.iter().copied() {
-                        let _ = self.board_features(child.board);
-                        let next_bag = next_bag_state(key.bag, branch.piece)
-                            .expect("piece should exist in bag");
-                        let succ = self.intern_bag(BagKey {
-                            board: child.board,
-                            bag: next_bag,
-                        });
-                        children.push(PieceChild {
-                            placement: child.placement,
-                            succ,
-                        });
-                    }
-                    children.sort_by_key(|child| {
-                        let features =
-                            self.board_features(self.bag_nodes[child.succ as usize].key.board);
-                        (features.rank, child.placement)
+                let mut children = Vec::with_capacity(branch.geometry.len());
+                let next_bag =
+                    next_bag_state(key.bag, branch.piece).expect("piece should exist in bag");
+                for child in branch.geometry.iter().copied() {
+                    let _ = self.board_features(child.board);
+                    let succ = self.intern_bag(BagKey {
+                        board: child.board,
+                        bag: next_bag,
                     });
-                    let mut unique_succs =
-                        children.iter().map(|child| child.succ).collect::<Vec<_>>();
-                    unique_succs.sort_unstable();
-                    unique_succs.dedup();
-                    self.deduped_edges += children.len();
-                    self.piece_nodes[piece_id as usize].children = children;
-                    let succ_count = unique_succs.len() as u32;
-                    self.piece_nodes[piece_id as usize].unique_succ_count = succ_count;
-                    let mut alive_succ_count = 0u32;
-                    for &succ in &unique_succs {
-                        if self.bag_nodes[succ as usize].resolution == NodeResolution::Won {
-                            self.append_parent_links(succ, &[piece_id]);
-                            alive_succ_count += 1;
-                        }
+                    children.push(PieceChild {
+                        placement: child.placement,
+                        succ,
+                    });
+                }
+                children.sort_by_key(|child| {
+                    let features =
+                        self.board_features(self.bag_nodes[child.succ as usize].key.board);
+                    (features.rank, child.placement)
+                });
+                let mut unique_succs = children.iter().map(|child| child.succ).collect::<Vec<_>>();
+                unique_succs.sort_unstable();
+                unique_succs.dedup();
+                self.deduped_edges += children.len();
+                self.piece_nodes[piece_id as usize].children = children;
+                let succ_count = unique_succs.len() as u32;
+                self.piece_nodes[piece_id as usize].unique_succ_count = succ_count;
+                let mut alive_succ_count = 0u32;
+                for &succ in &unique_succs {
+                    if self.bag_nodes[succ as usize].resolution == NodeResolution::Won {
+                        self.append_parent_links(succ, &[piece_id]);
+                        alive_succ_count += 1;
                     }
-                    self.piece_nodes[piece_id as usize].alive_succ_count = alive_succ_count;
-                    if alive_succ_count == 0 {
-                        self.kill_piece(piece_id);
-                    }
+                }
+                self.piece_nodes[piece_id as usize].alive_succ_count = alive_succ_count;
+                if alive_succ_count == 0 {
+                    self.kill_piece(piece_id);
                 }
             }
         }
@@ -5096,102 +4909,43 @@ mod tests {
                 Some(OptimisticActivationKind::ActivatedReuse)
             );
         }
+        let proposal = solver.compute_optimistic_expand_proposals(batch).remove(0);
+        solver.apply_optimistic_expand_proposal(proposal);
+        assert_eq!(solver.search.optimistic_reorders_using_popularity, 1);
+    }
+
+    fn ranked_children_fixture() -> (ProofSolver, Vec<StagedPieceChild>) {
+        let solver = ProofSolver::new_with_mode(
+            single_o_config(),
+            SolveMode::Optimistic,
+            FrontierMode::StableFirst,
+        );
+        let root = solver.bag_nodes[0].key;
+        let piece = TetrisPiece::O;
+        let children = solver.stage_children(
+            root.bag,
+            &PieceExpansionResult {
+                piece,
+                geometry: solver.geometry_children(root.board, piece),
+            },
+        );
+        (solver, children)
     }
 
     #[test]
     fn ranked_policy_reorders_multiple_cached_placements_preserving_fallback_order() {
-        let mut solver = ProofSolver::new_with_mode(
-            SolverConfig {
-                admissibility: BoardAdmissibility {
-                    max_height: 4,
-                    max_holes: 1,
-                    max_cells: 12,
-                    max_roughness: u32::MAX,
-                    max_height_spread: u32::MAX,
-                },
-                root: crate::config::RootStateConfig::default(),
-            },
-            SolveMode::Optimistic,
-            FrontierMode::StableFirst,
-        );
-        let placements = placements_for_piece(TetrisPiece::T, 4);
-        let mut children = placements
-            .iter()
-            .enumerate()
-            .map(|(idx, &placement)| PieceChild {
-                placement,
-                succ: idx as BagNodeId,
-            })
-            .collect::<Vec<_>>();
-
-        solver.promote_policy_placement(
-            solver.config.root.board,
-            TetrisPiece::T,
-            placements[2],
-            false,
-        );
-        solver.promote_policy_placement(
-            solver.config.root.board,
-            TetrisPiece::T,
-            placements[0],
-            false,
-        );
-
-        let _ = solver.reorder_piece_children_optimistically(
-            solver.config.root.board,
-            TetrisPiece::T,
-            &mut children,
-        );
-
-        assert_eq!(
-            children
-                .iter()
-                .map(|child| child.placement)
-                .collect::<Vec<_>>(),
-            vec![placements[0], placements[2], placements[1], placements[3]]
-        );
-    }
-
-    #[test]
-    fn optimistic_repair_promotion_reorders_future_identical_board_piece_expansion() {
-        let mut solver = ProofSolver::new_with_mode(
-            SolverConfig {
-                admissibility: BoardAdmissibility {
-                    max_height: 4,
-                    max_holes: 1,
-                    max_cells: 12,
-                    max_roughness: u32::MAX,
-                    max_height_spread: u32::MAX,
-                },
-                root: crate::config::RootStateConfig::default(),
-            },
-            SolveMode::Optimistic,
-            FrontierMode::StableFirst,
-        );
-        let placements = placements_for_piece(TetrisPiece::L, 3);
-        let mut children = placements
-            .iter()
-            .enumerate()
-            .map(|(idx, &placement)| PieceChild {
-                placement,
-                succ: idx as BagNodeId,
-            })
-            .collect::<Vec<_>>();
-
-        solver.promote_policy_placement(
-            solver.config.root.board,
-            TetrisPiece::L,
-            placements[2],
-            true,
-        );
-        let _ = solver.reorder_piece_children_optimistically(
-            solver.config.root.board,
-            TetrisPiece::L,
-            &mut children,
-        );
-
-        assert_eq!(children[0].placement, placements[2]);
+        let (mut solver, mut children) = ranked_children_fixture();
+        let before = children.clone();
+        let board = solver.config.root.board;
+        let piece = TetrisPiece::O;
+        solver.promote_policy_placement(board, piece, children[2].placement, true);
+        assert!(!solver.rank_optimistic_children(board, piece, &mut children));
+        assert_eq!(children[0], before[2]);
         assert_eq!(solver.search.optimistic_repairs_promoted, 1);
+        solver.promote_policy_placement(board, piece, before[0].placement, false);
+        assert!(!solver.rank_optimistic_children(board, piece, &mut children));
+        assert_eq!(children[..3], [before[0], before[2], before[1]]);
+        assert_eq!(children[3..], before[3..]);
     }
 
     #[test]
@@ -5234,200 +4988,57 @@ mod tests {
     }
 
     #[test]
-    fn optimistic_popularity_reorders_children_toward_common_successor() {
-        let mut solver = ProofSolver::new_with_mode(
-            SolverConfig {
-                admissibility: BoardAdmissibility {
-                    max_height: 4,
-                    max_holes: 1,
-                    max_cells: 12,
-                    max_roughness: u32::MAX,
-                    max_height_spread: u32::MAX,
-                },
-                root: crate::config::RootStateConfig::default(),
-            },
-            SolveMode::Optimistic,
-            FrontierMode::StableFirst,
-        );
-        let succ0 = solver.intern_bag(BagKey {
-            board: TetrisBoard::<10, 20>::new(),
-            bag: TetrisPieceBagState::try_from(TetrisPiece::O.mask()).expect("valid bag mask"),
-        });
-        let succ1 = solver.intern_bag(BagKey {
-            board: {
-                let mut board = TetrisBoard::<10, 20>::new();
-                board.set_bit(0, 0);
-                board
-            },
-            bag: TetrisPieceBagState::try_from(TetrisPiece::I.mask()).expect("valid bag mask"),
-        });
-        let succ2 = solver.intern_bag(BagKey {
-            board: {
-                let mut board = TetrisBoard::<10, 20>::new();
-                board.set_bit(1, 0);
-                board
-            },
-            bag: TetrisPieceBagState::try_from(TetrisPiece::T.mask()).expect("valid bag mask"),
-        });
-        solver.optimistic_successor_popularity[succ2 as usize] = 5;
-        solver.optimistic_successor_popularity[succ1 as usize] = 2;
-
-        let placements = placements_for_piece(TetrisPiece::S, 3);
-        let mut children = vec![
-            PieceChild {
-                placement: placements[0],
-                succ: succ0,
-            },
-            PieceChild {
-                placement: placements[1],
-                succ: succ1,
-            },
-            PieceChild {
-                placement: placements[2],
-                succ: succ2,
-            },
-        ];
-
-        solver.reorder_piece_children_by_successor_popularity(&mut children, 0);
-
-        assert_eq!(children[0].succ, succ2);
-        assert_eq!(children[1].succ, succ1);
-        assert_eq!(children[2].succ, succ0);
-        assert_eq!(solver.search.optimistic_reorders_using_popularity, 1);
-    }
-
-    #[test]
     fn optimistic_popularity_does_not_override_ranked_policy_prefix() {
-        let mut solver = ProofSolver::new_with_mode(
-            SolverConfig {
-                admissibility: BoardAdmissibility {
-                    max_height: 4,
-                    max_holes: 1,
-                    max_cells: 12,
-                    max_roughness: u32::MAX,
-                    max_height_spread: u32::MAX,
-                },
-                root: crate::config::RootStateConfig::default(),
-            },
-            SolveMode::Optimistic,
-            FrontierMode::StableFirst,
-        );
-        let low_pop = solver.intern_bag(BagKey {
-            board: TetrisBoard::<10, 20>::new(),
-            bag: TetrisPieceBagState::try_from(TetrisPiece::O.mask()).expect("valid bag mask"),
-        });
-        let high_pop = solver.intern_bag(BagKey {
-            board: {
-                let mut board = TetrisBoard::<10, 20>::new();
-                board.set_bit(0, 0);
-                board
-            },
-            bag: TetrisPieceBagState::try_from(TetrisPiece::I.mask()).expect("valid bag mask"),
-        });
-        let tail = solver.intern_bag(BagKey {
-            board: {
-                let mut board = TetrisBoard::<10, 20>::new();
-                board.set_bit(1, 0);
-                board
-            },
-            bag: TetrisPieceBagState::try_from(TetrisPiece::T.mask()).expect("valid bag mask"),
-        });
-        solver.optimistic_successor_popularity[high_pop as usize] = 10;
-        let placements = placements_for_piece(TetrisPiece::Z, 3);
-        let mut children = vec![
-            PieceChild {
-                placement: placements[0],
-                succ: low_pop,
-            },
-            PieceChild {
-                placement: placements[1],
-                succ: high_pop,
-            },
-            PieceChild {
-                placement: placements[2],
-                succ: tail,
-            },
-        ];
-
-        solver.promote_policy_placement(
-            solver.config.root.board,
-            TetrisPiece::Z,
-            placements[0],
-            false,
-        );
-        let locked_prefix = solver.reorder_piece_children_optimistically(
-            solver.config.root.board,
-            TetrisPiece::Z,
-            &mut children,
-        );
-        solver.reorder_piece_children_by_successor_popularity(&mut children, locked_prefix);
-
-        assert_eq!(locked_prefix, 1);
-        assert_eq!(children[0].placement, placements[0]);
-        assert_eq!(children[1].succ, high_pop);
+        let (mut solver, mut children) = ranked_children_fixture();
+        let before = children.clone();
+        let board = solver.config.root.board;
+        let piece = TetrisPiece::O;
+        for (child, popularity) in children.iter().zip([0, 2, 5]) {
+            let id = solver.intern_bag(child.succ_key);
+            solver.optimistic_successor_popularity[id as usize] = popularity;
+        }
+        assert!(solver.rank_optimistic_children(board, piece, &mut children));
+        assert_eq!(children[..3], [before[2], before[1], before[0]]);
+        solver.promote_policy_placement(board, piece, before[0].placement, false);
+        assert!(!solver.rank_optimistic_children(board, piece, &mut children));
+        assert_eq!(children[..3], [before[0], before[2], before[1]]);
+        assert_eq!(children[3..], before[3..]);
     }
 
     #[test]
     fn optimistic_strict_reuse_prefers_activated_successor_over_higher_ranked_dormant_one() {
-        let mut solver = ProofSolver::new_with_mode(
-            SolverConfig {
-                admissibility: BoardAdmissibility {
-                    max_height: 4,
-                    max_holes: 1,
-                    max_cells: 12,
-                    max_roughness: u32::MAX,
-                    max_height_spread: u32::MAX,
-                },
-                root: crate::config::RootStateConfig::default(),
-            },
-            SolveMode::Optimistic,
-            FrontierMode::StableFirst,
-        );
-        let activated = solver.intern_bag(BagKey {
-            board: TetrisBoard::<10, 20>::new(),
-            bag: TetrisPieceBagState::try_from(TetrisPiece::O.mask()).expect("valid bag mask"),
-        });
-        let dormant = solver.intern_bag_dormant(BagKey {
-            board: {
-                let mut board = TetrisBoard::<10, 20>::new();
-                board.set_bit(0, 0);
-                board
-            },
-            bag: TetrisPieceBagState::try_from(TetrisPiece::I.mask()).expect("valid bag mask"),
-        });
-        let placements = placements_for_piece(TetrisPiece::T, 2);
-        let mut children = vec![
-            PieceChild {
-                placement: placements[0],
-                succ: activated,
-            },
-            PieceChild {
-                placement: placements[1],
-                succ: dormant,
-            },
-        ];
-
-        solver.promote_policy_placement(
-            solver.config.root.board,
-            TetrisPiece::T,
-            placements[1],
-            false,
-        );
-        let locked_prefix = solver.reorder_piece_children_optimistically(
-            solver.config.root.board,
-            TetrisPiece::T,
-            &mut children,
-        );
-        solver.reorder_piece_children_by_successor_popularity(&mut children, locked_prefix);
-
+        use OptimisticActivationKind::{ActivatedReuse, KnownReuse, NovelActivation};
+        let (mut solver, mut children) = ranked_children_fixture();
+        let board = solver.config.root.board;
+        let piece = TetrisPiece::O;
+        let lost = solver.intern_bag(children[0].succ_key);
+        solver.kill_bag(lost);
+        let dormant = solver.intern_bag_dormant(children[1].succ_key);
+        let active = solver.intern_bag(children[2].succ_key);
+        solver.promote_policy_placement(board, piece, children[1].placement, false);
+        solver.rank_optimistic_children(board, piece, &mut children);
+        assert_eq!(children[0].succ_key, solver.bag_nodes[dormant as usize].key);
+        assert_eq!(children[1].succ_key, solver.bag_nodes[active as usize].key);
         assert_eq!(
-            children[0].succ, dormant,
-            "ranked policy should still order children"
+            children.last().expect("lost last").succ_key,
+            solver.bag_nodes[lost as usize].key
         );
-        let selected = solver
-            .choose_optimistic_child_slot_strict_reuse(&children, 1)
-            .expect("a live successor should be selected");
-        assert_eq!(selected, (1, true));
+        assert_eq!(
+            solver.choose_optimistic_child(&children),
+            Some((1, ActivatedReuse))
+        );
+        solver.kill_bag(active);
+        assert_eq!(
+            solver.choose_optimistic_child(&children),
+            Some((0, KnownReuse))
+        );
+        solver.kill_bag(dormant);
+        assert_eq!(
+            solver.choose_optimistic_child(&children),
+            Some((2, NovelActivation))
+        );
+        assert_eq!(solver.choose_optimistic_child(&children[..2]), None);
+        assert_eq!(solver.choose_optimistic_child(&[]), None);
     }
 
     #[test]
