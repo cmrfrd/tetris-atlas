@@ -1,45 +1,7 @@
 use clap::ValueEnum;
 use serde::Serialize;
 use tetris_game::TetrisBoard;
-
-/// Admissibility constraints bounding the reachable board space.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
-pub struct BoardAdmissibility {
-    pub max_height: u32,
-    pub max_holes: u32,
-    pub max_roughness: u32,
-    pub max_count: u32,
-}
-
-impl BoardAdmissibility {
-    #[inline]
-    pub fn contains(self, board: &TetrisBoard<10, 20>) -> bool {
-        if self.max_height != u32::MAX && board.height() > self.max_height {
-            return false;
-        }
-        if self.max_holes != u32::MAX && board.total_holes() > self.max_holes {
-            return false;
-        }
-        if self.max_roughness != u32::MAX && board.roughness() > self.max_roughness {
-            return false;
-        }
-        if self.max_count != u32::MAX && board.count() > self.max_count {
-            return false;
-        }
-        true
-    }
-}
-
-impl Default for BoardAdmissibility {
-    fn default() -> Self {
-        Self {
-            max_height: u32::MAX,
-            max_holes: u32::MAX,
-            max_roughness: u32::MAX,
-            max_count: u32::MAX,
-        }
-    }
-}
+pub use tetris_playground::bag_graph::BoardAdmissibility;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ValueEnum)]
 pub enum SearchAlgorithm {

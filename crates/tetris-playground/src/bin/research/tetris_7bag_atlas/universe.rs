@@ -7,7 +7,7 @@ use rustc_hash::{FxHashMap, FxHasher};
 use std::hash::BuildHasherDefault;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
 
-use crate::config::{BoardAdmissibility, SolverConfig};
+use crate::config::SolverConfig;
 use tetris_playground::bag_graph::{
     BoardId, EdgeRange, FlatEdge, PackedPlacement, StateId, StateIndex, StateKey, StateKeyPacked,
 };
@@ -147,7 +147,7 @@ impl Universe {
                     if result.is_lost {
                         continue;
                     }
-                    if !board_is_admissible(&new_board, &config.admissibility) {
+                    if !config.admissibility.contains(&new_board) {
                         continue;
                     }
 
@@ -527,24 +527,6 @@ fn intern_state(
     states.push(key);
     state_to_id.insert(key.pack(), id);
     id
-}
-
-/// Admissibility check with early exits ordered cheapest-first.
-#[inline]
-fn board_is_admissible(board: &TetrisBoard<10, 20>, adm: &BoardAdmissibility) -> bool {
-    if adm.max_height != u32::MAX && board.height() > adm.max_height {
-        return false;
-    }
-    if adm.max_holes != u32::MAX && board.total_holes() > adm.max_holes {
-        return false;
-    }
-    if adm.max_roughness != u32::MAX && board.roughness() > adm.max_roughness {
-        return false;
-    }
-    if adm.max_count != u32::MAX && board.count() > adm.max_count {
-        return false;
-    }
-    true
 }
 
 /// Two-pass predecessor building with piece_idx tracking.

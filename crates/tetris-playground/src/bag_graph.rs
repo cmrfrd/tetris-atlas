@@ -1,12 +1,54 @@
-//! Flat state and successor records shared by the two seven-bag graph builders.
+//! Board limits and flat graph records for the seven-bag solvers.
 //! Each builder keeps its own predecessor layout and traversal algorithm.
 
 use crate::bags::PIECES_PER_BAG;
-use tetris_game::TetrisPieceBagState;
+use serde::Serialize;
+use tetris_game::{TetrisBoard, TetrisPieceBagState};
 
 pub type BoardId = u32;
 pub type StateId = u32;
 pub type PackedPlacement = u8;
+
+/// Inclusive limits on a post-clear board. Unbounded fields skip their metric.
+/// Callers check for loss before testing these additional search constraints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct BoardAdmissibility {
+    pub max_height: u32,
+    pub max_holes: u32,
+    pub max_roughness: u32,
+    pub max_count: u32,
+}
+
+impl BoardAdmissibility {
+    #[inline]
+    #[must_use]
+    pub const fn contains(self, board: &TetrisBoard<10, 20>) -> bool {
+        if self.max_height != u32::MAX && board.height() > self.max_height {
+            return false;
+        }
+        if self.max_holes != u32::MAX && board.total_holes() > self.max_holes {
+            return false;
+        }
+        if self.max_roughness != u32::MAX && board.roughness() > self.max_roughness {
+            return false;
+        }
+        if self.max_count != u32::MAX && board.count() > self.max_count {
+            return false;
+        }
+        true
+    }
+}
+
+impl Default for BoardAdmissibility {
+    fn default() -> Self {
+        Self {
+            max_height: u32::MAX,
+            max_holes: u32::MAX,
+            max_roughness: u32::MAX,
+            max_count: u32::MAX,
+        }
+    }
+}
 
 /// A state in the 7-bag graph: a board paired with the remaining bag contents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -75,6 +117,61 @@ pub struct FlatEdge {
 mod tests {
     use super::*;
     use tetris_game::TetrisPiecePlacement;
+
+    #[test]
+    fn admissibility_checks_each_post_clear_bound_inclusively() {
+        let empty = TetrisBoard::new();
+        let unbounded = BoardAdmissibility::default();
+        assert_eq!(
+            unbounded,
+            BoardAdmissibility {
+                max_height: u32::MAX,
+                max_holes: u32::MAX,
+                max_roughness: u32::MAX,
+                max_count: u32::MAX,
+            }
+        );
+        let only_empty = BoardAdmissibility {
+            max_count: 0,
+            ..unbounded
+        };
+        assert!(only_empty.contains(&empty));
+
+        // Column heights 1, 3, 0, ... with the middle cell of column 1 missing.
+        let mut board = empty;
+        board.set_bit(0, 0);
+        board.set_bit(1, 0);
+        board.set_bit(1, 2);
+        let exact = BoardAdmissibility {
+            max_height: 3,
+            max_holes: 1,
+            max_roughness: 5,
+            max_count: 3,
+        };
+        assert!(exact.contains(&board));
+        assert!(unbounded.contains(&board));
+        for tighter in [
+            only_empty,
+            BoardAdmissibility {
+                max_height: 2,
+                ..unbounded
+            },
+            BoardAdmissibility {
+                max_holes: 0,
+                ..unbounded
+            },
+            BoardAdmissibility {
+                max_roughness: 4,
+                ..unbounded
+            },
+            BoardAdmissibility {
+                max_count: 2,
+                ..unbounded
+            },
+        ] {
+            assert!(!tighter.contains(&board), "{tighter:?}");
+        }
+    }
 
     #[test]
     fn key_preserves_all_bag_bits_and_the_full_board_id() {
