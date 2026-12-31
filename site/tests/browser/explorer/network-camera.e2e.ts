@@ -33,6 +33,7 @@ test('hovering the current marker previews the live board and clicking opens tha
   await expect(tip.locator('.state-facts')).toHaveAttribute('data-state-id', start);
   await expect(tip).toContainText('Current position');
   await expect(tip.locator('svg .cutout')).toBeVisible();
+  await expect(tip.locator('[data-placed]')).toHaveCount(0);
   await expect(tip).toContainText('Bag 1 · Draw 1 of 35');
 
   // A keyboard draw leaves the pointer parked on the previous position.

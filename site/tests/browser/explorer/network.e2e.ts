@@ -70,24 +70,32 @@ test('overview displays every group and highlights only the current choices with
   await expect(page.locator('.relations path[marker-end]')).toHaveCount(2240);
 
   for (const [i, row] of firstBag.entries()) {
-    const { piece, column, columns, remaining } = row;
+    const { piece, column, columns, remaining, degrees, lines } = row;
+    const destination = stateId({ board: Uint32Array.from(columns), remaining });
     await expect(page.locator('.outgoing path.ink')).toHaveCount(7 - i);
     await expect(page.locator('.draw[data-used="false"]')).toHaveCount(7 - i);
     const choice = page.locator(`.outgoing [data-piece="${piece}"]`);
     await expect(choice.locator('.ink')).toHaveAttribute('fill', PIECE_COLOR[piece]);
     await expect(choice.locator('.ink')).toHaveAttribute('d', /^M[^M]+Z$/);
     await hoverTarget(choice.locator('circle'));
-    await expect(page.locator('.tip')).toContainText('Draw ' + piece);
-    await expect(page.locator('.tip')).toContainText('Column ' + column);
+    const tip = page.locator('.tip');
+    await expect(tip).toContainText('Draw ' + piece);
+    await expect(tip).toContainText(`Column ${column} · ${degrees}°`);
+    await expect(tip.locator('.state-facts')).toHaveAttribute('data-state-id', destination);
+    await expect(tip.locator('[data-placed]')).toHaveAttribute('data-placed', piece);
+    await expect(tip.locator('[data-clear-row]')).toHaveCount(0);
+    if (lines) {
+      await expect(tip).toContainText('Clears 1 row');
+      // The last Z in the recorded first bag loses a cell to the clear.
+      const placed = await tip.locator('[data-placed]').getAttribute('d');
+      expect(placed?.match(/M/g)).toHaveLength(3);
+    } else await expect(tip).not.toContainText('Clears');
     await expect(page.locator('#board')).toHaveAttribute(
       'aria-label',
       new RegExp(`${piece} at column ${column},`),
     );
     await choice.locator('circle').click();
-    await expect(marker(page)).toHaveAttribute(
-      'data-state',
-      stateId({ board: Uint32Array.from(columns), remaining }),
-    );
+    await expect(marker(page)).toHaveAttribute('data-state', destination);
     await expect(marker(page)).toHaveCount(1);
     await expect(page.locator('g.outgoing')).toHaveCount(1);
     await expect(page.locator('.relations path[style*="stroke:"],.trail,.tail')).toHaveCount(0);
