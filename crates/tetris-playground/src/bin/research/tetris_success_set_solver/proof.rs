@@ -465,7 +465,6 @@ struct ProofSolver {
     bag_parent_count: Vec<usize>,
     optimistic_repair_candidates_scanned: usize,
     optimistic_rank_position_sum: usize,
-    optimistic_rank_position_count: usize,
     optimistic_successor_popularity: Vec<usize>,
     lazy_branch_expansion: bool,
 }
@@ -659,6 +658,8 @@ impl ProofSolver {
             .entry(GeometryKey { board, piece })
             .or_default();
         if let Some(rank) = moves.to_slice().iter().position(|&item| item == placement) {
+            self.search.optimistic_reused_ranked_candidates += 1;
+            self.optimistic_rank_position_sum += rank;
             moves.as_mut_slice()[..=rank].rotate_right(1);
         } else {
             // Replace the least preferred move when all slots are in use.
@@ -687,21 +688,6 @@ impl ProofSolver {
             {
                 moves.swap(rank, rank + 1);
             }
-        }
-    }
-
-    fn note_ranked_choice(
-        &mut self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-        placement: PackedPlacement,
-    ) {
-        if let Some(entry) = self.optimistic_policy.get(&GeometryKey { board, piece })
-            && let Some(rank) = entry.to_slice().iter().position(|&item| item == placement)
-        {
-            self.search.optimistic_reused_ranked_candidates += 1;
-            self.optimistic_rank_position_sum += rank;
-            self.optimistic_rank_position_count += 1;
         }
     }
 
@@ -2196,7 +2182,6 @@ impl ProofSolver {
         self.increment_optimistic_successor_popularity(succ);
         self.append_parent_links(succ, &[piece_id]);
         self.search.optimistic_active_parent_links += 1;
-        self.note_ranked_choice(key.board, key.piece, child.placement);
         self.promote_policy_placement(key.board, key.piece, child.placement, repair);
         if choice.kind == OptimisticActivationKind::NovelActivation {
             self.search.optimistic_novel_activations += 1;
@@ -2752,7 +2737,7 @@ impl ProofSolver {
             ),
             optimistic_avg_rank_position_chosen: mean(
                 self.optimistic_rank_position_sum,
-                self.optimistic_rank_position_count,
+                self.search.optimistic_reused_ranked_candidates,
             ),
             optimistic_activated_live_bags,
             optimistic_dormant_child_targets,
@@ -3391,7 +3376,7 @@ mod tests {
             .store(7, AtomicOrdering::Relaxed);
         solver.optimistic_successor_popularity = vec![0, 2, 0, 5, 0];
         solver.optimistic_rank_position_sum = 9;
-        solver.optimistic_rank_position_count = 4;
+        solver.search.optimistic_reused_ranked_candidates = 4;
         solver.optimistic_repair_candidates_scanned = 7;
         solver.search.optimistic_repairs_attempted = 2;
 
@@ -4666,6 +4651,11 @@ mod tests {
         let proposal = solver.compute_optimistic_expand_proposals(batch).remove(0);
         solver.apply_optimistic_expand_proposal(proposal);
         assert_eq!(solver.search.optimistic_reorders_using_popularity, 1);
+        assert_eq!(solver.search.optimistic_reused_ranked_candidates, 1);
+        assert_eq!(
+            solver.search_metrics().optimistic_avg_rank_position_chosen,
+            0.0
+        );
     }
 
     fn ranked_children_fixture() -> (ProofSolver, Vec<StagedPieceChild>) {
@@ -4715,14 +4705,22 @@ mod tests {
         for &placement in &moves {
             solver.promote_policy_placement(board, piece, placement, true);
         }
-        solver.promote_policy_placement(board, piece, moves[3], false);
-        solver.promote_policy_placement(board, piece, moves[3], false);
+        assert_eq!(solver.search.optimistic_reused_ranked_candidates, 0);
+        // Choose the fourth-ranked move twice. Its zero-based ranks are three and zero.
+        let chosen = moves[moves.len() - 4];
+        solver.promote_policy_placement(board, piece, chosen, false);
+        solver.promote_policy_placement(board, piece, chosen, false);
+        assert_eq!(solver.search.optimistic_reused_ranked_candidates, 2);
+        assert_eq!(
+            solver.search_metrics().optimistic_avg_rank_position_chosen,
+            1.5
+        );
         solver.demote_policy_placement(board, piece, moves[1]);
         solver.demote_policy_placement(board, piece, moves[0]);
 
         let mut expected = moves[1..].iter().rev().copied().collect::<Vec<_>>();
-        expected.retain(|&m| m != moves[3]);
-        expected.insert(0, moves[3]);
+        expected.retain(|&m| m != chosen);
+        expected.insert(0, chosen);
         let key = GeometryKey { board, piece };
         assert_eq!(solver.optimistic_policy[&key].to_slice(), expected);
         assert_eq!(solver.search.optimistic_policy_hits, moves.len() + 2);
@@ -5129,6 +5127,10 @@ mod tests {
         assert!(solver.process_optimistic_repairs(None));
         assert_eq!(solver.search.optimistic_repair_proposals_revalidated, 0);
         assert_eq!(solver.piece_nodes[0].active_child_slot, Some(1));
+        assert_eq!(solver.search.optimistic_repairs_forcing_novel_activation, 1);
+        assert_eq!(solver.search.optimistic_repairs_reusing_known_successor, 0);
+        assert_eq!(solver.search.optimistic_novel_activations, 1);
+        assert_eq!(solver.search.optimistic_reuse_activations, 0);
         assert_eq!(solver.optimistic_repair_candidates_scanned, 4);
         let last = solver.bag_map[&children[1].succ_key];
         solver.kill_bag(last);
