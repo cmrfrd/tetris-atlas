@@ -6,8 +6,18 @@ use anyhow::{Result, ensure};
 use tetris_game::{TetrisBoard, TetrisPieceBagState, TetrisPiecePlacement};
 
 use crate::config::{BoardAdmissibility, SolverConfig};
-use crate::graph::{BoardId, EdgeRange, FlatEdge, PredecessorRef, StateId, StateIndex, StateKey};
-use crate::state::{PackedPlacement, pack_placement, piece_branches};
+use tetris_playground::bag_graph::{
+    BoardId, EdgeRange, FlatEdge, PackedPlacement, StateId, StateIndex, StateKey,
+};
+use tetris_playground::bags::piece_branches;
+
+/// Backward edges store the parent state and draw plus the placement for policy recovery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PredecessorRef {
+    pub parent: StateId,
+    pub piece_idx: u8,
+    pub placement: PackedPlacement,
+}
 
 #[derive(Debug)]
 pub struct Universe {
@@ -245,7 +255,7 @@ impl UniverseBuilder {
         let succ = self.intern_state(StateKey::new(next_board_id, next_bag));
         Some(FlatEdge {
             succ,
-            placement: pack_placement(placement),
+            placement: placement.index(),
         })
     }
 }

@@ -8,10 +8,17 @@ use std::hash::BuildHasherDefault;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
 
 use crate::config::{BoardAdmissibility, SolverConfig};
-use crate::graph::{EdgeRange, FlatEdge, PredecessorRef, StateIndex};
-use crate::state::{
-    BoardId, PackedPlacement, StateId, StateKey, StateKeyPacked, pack_placement, piece_branches,
+use tetris_playground::bag_graph::{
+    BoardId, EdgeRange, FlatEdge, PackedPlacement, StateId, StateIndex, StateKey, StateKeyPacked,
 };
+use tetris_playground::bags::piece_branches;
+
+/// Backward edges store the parent state and draw only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PredecessorRef {
+    pub parent: StateId,
+    pub piece_idx: u8,
+}
 
 /// A precomputed board-level successor: the resulting board and one representative placement.
 #[derive(Clone, Copy)]
@@ -165,7 +172,7 @@ impl Universe {
 
                     board_succs.push(BoardSuccEntry {
                         board_id: new_board_id,
-                        placement: pack_placement(placement),
+                        placement: placement.index(),
                     });
                 }
 
@@ -610,4 +617,48 @@ fn build_predecessors(
     );
 
     (pred_ranges, predecessors)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reverse_edges_keep_draw_indices_and_stable_parent_order() {
+        let mut states = [StateIndex::default(); 3];
+        states[0].piece_ranges[0] = EdgeRange { start: 0, len: 2 };
+        states[0].piece_ranges[6] = EdgeRange { start: 2, len: 1 };
+        states[2].piece_ranges[1] = EdgeRange { start: 3, len: 1 };
+        let edges = [2, 1, 2, 2].map(|succ| FlatEdge { succ, placement: 0 });
+        let (ranges, parents) = build_predecessors(states.len(), &states, &edges);
+        assert_eq!(
+            ranges,
+            [
+                EdgeRange::EMPTY,
+                EdgeRange { start: 0, len: 1 },
+                EdgeRange { start: 1, len: 3 },
+            ]
+        );
+        assert_eq!(
+            parents,
+            [
+                PredecessorRef {
+                    parent: 0,
+                    piece_idx: 0
+                },
+                PredecessorRef {
+                    parent: 0,
+                    piece_idx: 0
+                },
+                PredecessorRef {
+                    parent: 0,
+                    piece_idx: 6
+                },
+                PredecessorRef {
+                    parent: 2,
+                    piece_idx: 1
+                },
+            ]
+        );
+    }
 }

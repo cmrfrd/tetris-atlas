@@ -13,7 +13,8 @@ use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlac
 
 use crate::admissibility::{board_height_spread, board_is_admissible, board_surface_roughness};
 use crate::config::SolverConfig;
-use crate::state::{PackedPlacement, next_bag_state, pack_placement, piece_branches};
+use tetris_playground::bag_graph::PackedPlacement;
+use tetris_playground::bags::{next_bag_state, piece_branches};
 
 pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
@@ -4073,7 +4074,7 @@ impl ProofSolver {
                 continue;
             }
             children.push(GeometryChild {
-                placement: pack_placement(placement),
+                placement: placement.index(),
                 board: next_board,
             });
         }
@@ -4426,11 +4427,10 @@ mod tests {
     use super::*;
 
     fn placements_for_piece(piece: TetrisPiece, count: usize) -> Vec<PackedPlacement> {
-        (0..117)
-            .map(<TetrisPiecePlacement<10>>::from_index)
-            .filter(|placement| placement.piece == piece)
+        <TetrisPiecePlacement<10>>::all_from_piece(piece)
+            .iter()
             .take(count)
-            .map(pack_placement)
+            .map(TetrisPiecePlacement::index)
             .collect()
     }
 
@@ -4510,7 +4510,7 @@ mod tests {
             board: TetrisBoard::<10, 20>::new(),
             bag: TetrisPieceBagState::full(),
         };
-        let packed = pack_placement(placement);
+        let packed = placement.index();
         let mut root_pieces = [None; 7];
         root_pieces[TetrisPiece::O.index() as usize] = Some(0);
 
@@ -5463,15 +5463,15 @@ mod tests {
 
         solver.piece_nodes[piece_id as usize].children = vec![
             PieceChild {
-                placement: pack_placement(<TetrisPiecePlacement<10>>::from_index(88)),
+                placement: 88,
                 succ: live0,
             },
             PieceChild {
-                placement: pack_placement(<TetrisPiecePlacement<10>>::from_index(89)),
+                placement: 89,
                 succ: doomed,
             },
             PieceChild {
-                placement: pack_placement(<TetrisPiecePlacement<10>>::from_index(90)),
+                placement: 90,
                 succ: live2,
             },
         ];

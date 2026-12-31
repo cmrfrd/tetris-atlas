@@ -57,10 +57,10 @@ statistics describe the sampled family even when its closure remains unresolved.
 | `main.rs` | CLI, result reporting, verification orchestration, exports |
 | `config.rs` | Board admissibility and root-state configuration |
 | `admissibility.rs` | Concrete admissibility checks |
-| `state.rs` | State keys, bag transitions, packed placement helpers |
+| [`bags.rs`](../../../bags.rs), [`bag_graph.rs`](../../../bag_graph.rs) | Draw order, refill rules and shared flat graph records |
 | `proof.rs` | Current proof-graph search, solve modes, witness and resolution checks |
 | `verifier.rs` | Concrete engine replay verification |
-| `graph.rs`, `universe.rs`, `retrograde.rs`, `policy.rs` | Test-only recovery solver and reference infrastructure |
+| `universe.rs`, `retrograde.rs`, `policy.rs` | Test-only recovery solver and reference infrastructure |
 
 ## Usage
 

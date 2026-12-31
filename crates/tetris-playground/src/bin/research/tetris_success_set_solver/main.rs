@@ -3,13 +3,10 @@
 mod admissibility;
 mod config;
 #[cfg(test)]
-mod graph;
-#[cfg(test)]
 mod policy;
 mod proof;
 #[cfg(test)]
 mod retrograde;
-mod state;
 #[cfg(test)]
 mod universe;
 mod verifier;
@@ -31,7 +28,7 @@ use crate::proof::{
     ProofSolveResult, SolveConclusion, SolveMode, SolveOptions, solve_root_with_options,
     verify_proof,
 };
-use crate::state::unpack_placement;
+
 use crate::verifier::{ReplayVerification, verify_replay};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -539,9 +536,8 @@ fn run_solver(
             println!("root_witnesses:");
             for piece in config.root.bag.iter_pieces() {
                 let placement = result.root_result.best_action[piece.index() as usize]
-                    .map(unpack_placement)
                     .expect("winning root must have a witness for each piece");
-                println!("  piece={} placement={}", piece, placement.index());
+                println!("  piece={piece} placement={placement}");
             }
         }
         SolveConclusion::No => {

@@ -1,7 +1,8 @@
 use std::time::Instant;
 
-use crate::state::{PackedPlacement, StateId, piece_branches};
 use crate::universe::Universe;
+use tetris_playground::bag_graph::{PackedPlacement, StateId};
+use tetris_playground::bags::piece_branches;
 
 /// Result of the AND-OR retrograde fixed-point computation.
 pub struct SolveResult {

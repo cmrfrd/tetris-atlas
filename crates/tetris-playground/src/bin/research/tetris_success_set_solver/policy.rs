@@ -1,7 +1,7 @@
-use crate::graph::StateId;
 use crate::retrograde::{SolveResult, evaluate_state};
-use crate::state::unpack_placement;
 use crate::universe::{Universe, edge_contains_placement};
+use tetris_game::TetrisPiecePlacement;
+use tetris_playground::bag_graph::StateId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PolicyVerification {
@@ -48,7 +48,7 @@ pub fn verify_policy(universe: &Universe, result: &SolveResult) -> PolicyVerific
                 continue;
             };
 
-            if unpack_placement(placement).piece != piece {
+            if <TetrisPiecePlacement<10>>::from_index(placement).piece != piece {
                 verification.witness_failures += 1;
                 continue;
             }

@@ -1,8 +1,10 @@
 use std::time::Instant;
 
 use crate::retrograde::SolveResult;
-use crate::state::{PackedPlacement, StateId, piece_branches, unpack_placement};
 use crate::universe::Universe;
+use tetris_game::TetrisPiecePlacement;
+use tetris_playground::bag_graph::{PackedPlacement, StateId};
+use tetris_playground::bags::piece_branches;
 
 /// Verify the AND-OR retrograde solution.
 ///
@@ -52,7 +54,7 @@ pub fn verify(universe: &Universe, result: &SolveResult) -> bool {
                 };
 
                 // Verify the placement is for the correct piece
-                let placement = unpack_placement(packed);
+                let placement = <TetrisPiecePlacement<10>>::from_index(packed);
                 if placement.piece != branch.piece {
                     eprintln!(
                         "[verify] ERROR: state {} piece mismatch for idx {} (got {:?}, expected {:?})",
@@ -183,7 +185,7 @@ pub fn replay_from_root(universe: &Universe, result: &SolveResult, max_steps: us
             }
         }
 
-        let placement = unpack_placement(worst_packed);
+        let placement = <TetrisPiecePlacement<10>>::from_index(worst_packed);
         println!(
             "step {:>4}: bag={} piece={} placement=({:?}, col={}) height={} holes={}",
             step,

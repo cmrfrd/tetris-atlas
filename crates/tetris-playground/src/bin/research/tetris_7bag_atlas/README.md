@@ -9,6 +9,10 @@ adversary picks the worst-case piece from the remaining bag; the player must
 survive all choices. States are eliminated backward from death states until a
 fixed point is reached.
 
+The [draw rules](../../../bags.rs) and [flat state records](../../../bag_graph.rs) are shared
+with the success-set research tools. This solver builds its own predecessor lists, retaining
+only the parent state and the draw needed by elimination.
+
 ## Opponent model
 
 **Full adversarial.** At each step the adversary selects which of the remaining

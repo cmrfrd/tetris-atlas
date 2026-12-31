@@ -6,7 +6,7 @@ use tetris_game::TetrisPiecePlacement;
 use crate::admissibility::board_is_admissible;
 use crate::config::SolverConfig;
 use crate::proof::{BagKey, BagNodeId, NodeResolution, PieceNode, ProofSolveResult};
-use crate::state::{next_bag_state, piece_branches};
+use tetris_playground::bags::{next_bag_state, piece_branches};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct ReplayVerification {

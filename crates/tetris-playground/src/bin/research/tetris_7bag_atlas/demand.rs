@@ -2,8 +2,9 @@ use std::collections::VecDeque;
 use std::time::Instant;
 
 use crate::retrograde::{self, SolveResult};
-use crate::state::{StateId, piece_branches};
 use crate::universe::Universe;
+use tetris_playground::bag_graph::StateId;
+use tetris_playground::bags::piece_branches;
 
 /// Result of demand-driven verification.
 pub enum DemandResult {

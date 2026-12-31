@@ -3,10 +3,9 @@ use std::time::{Duration, Instant};
 
 use tetris_game::TetrisPiece;
 
-use crate::graph::EdgeRange;
-use crate::graph::StateId;
-use crate::state::{PackedPlacement, piece_branches};
 use crate::universe::Universe;
+use tetris_playground::bag_graph::{EdgeRange, PackedPlacement, StateId};
+use tetris_playground::bags::piece_branches;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SolveResult {
@@ -346,10 +345,9 @@ mod tests {
 
     use crate::config::SolverConfig;
     use crate::config::{BoardAdmissibility, RootStateConfig};
-    use crate::graph::StateId;
     use crate::policy::verify_policy;
-    use crate::state::PackedPlacement;
     use crate::universe::UniverseBuilder;
+    use tetris_playground::bag_graph::{PackedPlacement, StateId};
 
     use super::*;
 
