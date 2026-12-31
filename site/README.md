@@ -393,7 +393,7 @@ For this optional check, put the standalone `fallow` binary from
 on your `PATH`. Its [Bun runner](https://fallow.tools/docs/reference/mutation/)
 requires Bun 1.4 or later in the 1.x series.
 [The configuration](tests/mutation.json) pairs the archive index, graph
-inventory, board, network, State ID and navigation modules with their
+inventory, board, pieces, network, State ID and navigation modules with their
 deterministic Bun tests. The indexed suite runs separately in
 `check:production` so mutation testing needs no native graph. Run the
 properties separately so Fallow can distinguish failed assertions from exceptions.

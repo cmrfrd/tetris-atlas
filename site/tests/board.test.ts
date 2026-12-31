@@ -17,7 +17,9 @@ import {
   PIECES,
   actions,
   pieceMask,
+  piecesLeft,
   rustDegrees,
+  shapeWidth,
 } from '../src/engine/pieces';
 import { loadGame } from './fixture';
 
@@ -120,6 +122,26 @@ test('the standard board and bag agree with the native graph', () => {
   expect(initState().remaining).toBe(127);
   expect(PIECES).toEqual(['O', 'I', 'S', 'Z', 'T', 'L', 'J']);
   expect(PIECES.map(pieceMask)).toEqual([1, 2, 4, 8, 16, 32, 64]);
+});
+
+test('crossing a bag boundary immediately offers all seven draws', () => {
+  expect(Array.from({ length: 15 }, (_, i) => piecesLeft(i))).toEqual([
+    7, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 1, 7,
+  ]);
+});
+
+test('width and native rotation agree even for repeated orientations', () => {
+  for (const piece of PIECES) {
+    const rotations = [0, 1, 2, 3] as const;
+    const horizontal = piece === 'I' ? 4 : piece === 'O' ? 2 : 3;
+    const vertical = piece === 'I' ? 1 : 2;
+    expect(rotations.map((r) => shapeWidth(piece, r))).toEqual([
+      horizontal, vertical, horizontal, vertical,
+    ]);
+    expect(rotations.map((r) => rustDegrees(piece, r))).toEqual(
+      piece === 'J' ? [0, 270, 180, 90] : [0, 90, 180, 270],
+    );
+  }
 });
 
 test('catalogs enumerate every fitting column in rotation order', () => {

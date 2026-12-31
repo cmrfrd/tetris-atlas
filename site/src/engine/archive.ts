@@ -5,7 +5,7 @@ import { stateId } from './state-id';
 import { sha256Hex } from './family';
 import { CorruptPage, GraphRequest } from './graph-request';
 import { projectPartition } from './network';
-import { FULL_BAG, PIECES, actions, pieceMask, rustDegrees } from './pieces';
+import { PIECES, actions, maskForNextDraw, pieceMask, rustDegrees } from './pieces';
 import { placement, type Edge, type Vertex } from './routes';
 import {
   BUNDLE_PAGES,
@@ -54,7 +54,7 @@ function keyAt(data: Uint8Array, offset: number) {
 export function physicalKey(state: State) {
   if (!nodeValid(state)) return;
   const { board, remaining } = state;
-  let key = BigInt(remaining || FULL_BAG);
+  let key = BigInt(maskForNextDraw(remaining));
   for (let i = board.length - 1; i >= 0; i--) {
     if (board[i]! > Number(COLUMN_MASK)) return;
     key = (key << COLUMN_BITS) | BigInt(board[i]!);

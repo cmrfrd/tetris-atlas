@@ -24,8 +24,14 @@ export function piecesLeft(draws: number) {
   return BAG_SIZE - (draws % BAG_SIZE);
 }
 
+/** Zero marks a completed bag in the solver. The next draw sees all seven pieces. */
+export function maskForNextDraw(remaining: number): number {
+  return remaining === 0 ? FULL_BAG : remaining;
+}
+
 export function available(remaining: number): Piece[] {
-  return BAG_ORDER.filter((piece) => !remaining || (remaining & pieceMask(piece)) !== 0);
+  const mask = maskForNextDraw(remaining);
+  return BAG_ORDER.filter((piece) => (mask & pieceMask(piece)) !== 0);
 }
 
 const MASKS: Record<Piece, number> = { O: 1, I: 2, S: 4, Z: 8, T: 16, L: 32, J: 64 };

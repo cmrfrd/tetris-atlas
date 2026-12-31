@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { physicalKey } from '../src/engine/archive';
 import { draw, initState } from '../src/engine/board';
 import {
   classOf,
@@ -11,7 +12,8 @@ import {
   projectPartition,
   routeTo,
 } from '../src/engine/network';
-import { FULL_BAG, pieceMask, PIECES } from '../src/engine/pieces';
+import { available, FULL_BAG, pieceMask, PIECES } from '../src/engine/pieces';
+import { stateFromId, stateId } from '../src/engine/state-id';
 import { diagram, networkFrame, phase, RIM } from '../src/ui/network-layout';
 import { loadGame } from './fixture';
 
@@ -106,11 +108,15 @@ test('a standalone route reaches the exact bag and cell class, including another
   expect(() => routeTo(start, PARTITIONS)).toThrow(/unreachable/i);
 });
 
-test('draw legality, refills and cell class advance agree for all bag masks', () => {
-  for (let remaining = 0; remaining <= FULL_BAG; remaining++) {
+test('all seven-bit masks agree on the next draw, graph, archive key and public ID', () => {
+  for (let remaining = 0; remaining < 128; remaining++) {
     const state = { ...initState(), remaining };
     const group = cycle[projectPartition(state)]!;
-    const mask = remaining || FULL_BAG;
+    const mask = remaining || 127;
+    expect(group.remaining).toBe(mask);
+    expect(physicalKey(state)).toBe(BigInt(mask) << 120n);
+    expect(stateFromId(stateId(state))).toEqual({ board: state.board, remaining: mask });
+    expect(available(remaining)).toEqual(PIECES.filter((_, i) => mask & (1 << i)).sort());
     for (const [i, piece] of PIECES.entries()) {
       const turn = draw(state, piece);
       const edge = group.edges.find((e) => e.piece === piece);
@@ -124,6 +130,7 @@ test('draw legality, refills and cell class advance agree for all bag masks', ()
         expect(classOf(edge!.to)).toBe(4);
       }
     }
+    expect(state.remaining).toBe(remaining);
   }
 });
 

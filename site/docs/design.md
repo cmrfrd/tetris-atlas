@@ -141,7 +141,10 @@ shorten to icons and the camera moves below the strip.
   ```
 
   The low seven bits mark the remaining pieces O, I, S, Z, T, L and J,
-  from low to high. An exhausted bag immediately refills to mask `127`.
+  from low to high. The solver keeps zero until it checks the refill
+  board. For the next draw, graph lookup and public ID,
+  [a completed bag maps to mask `127`](../src/engine/pieces.ts).
+  A stored ID or archive record with a zero mask is invalid.
   The [encoder](../src/engine/state-id.ts) keeps every occupied cell,
   including overhangs. Colors, draw history and hover previews do not
   affect the ID. Computing and copying IDs work offline. The game keeps

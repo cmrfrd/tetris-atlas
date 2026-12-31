@@ -17,6 +17,7 @@
       "src/engine/archive-index.ts",
       "src/engine/board.ts",
       "src/engine/network.ts",
+      "src/engine/pieces.ts",
       "src/engine/state-id.ts",
       "src/ui/navigation.ts"
     ],

@@ -1,7 +1,7 @@
 // A public ID must work without the graph index. Encode the ten physical
 // columns exactly, then append the seven bits for the bag before the draw.
 import { COLUMNS, ROWS, columnHeight, inBounds, type Board, type State } from './board.ts';
-import { BAG_SIZE, FULL_BAG } from './pieces.ts';
+import { BAG_SIZE, FULL_BAG, maskForNextDraw } from './pieces.ts';
 
 const BAG_BITS = BigInt(BAG_SIZE);
 const BAG_MASK = BigInt(FULL_BAG);
@@ -70,7 +70,7 @@ function base32(value: bigint): string {
 /** An exhausted bag immediately refills, so it shares the fresh bag's ID. */
 export function stateId(state: State): string {
   if (!inBounds(state)) throw new Error('State outside ID range');
-  const bag = BigInt(state.remaining || FULL_BAG);
+  const bag = BigInt(maskForNextDraw(state.remaining));
   return base32((pack(state.board) << BAG_BITS) | bag);
 }
 

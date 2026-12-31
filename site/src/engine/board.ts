@@ -1,7 +1,7 @@
 // Hard drop, no hold, no preview. Column masks run left to right with bit 0 at the floor.
 // Ported from proofs-bend/Tetris/Game.bend.
 import { COLUMNS, ROWS } from './geometry.ts';
-import { FULL_BAG, pieceMask, shape, type Move, type Piece } from './pieces.ts';
+import { FULL_BAG, maskForNextDraw, pieceMask, shape, type Move, type Piece } from './pieces.ts';
 
 export { COLUMNS, ROWS };
 export type Board = Uint32Array;
@@ -47,7 +47,7 @@ export function cellCount(board: Board): number {
 
 /** Null rejects a piece already taken from this bag. */
 export function draw(state: State, piece: Piece): Turn | null {
-  const mask = state.remaining === 0 ? FULL_BAG : state.remaining;
+  const mask = maskForNextDraw(state.remaining);
   const bit = pieceMask(piece);
   if ((mask & bit) === 0) return null;
   return { board: state.board, remaining: mask & ~bit, current: piece };

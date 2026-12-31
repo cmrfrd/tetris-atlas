@@ -1,7 +1,7 @@
 // The network and position browser share the same families. Within a
 // remaining bag, each cell class has its own network dot and list.
 import { cellCount, COLUMNS, type State } from './board.ts';
-import { available, FULL_BAG, PIECE_CELLS, pieceMask, type Piece } from './pieces.ts';
+import { available, FULL_BAG, maskForNextDraw, PIECE_CELLS, pieceMask, type Piece } from './pieces.ts';
 
 // Four cells per placement and ten per clear keep occupancy even.
 const CELL_STEP = 2;
@@ -41,7 +41,7 @@ interface Group {
 }
 
 export function project({ remaining }: Pick<State, 'remaining'>): number {
-  return (remaining || FULL_BAG) - 1;
+  return maskForNextDraw(remaining) - 1;
 }
 
 export function projectPartition(state: State): number {
