@@ -62,7 +62,6 @@ pub struct SolveOptions {
     pub template_max_bridge_depth: usize,
     pub optimistic_max_repairs_per_piece: usize,
     pub optimistic_max_global_repairs: usize,
-    pub optimistic_probe_width: usize,
     pub optimistic_fallback_on_thrash: bool,
 }
 
@@ -78,7 +77,6 @@ impl Default for SolveOptions {
             template_max_bridge_depth: 50,
             optimistic_max_repairs_per_piece: 32,
             optimistic_max_global_repairs: 1_000_000,
-            optimistic_probe_width: 1,
             optimistic_fallback_on_thrash: true,
         }
     }
@@ -249,9 +247,7 @@ struct OptimisticRepairResolution {
 struct OptimisticSnapshot {
     live_won: Vec<bool>,
     activated: Vec<bool>,
-    successor_popularity: Vec<usize>,
     known_bags: HashSet<BagKey>,
-    probe_width: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -493,7 +489,6 @@ struct ProofSolver {
     optimistic_rank_position_sum: usize,
     optimistic_rank_position_count: usize,
     optimistic_successor_popularity: Vec<usize>,
-    optimistic_probe_width: usize,
     lazy_branch_expansion: bool,
 }
 
@@ -835,101 +830,59 @@ impl ProofSolver {
         (1, 0)
     }
 
-    fn reorder_staged_children_optimistically(
-        &mut self,
+    /// Keep promoted moves first. Rank the remainder by their own successor,
+    /// with the existing geometric order as the tie breaker.
+    fn rank_optimistic_children(
+        &self,
         board: TetrisBoard<10, 20>,
         piece: TetrisPiece,
         children: &mut [StagedPieceChild],
-    ) {
-        if !self.is_optimistic() {
-            return;
-        }
-        let mut target_idx = 0usize;
-        if let Some(ranked) = self.ranked_placements_for(board, piece) {
-            for preferred in ranked {
-                if let Some(idx) = children[target_idx..]
-                    .iter()
-                    .position(|child| child.placement == preferred)
-                {
-                    let idx = target_idx + idx;
-                    if idx != target_idx {
-                        children[target_idx..=idx].rotate_right(1);
-                    }
-                    target_idx += 1;
+    ) -> bool {
+        let mut locked = 0;
+        if let Some(policy) = self.optimistic_policy.get(&GeometryKey { board, piece }) {
+            for &preferred in &policy.placements {
+                let rest = &mut children[locked..];
+                if let Some(offset) = rest.iter().position(|c| c.placement == preferred) {
+                    rest[..=offset].rotate_right(1);
+                    locked += 1;
                 }
             }
         }
 
-        let locked_prefix = target_idx.min(children.len());
-        if children.len().saturating_sub(locked_prefix) < 2 {
-            return;
+        let rest = &mut children[locked..];
+        let key =
+            |child: &StagedPieceChild| std::cmp::Reverse(self.optimistic_staged_child_rank(child));
+        if rest.is_sorted_by_key(key) {
+            return false;
         }
-        let mut used_popularity = false;
-        children[locked_prefix..].sort_by(|lhs, rhs| {
-            let lhs_rank = self.optimistic_staged_child_rank(lhs);
-            let rhs_rank = self.optimistic_staged_child_rank(rhs);
-            if lhs_rank != rhs_rank {
-                used_popularity = true;
-            }
-            rhs_rank.cmp(&lhs_rank)
-        });
-        if used_popularity {
-            self.search.optimistic_reorders_using_popularity += 1;
-        }
+        rest.sort_by_cached_key(key);
+        true
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
-    fn choose_staged_optimistic_child_slot_strict_reuse(
+    /// An active live target takes priority over a promoted but dormant move.
+    fn choose_optimistic_child(
         &self,
         children: &[StagedPieceChild],
-        probe_width: usize,
-    ) -> Option<(u32, bool)> {
-        let probe_width = probe_width.max(1);
-        let activated = children
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, child)| {
-                self.bag_map
-                    .get(&child.succ_key)
-                    .copied()
-                    .filter(|&bag_id| self.is_live_and_activated(bag_id))
-                    .map(|_| idx)
-            })
-            .collect::<Vec<_>>();
-        if let Some(&idx) = activated
-            .iter()
-            .take(activated.len().min(probe_width))
-            .chain(activated.iter().skip(activated.len().min(probe_width)))
-            .next()
-        {
-            return Some((idx as u32, true));
+    ) -> Option<(u32, OptimisticActivationKind)> {
+        let mut fallback = None;
+        for (index, child) in children.iter().enumerate() {
+            let slot = u32::try_from(index).expect("slot fits the placement catalog");
+            match self.bag_map.get(&child.succ_key).copied() {
+                Some(id) if self.is_live_and_activated(id) => {
+                    return Some((slot, OptimisticActivationKind::ActivatedReuse));
+                }
+                Some(id) if self.bag_nodes[id as usize].resolution == NodeResolution::Lost => {
+                    continue;
+                }
+                Some(_) => {
+                    fallback.get_or_insert((slot, OptimisticActivationKind::KnownReuse));
+                }
+                None => {
+                    fallback.get_or_insert((slot, OptimisticActivationKind::NovelActivation));
+                }
+            }
         }
-
-        let dormant = children
-            .iter()
-            .enumerate()
-            .filter_map(
-                |(idx, child)| match self.bag_map.get(&child.succ_key).copied() {
-                    Some(bag_id)
-                        if self.bag_nodes[bag_id as usize].resolution == NodeResolution::Won =>
-                    {
-                        Some(idx)
-                    }
-                    None => Some(idx),
-                    _ => None,
-                },
-            )
-            .collect::<Vec<_>>();
-        dormant
-            .iter()
-            .take(dormant.len().min(probe_width))
-            .chain(dormant.iter().skip(dormant.len().min(probe_width)))
-            .next()
-            .copied()
-            .map(|idx| (idx as u32, false))
+        fallback
     }
 
     #[cfg(test)]
@@ -1008,119 +961,8 @@ impl ProofSolver {
                 .map(|bag| bag.resolution == NodeResolution::Won)
                 .collect(),
             activated: self.bag_nodes.iter().map(|bag| bag.activated).collect(),
-            successor_popularity: self.optimistic_successor_popularity.clone(),
             known_bags: self.bag_map.keys().copied().collect(),
-            probe_width: self.optimistic_probe_width.max(1),
         }
-    }
-
-    fn optimistic_snapshot_child_rank(
-        snapshot: &OptimisticSnapshot,
-        _child: &StagedPieceChild,
-        known_bag_id: Option<BagNodeId>,
-    ) -> (u8, usize) {
-        if let Some(bag_id) = known_bag_id {
-            if !snapshot.live_won[bag_id as usize] {
-                return (0, 0);
-            }
-            if snapshot.activated[bag_id as usize] {
-                return (3, snapshot.successor_popularity[bag_id as usize]);
-            }
-            return (2, snapshot.successor_popularity[bag_id as usize]);
-        }
-        (1, 0)
-    }
-
-    fn reorder_staged_children_optimistically_with_snapshot(
-        ranked: Option<&[PackedPlacement]>,
-        snapshot: &OptimisticSnapshot,
-        known_bag_ids: &[Option<BagNodeId>],
-        children: &mut [StagedPieceChild],
-    ) -> bool {
-        let mut target_idx = 0usize;
-        if let Some(ranked) = ranked {
-            for &preferred in ranked {
-                if let Some(idx) = children[target_idx..]
-                    .iter()
-                    .position(|child| child.placement == preferred)
-                {
-                    let idx = target_idx + idx;
-                    if idx != target_idx {
-                        children[target_idx..=idx].rotate_right(1);
-                    }
-                    target_idx += 1;
-                }
-            }
-        }
-
-        let locked_prefix = target_idx.min(children.len());
-        if children.len().saturating_sub(locked_prefix) < 2 {
-            return false;
-        }
-        let original = children[locked_prefix..].to_vec();
-        let original_known = known_bag_ids[locked_prefix..].to_vec();
-        let mut suffix = original.into_iter().zip(original_known).collect::<Vec<_>>();
-        suffix.sort_by(|(lhs_child, lhs_known), (rhs_child, rhs_known)| {
-            let lhs_rank = Self::optimistic_snapshot_child_rank(snapshot, lhs_child, *lhs_known);
-            let rhs_rank = Self::optimistic_snapshot_child_rank(snapshot, rhs_child, *rhs_known);
-            rhs_rank.cmp(&lhs_rank)
-        });
-        let used_popularity = suffix.iter().map(|(child, _)| *child).collect::<Vec<_>>()
-            != children[locked_prefix..].to_vec();
-        for (offset, (child, _)) in suffix.into_iter().enumerate() {
-            children[locked_prefix + offset] = child;
-        }
-        used_popularity
-    }
-
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
-    fn choose_staged_optimistic_child_slot_strict_reuse_with_snapshot(
-        children: &[StagedPieceChild],
-        known_bag_ids: &[Option<BagNodeId>],
-        snapshot: &OptimisticSnapshot,
-    ) -> Option<(u32, OptimisticActivationKind)> {
-        let probe_width = snapshot.probe_width.max(1);
-        let activated = children
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, _child)| {
-                known_bag_ids[idx]
-                    .filter(|&bag_id| {
-                        snapshot.live_won[bag_id as usize] && snapshot.activated[bag_id as usize]
-                    })
-                    .map(|_| idx)
-            })
-            .collect::<Vec<_>>();
-        if let Some(&idx) = activated
-            .iter()
-            .take(activated.len().min(probe_width))
-            .chain(activated.iter().skip(activated.len().min(probe_width)))
-            .next()
-        {
-            return Some((idx as u32, OptimisticActivationKind::ActivatedReuse));
-        }
-
-        let dormant = children
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, _child)| match known_bag_ids[idx] {
-                Some(bag_id) if snapshot.live_won[bag_id as usize] => {
-                    Some((idx, OptimisticActivationKind::KnownReuse))
-                }
-                None => Some((idx, OptimisticActivationKind::NovelActivation)),
-                _ => None,
-            })
-            .collect::<Vec<_>>();
-        dormant
-            .iter()
-            .take(dormant.len().min(probe_width))
-            .chain(dormant.iter().skip(dormant.len().min(probe_width)))
-            .next()
-            .copied()
-            .map(|(idx, kind)| (idx as u32, kind))
     }
 
     #[allow(
@@ -1130,7 +972,6 @@ impl ProofSolver {
     fn compute_optimistic_expand_proposals(
         &self,
         expand_results: Vec<ExpandResult>,
-        snapshot: &OptimisticSnapshot,
     ) -> Vec<OptimisticExpandProposal> {
         let proposal_one = |result: ExpandResult| {
             let key = result.key;
@@ -1142,30 +983,9 @@ impl ProofSolver {
                     .into_iter()
                     .map(|branch| {
                         let mut children = self.stage_children(key.bag, &branch);
-                        let ranked = self
-                            .ranked_placements_for(key.board, branch.piece)
-                            .unwrap_or_default();
-                        let mut known_bag_ids = children
-                            .iter()
-                            .map(|child| self.bag_map.get(&child.succ_key).copied())
-                            .collect::<Vec<_>>();
                         let popularity_reordered =
-                            Self::reorder_staged_children_optimistically_with_snapshot(
-                                Some(&ranked),
-                                snapshot,
-                                &known_bag_ids,
-                                &mut children,
-                            );
-                        known_bag_ids = children
-                            .iter()
-                            .map(|child| self.bag_map.get(&child.succ_key).copied())
-                            .collect::<Vec<_>>();
-                        let active_slot =
-                            Self::choose_staged_optimistic_child_slot_strict_reuse_with_snapshot(
-                                &children,
-                                &known_bag_ids,
-                                snapshot,
-                            );
+                            self.rank_optimistic_children(key.board, branch.piece, &mut children);
+                        let active_slot = self.choose_optimistic_child(&children);
                         let unique_succ_count = children
                             .iter()
                             .map(|child| child.succ_key)
@@ -1383,7 +1203,6 @@ impl ProofSolver {
         let discover_start = Instant::now();
         let mut solver =
             Self::new_with_mode(config, SolveMode::Optimistic, FrontierMode::StableFirst);
-        solver.optimistic_probe_width = options.optimistic_probe_width.max(1);
         // These limits only decide when to switch to full search. A run that
         // cannot switch must finish its pending repairs before selecting witnesses.
         let limits = options.optimistic_fallback_on_thrash.then_some(&options);
@@ -1675,9 +1494,7 @@ impl ProofSolver {
                     self.search.commit_secs += commit_start.elapsed().as_secs_f64();
                 } else {
                     let proposal_start = Instant::now();
-                    let snapshot = self.optimistic_snapshot();
-                    let proposals =
-                        self.compute_optimistic_expand_proposals(expand_results, &snapshot);
+                    let proposals = self.compute_optimistic_expand_proposals(expand_results);
                     self.search.optimistic_expand_proposal_secs +=
                         proposal_start.elapsed().as_secs_f64();
                     for proposal in proposals {
@@ -2495,11 +2312,9 @@ impl ProofSolver {
                         let _ = self.board_features(child.board);
                     }
                     let mut children = self.stage_children(key.bag, &branch);
-                    self.reorder_staged_children_optimistically(
-                        key.board,
-                        branch.piece,
-                        &mut children,
-                    );
+                    if self.rank_optimistic_children(key.board, branch.piece, &mut children) {
+                        self.search.optimistic_reorders_using_popularity += 1;
+                    }
                     self.deduped_edges += children.len();
                     self.piece_nodes[piece_id as usize].optimistic_children = children
                         .iter()
@@ -2517,15 +2332,12 @@ impl ProofSolver {
                         as u32;
                     self.piece_nodes[piece_id as usize].alive_succ_count =
                         self.piece_nodes[piece_id as usize].unique_succ_count;
-                    let active_slot = self.choose_staged_optimistic_child_slot_strict_reuse(
-                        &children,
-                        self.optimistic_probe_width,
-                    );
+                    let active_slot = self.choose_optimistic_child(&children);
                     self.piece_nodes[piece_id as usize].active_child_slot =
                         active_slot.map(|(slot, _)| slot);
                     self.piece_nodes[piece_id as usize].next_repair_cursor =
                         active_slot.map_or(0, |(slot, _)| slot.saturating_add(1));
-                    if let Some((slot, reused_activation)) = active_slot {
+                    if let Some((slot, _)) = active_slot {
                         let child = children[slot as usize];
                         let (succ, novel_activation) =
                             if let Some(&known_succ) = self.bag_map.get(&child.succ_key) {
@@ -2546,7 +2358,7 @@ impl ProofSolver {
                         self.append_parent_links(succ, &[piece_id]);
                         self.search.optimistic_active_parent_links += 1;
                         self.increment_optimistic_successor_popularity(succ);
-                        if reused_activation || !novel_activation {
+                        if !novel_activation {
                             self.search.optimistic_reuse_activations += 1;
                         } else {
                             self.search.optimistic_novel_activations += 1;
@@ -2843,21 +2655,9 @@ impl ProofSolver {
                     };
                     if !valid {
                         self.search.optimistic_expand_proposals_revalidated += 1;
-                        let recomputed = self.choose_staged_optimistic_child_slot_strict_reuse(
-                            &branch.children,
-                            self.optimistic_probe_width,
-                        );
+                        let recomputed = self.choose_optimistic_child(&branch.children);
                         active_slot = recomputed.map(|(slot, _)| slot);
-                        activation_kind = recomputed.map(|(slot, reused_activation)| {
-                            let succ_key = branch.children[slot as usize].succ_key;
-                            if reused_activation {
-                                OptimisticActivationKind::ActivatedReuse
-                            } else if self.bag_map.contains_key(&succ_key) {
-                                OptimisticActivationKind::KnownReuse
-                            } else {
-                                OptimisticActivationKind::NovelActivation
-                            }
-                        });
+                        activation_kind = recomputed.map(|(_, kind)| kind);
                     }
                 }
 
@@ -5257,6 +5057,45 @@ mod tests {
         );
         assert_eq!(solver.piece_nodes[piece_id as usize].next_repair_cursor, 3);
         assert_eq!(solver.bag_parent_count[live2 as usize], 1);
+    }
+
+    #[test]
+    fn promoted_placements_keep_popularity_attached_to_their_own_successors() {
+        let mut solver = ProofSolver::new_with_mode(
+            single_o_config(),
+            SolveMode::Optimistic,
+            FrontierMode::StableFirst,
+        );
+        let piece = TetrisPiece::O;
+        let key = solver.bag_nodes[0].key;
+        let geometry = solver.geometry_children(key.board, piece);
+        let branch = PieceExpansionResult {
+            piece,
+            geometry: Arc::from(&geometry[..3]),
+        };
+        let children = solver.stage_children(key.bag, &branch);
+        for (child, popularity) in children.iter().zip([1, 9, 0]) {
+            let id = solver.intern_bag(child.succ_key);
+            solver.optimistic_successor_popularity[id as usize] = popularity;
+        }
+        solver.promote_policy_placement(key.board, piece, children[2].placement, false);
+        let batch = vec![ExpandResult {
+            bag_id: 0,
+            key,
+            branches: vec![branch],
+        }];
+        for parallel in [false, true] {
+            solver.parallel_local_expansion = parallel;
+            let proposals = solver.compute_optimistic_expand_proposals(batch.clone());
+            let proposal = &proposals[0].branches[0];
+            assert_eq!(proposal.children, [children[2], children[1], children[0]]);
+            assert!(proposal.popularity_reordered);
+            assert_eq!(proposal.active_slot, Some(0));
+            assert_eq!(
+                proposal.activation_kind,
+                Some(OptimisticActivationKind::ActivatedReuse)
+            );
+        }
     }
 
     #[test]

@@ -86,8 +86,10 @@ struct Cli {
     optimistic_max_repairs_per_piece: usize,
     #[arg(long, default_value_t = 1_000_000)]
     optimistic_max_global_repairs: usize,
-    #[arg(long, default_value_t = 1)]
-    optimistic_probe_width: usize,
+    // Compatibility with previous command lines. The old iterator always
+    // scanned the full candidate list, regardless of the width.
+    #[arg(long = "optimistic-probe-width", hide = true)]
+    _optimistic_probe_width: Option<usize>,
     /// Restart in full mode when repair limits are exceeded. Set false to finish repairs.
     #[arg(long, action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value_t = true)]
     optimistic_fallback_on_thrash: bool,
@@ -132,7 +134,6 @@ fn main() -> Result<()> {
                 template_max_bridge_depth: cli.template_max_bridge_depth,
                 optimistic_max_repairs_per_piece: cli.optimistic_max_repairs_per_piece,
                 optimistic_max_global_repairs: cli.optimistic_max_global_repairs,
-                optimistic_probe_width: cli.optimistic_probe_width,
                 optimistic_fallback_on_thrash: cli.optimistic_fallback_on_thrash,
             },
             cli.export_path,
@@ -762,6 +763,17 @@ mod tests {
     #[test]
     fn parse_nonzero_bag_mask_rejects_zero() {
         assert!(parse_nonzero_bag_mask("0").is_err());
+    }
+
+    #[test]
+    fn accepts_legacy_probe_width_without_advertising_it() {
+        let flag = "--optimistic-probe-width";
+        for width in ["0", "1", "7", "100"] {
+            assert!(Cli::try_parse_from(["solver", flag, width]).is_ok());
+        }
+        assert!(Cli::try_parse_from(["solver", flag, "-1"]).is_err());
+        let help = Cli::try_parse_from(["solver", "--help"]).expect_err("help exits early");
+        assert!(!help.to_string().contains(flag));
     }
 
     #[test]

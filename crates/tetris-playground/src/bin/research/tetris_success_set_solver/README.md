@@ -38,6 +38,11 @@ exceeded. The report keeps the requested mode and records `used_full_fallback`.
 With `--optimistic-fallback-on-thrash false`, repairs continue without either limit
 until no work remains. These thresholds do not bound total runtime or memory.
 
+Optimistic expansion keeps preferred placements first and orders the remainder by
+successor status and popularity. It picks the first live active successor, falling
+back to the first viable alternative. Older commands with `--optimistic-probe-width`
+still work. That option never restricted the candidate list and has no effect.
+
 The root conclusion is `yes`, `no`, or `unresolved`. A completed negative result applies to the
 configured admissible carrier, not automatically to the unrestricted canonical game.
 `unresolved` must remain distinct from either conclusion.
