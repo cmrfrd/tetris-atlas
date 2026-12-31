@@ -1,7 +1,9 @@
 use rayon::prelude::*;
 use tetris_macros::inline_conditioned;
 
-use tetris_game::{TetrisGame, TetrisGameRng, TetrisPieceOrientation, TetrisPiecePlacement};
+use tetris_game::{
+    TetrisGame, TetrisGameRng, TetrisPiece, TetrisPieceOrientation, TetrisPiecePlacement,
+};
 use tetris_utils::{FixedBinMinHeap, HeaplessVec, repeat_idx_unroll};
 
 /// Counts of actions by orientation index
@@ -17,6 +19,23 @@ impl Default for OrientationCounts {
 }
 
 impl OrientationCounts {
+    fn from_votes(votes: impl ParallelIterator<Item = TetrisPiecePlacement<10>>) -> Self {
+        votes
+            .fold(Self::default, |mut counts, action| {
+                counts.add_action(action);
+                counts
+            })
+            .reduce(Self::default, |mut counts, other| {
+                counts.merge(other);
+                counts
+            })
+    }
+
+    fn winner(&self, piece: TetrisPiece) -> Option<TetrisPiecePlacement<10>> {
+        let (orientation, count) = self.top_orientation();
+        (count > 0).then_some(TetrisPiecePlacement { piece, orientation })
+    }
+
     #[inline_conditioned(always)]
     pub fn inner(
         &self,
@@ -414,6 +433,15 @@ where
         self.best_state
     }
 
+    #[inline_conditioned(always)]
+    fn load_root(&mut self, state: S, score_fn: &impl Fn(&S) -> f32) {
+        self.beams[self.current_idx].clear();
+        let score = score_fn(&state);
+        let root = ScoredState::new(state, None, 0, score);
+        self.beams[self.current_idx].push(root);
+        self.best_state = Some(root);
+    }
+
     /// Load `state` as the only root node, then run `search_top(depth)`.
     ///
     /// This is the recommended API for receding-horizon control loops (e.g. Tetris)
@@ -446,11 +474,7 @@ where
     where
         F: Fn(&S) -> f32,
     {
-        self.beams[self.current_idx].clear();
-        let score = score_fn(&state);
-        let root = ScoredState::new(state, None, 0, score);
-        self.beams[self.current_idx].push(root);
-        self.best_state = Some(root);
+        self.load_root(state, &score_fn);
         self.search_top_using(depth, score_fn)
     }
 
@@ -465,11 +489,7 @@ where
     where
         F: Fn(&S) -> f32,
     {
-        self.beams[self.current_idx].clear();
-        let score = score_fn(&state);
-        let root = ScoredState::new(state, None, 0, score);
-        self.beams[self.current_idx].push(root);
-        self.best_state = Some(root);
+        self.load_root(state, &score_fn);
         self.search_top_best_effort_using(depth, score_fn)
     }
 
@@ -551,26 +571,16 @@ where
     where
         F: Fn(&S) -> f32,
     {
-        self.beams[self.current_idx].clear();
-        let score = score_fn(&state);
-        let root = ScoredState::new(state, None, 0, score);
-        self.beams[self.current_idx].push(root);
-        self.best_state = Some(root);
+        self.load_root(state, &score_fn);
         self.search_top_n_using::<N, _>(depth, score_fn)
     }
 }
 
-/// Runs N parallel beam searches with different game states/seeds and votes on the best action.
+/// Runs independent beams from the same state with different refill seeds.
 ///
-/// Uses mode voting: picks the action that appears most frequently across searches,
-/// breaking ties by total score.
-///
-/// This is useful for Tetris where piece sequences are stochastic - by searching multiple
-/// possible futures and voting, we get more robust action selection.
-///
-/// Const generics:
-/// - N: Number of parallel searches to run
-/// - MAX_BEAM_WIDTH, MAX_DEPTH, MAX_MOVES: Same as BeamSearch
+/// Each beam contributes the first action of each of its top results. A beam
+/// with fewer than TOP_N_PER_BEAM results contributes no votes. Ties favor
+/// the larger orientation index, following [`OrientationCounts::top_orientation`].
 pub struct MultiBeamSearch<
     S: BeamSearchState,
     const NUM_BEAMS: usize,
@@ -610,9 +620,7 @@ where
 
     /// Set a filter predicate on all inner beam searches.
     pub fn with_filter(mut self, f: fn(&S) -> bool) -> Self {
-        for search in &mut self.searches {
-            search.set_filter(f);
-        }
+        self.set_filter(f);
         self
     }
 
@@ -629,9 +637,6 @@ where
     }
 }
 
-// Note: No Default impl since we require an initial state for the buffer
-
-// Specialized implementation for BeamTetrisState to support multi-seed searches
 impl<
     const NUM_BEAMS: usize,
     const TOP_N_PER_BEAM: usize,
@@ -652,6 +657,9 @@ impl<
 where
     ScoreFn: Fn(&BeamTetrisState) -> f32 + Clone + Send + Sync,
 {
+    /// Count votes using each beam's configured scorer, score mode and filter.
+    /// The current bag stays in order. Beam i uses base_seed + i on future
+    /// refills. Supply a nonzero seed range that fits in u64.
     pub fn search_count_actions_with_seeds(
         &mut self,
         base_state: BeamTetrisState,
@@ -659,64 +667,10 @@ where
         depth: usize,
         beam_width: usize,
     ) -> OrientationCounts {
-        assert!(
-            depth <= MAX_DEPTH,
-            "search depth ({depth}) exceeds MAX_DEPTH ({MAX_DEPTH}); increase MAX_DEPTH or pass a smaller depth"
-        );
-        assert!(
-            beam_width > 0 && beam_width <= MAX_BEAM_WIDTH,
-            "beam_width must be in range [1, MAX_BEAM_WIDTH]; got beam_width={beam_width}, MAX_BEAM_WIDTH={MAX_BEAM_WIDTH}"
-        );
-        if TOP_N_PER_BEAM > 1 {
-            assert!(
-                TOP_N_PER_BEAM <= beam_width,
-                "TOP_N_PER_BEAM ({TOP_N_PER_BEAM}) exceeds beam_width ({beam_width}); increase beam_width or lower TOP_N_PER_BEAM"
-            );
-        }
-
-        let base_par_iter = self.searches.par_iter_mut().enumerate();
-        let counts: OrientationCounts = match TOP_N_PER_BEAM {
-            1 => base_par_iter
-                .filter_map(|(i, search)| {
-                    let mut game = base_state.0;
-                    game.rng = TetrisGameRng::new(base_seed + i as u64);
-                    search.set_beam_width(beam_width);
-                    search
-                        .search_top_with_state(BeamTetrisState(game), depth)
-                        .and_then(|scored| scored.root_action)
-                })
-                .fold(OrientationCounts::default, |mut acc, action| {
-                    acc.add_action(action);
-                    acc
-                })
-                .reduce(OrientationCounts::default, |mut a, b| {
-                    a.merge(b);
-                    a
-                }),
-            _ => base_par_iter
-                .flat_map(|(i, search)| {
-                    let mut game = base_state.0;
-                    game.rng = TetrisGameRng::new(base_seed + i as u64);
-                    search.set_beam_width(beam_width);
-                    search
-                        .search_top_n_with_state::<TOP_N_PER_BEAM>(BeamTetrisState(game), depth)
-                        .into_par_iter()
-                        .flatten()
-                        .filter_map(|scored| scored.root_action)
-                })
-                .fold(OrientationCounts::default, |mut acc, action| {
-                    acc.add_action(action);
-                    acc
-                })
-                .reduce(OrientationCounts::default, |mut a, b| {
-                    a.merge(b);
-                    a
-                }),
-        };
-
-        counts
+        self.count_seeded(base_state, base_seed, depth, beam_width, Clone::clone)
     }
 
+    /// Count votes with a one-off scorer, retaining each beam's mode and filter.
     pub fn search_count_actions_with_seeds_using<F>(
         &mut self,
         base_state: BeamTetrisState,
@@ -728,6 +682,22 @@ where
     where
         F: Fn(&BeamTetrisState) -> f32 + Clone + Send + Sync,
     {
+        self.count_seeded(base_state, base_seed, depth, beam_width, |_| {
+            score_fn.clone()
+        })
+    }
+
+    fn count_seeded<F>(
+        &mut self,
+        base_state: BeamTetrisState,
+        base_seed: u64,
+        depth: usize,
+        beam_width: usize,
+        score_for: impl Fn(&ScoreFn) -> F + Send + Sync,
+    ) -> OrientationCounts
+    where
+        F: Fn(&BeamTetrisState) -> f32 + Send,
+    {
         assert!(
             depth <= MAX_DEPTH,
             "search depth ({depth}) exceeds MAX_DEPTH ({MAX_DEPTH}); increase MAX_DEPTH or pass a smaller depth"
@@ -736,76 +706,39 @@ where
             beam_width > 0 && beam_width <= MAX_BEAM_WIDTH,
             "beam_width must be in range [1, MAX_BEAM_WIDTH]; got beam_width={beam_width}, MAX_BEAM_WIDTH={MAX_BEAM_WIDTH}"
         );
-        if TOP_N_PER_BEAM > 1 {
-            assert!(
-                TOP_N_PER_BEAM <= beam_width,
-                "TOP_N_PER_BEAM ({TOP_N_PER_BEAM}) exceeds beam_width ({beam_width}); increase beam_width or lower TOP_N_PER_BEAM"
-            );
-        }
+        assert!(
+            TOP_N_PER_BEAM <= beam_width,
+            "TOP_N_PER_BEAM ({TOP_N_PER_BEAM}) exceeds beam_width ({beam_width}); increase beam_width or lower TOP_N_PER_BEAM"
+        );
 
-        let base_par_iter = self.searches.par_iter_mut().enumerate();
-        match TOP_N_PER_BEAM {
-            1 => base_par_iter
-                .filter_map(|(i, search)| {
-                    let mut game = base_state.0;
-                    game.rng = TetrisGameRng::new(base_seed + i as u64);
-                    search.set_beam_width(beam_width);
-                    search
-                        .search_top_with_state_using(BeamTetrisState(game), depth, score_fn.clone())
-                        .and_then(|scored| scored.root_action)
-                })
-                .fold(OrientationCounts::default, |mut acc, action| {
-                    acc.add_action(action);
-                    acc
-                })
-                .reduce(OrientationCounts::default, |mut a, b| {
-                    a.merge(b);
-                    a
-                }),
-            _ => base_par_iter
-                .flat_map(|(i, search)| {
-                    let mut game = base_state.0;
-                    game.rng = TetrisGameRng::new(base_seed + i as u64);
-                    search.set_beam_width(beam_width);
-                    search
-                        .search_top_n_with_state_using::<TOP_N_PER_BEAM, _>(
-                            BeamTetrisState(game),
-                            depth,
-                            score_fn.clone(),
-                        )
-                        .into_par_iter()
-                        .flatten()
-                        .filter_map(|scored| scored.root_action)
-                })
-                .fold(OrientationCounts::default, |mut acc, action| {
-                    acc.add_action(action);
-                    acc
-                })
-                .reduce(OrientationCounts::default, |mut a, b| {
-                    a.merge(b);
-                    a
-                }),
+        let beams = self.searches.par_iter_mut().enumerate().map(|(i, search)| {
+            let mut game = base_state.0;
+            game.rng = TetrisGameRng::new(base_seed + i as u64);
+            search.set_beam_width(beam_width);
+            let score = score_for(&search.score_fn);
+            (search, BeamTetrisState(game), score)
+        });
+
+        // A single winner comes from the cached best state. Selecting a
+        // one-element slice would change the tie order for equal scores.
+        if TOP_N_PER_BEAM == 1 {
+            OrientationCounts::from_votes(beams.filter_map(|(search, state, score)| {
+                search
+                    .search_top_with_state_using(state, depth, score)?
+                    .root_action
+            }))
+        } else {
+            OrientationCounts::from_votes(beams.flat_map(|(search, state, score)| {
+                search
+                    .search_top_n_with_state_using::<TOP_N_PER_BEAM, _>(state, depth, score)
+                    .into_par_iter()
+                    .flatten()
+                    .filter_map(|scored| scored.root_action)
+            }))
         }
     }
 
-    /// Search with N different seeds applied to the same base game state.
-    ///
-    /// This creates N variants of the base game with identical board/bag/piece state
-    /// but different RNG seeds for future piece generation. Seeds are generated as:
-    /// base_seed, base_seed+1, base_seed+2, ..., base_seed+(N-1)
-    ///
-    /// The current bag order is preserved; only the RNG seed changes, affecting
-    /// future bag refills when the current bag empties.
-    ///
-    /// Uses mode voting: picks the action that appears most frequently, breaking ties by total score.
-    ///
-    /// # Arguments
-    /// * `base_state` - The starting game state to use for all searches
-    /// * `base_seed` - Nonzero base seed; each search gets base_seed + index
-    /// * `depth` - Search depth
-    ///
-    /// # Returns
-    /// (best_action, average_score) or None if all searches fail
+    /// Return the most frequent first move, or None when no beam voted.
     pub fn search_with_seeds(
         &mut self,
         base_state: BeamTetrisState,
@@ -813,20 +746,11 @@ where
         depth: usize,
         beam_width: usize,
     ) -> Option<TetrisPiecePlacement<10>> {
-        let counts = self.search_count_actions_with_seeds(base_state, base_seed, depth, beam_width);
-
-        // Find best orientation by vote count
-        let (best_orientation, best_count) = counts.top_orientation();
-        if best_count == 0 {
-            return None;
-        }
-
-        Some(TetrisPiecePlacement {
-            piece: base_state.0.current_piece(),
-            orientation: best_orientation,
-        })
+        self.search_count_actions_with_seeds(base_state, base_seed, depth, beam_width)
+            .winner(base_state.0.current_piece())
     }
 
+    /// Select the winning move with a one-off scorer.
     pub fn search_with_seeds_using<F>(
         &mut self,
         base_state: BeamTetrisState,
@@ -838,19 +762,10 @@ where
     where
         F: Fn(&BeamTetrisState) -> f32 + Clone + Send + Sync,
     {
-        let counts = self.search_count_actions_with_seeds_using(
+        self.search_count_actions_with_seeds_using(
             base_state, base_seed, depth, beam_width, score_fn,
-        );
-
-        let (best_orientation, best_count) = counts.top_orientation();
-        if best_count == 0 {
-            return None;
-        }
-
-        Some(TetrisPiecePlacement {
-            piece: base_state.0.current_piece(),
-            orientation: best_orientation,
-        })
+        )
+        .winner(base_state.0.current_piece())
     }
 }
 
