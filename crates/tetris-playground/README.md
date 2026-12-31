@@ -48,7 +48,7 @@ stored keys and the benchmark workloads.
 | `tetris_bag_cycle_solver` | Adversarial finite-horizon empty-reset or low-clean target search | None | [README](src/bin/research/tetris_bag_cycle_solver/README.md) |
 | `tetris_success_set_solver` | Closed winning-set search with proof-graph and engine replay checks | None | [README](src/bin/research/tetris_success_set_solver/README.md) |
 | `tetris_nbag_solver` | Empty-return search for a fixed seeded sequence | None | [README](src/bin/research/tetris_nbag_solver/README.md) |
-| `tetris_five_bag_chain` | MCTS tree reuse across related known five-bag sequences | `tui` | [README](src/bin/research/tetris_five_bag_chain/README.md) |
+| `tetris_five_bag_chain` | MCTS search over seeded five-bag sequences | `tui` | [README](src/bin/research/tetris_five_bag_chain/README.md) |
 | `tetris_atlas_narrow` | Atlas exploration for the four-column O/L/J variant | `tui` | [README](src/bin/research/tetris_atlas_narrow/README.md) |
 | `tetris_invariant_synthesis` | Sampled abstract safety-game synthesis and falsification | None | [README](src/bin/research/tetris_invariant_synthesis/README.md) |
 | `tetris_decision_forest` | Boolean decision-forest evolution and search-teacher distillation | None | [README](src/bin/research/tetris_decision_forest/README.md) |
@@ -73,8 +73,8 @@ The [trajectory recorder](src/bin/visualizations/state_trajectory/main.rs) write
 `artifacts/data/state_trajectory.bin`. Run the companion scripts from the workspace root with
 `uv run --script`. All four views share [record decoding and PCA](src/bin/visualizations/state_trajectory/trajectory.py).
 The reader rejects partial records. Pass `--no-show` to the 3D plot script for headless HTML export.
-Its axes describe variation about zero after scaling
-the features, including transitions at the walls, floor and ceiling.
+The projection scales the features and measures variation about zero. Features include
+transitions at the walls, floor and ceiling.
 
 ```sh
 uv run --script crates/tetris-playground/src/bin/visualizations/state_trajectory/test_trajectory.py

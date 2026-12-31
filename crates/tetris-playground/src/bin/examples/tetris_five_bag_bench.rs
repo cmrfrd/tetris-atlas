@@ -17,6 +17,7 @@ use tetris_game::{
 };
 use tetris_playground::five_bag::{
     TOTAL_FIVE_BAG_SEQUENCES, TOTAL_PIECES, bag_tuple_from_ordinal, build_sequence,
+    next_random_word, replay_witness,
 };
 use tetris_search::{
     TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
@@ -24,25 +25,15 @@ use tetris_search::{
 
 const NUM_SEQUENCES: usize = 10;
 
-const fn splitmix64(state: u64) -> (u64, u64) {
-    let s = state.wrapping_add(0x9e3779b97f4a7c15);
-    let mut z = s;
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-    z ^= z >> 31;
-    (s, z)
-}
-
 /// 10 random piece sequences, const-computed from seed 0xCAFE_BABE.
 /// Never change this — it defines the benchmark workload.
 const BENCH_SEQUENCES: [[TetrisPiece; TOTAL_PIECES]; NUM_SEQUENCES] = {
     let mut sequences = [[TetrisPiece::O; TOTAL_PIECES]; NUM_SEQUENCES];
-    let mut state = 0xCAFE_BABE_u64;
+    let mut rng = 0xCAFE_BABE;
     let mut i = 0;
     while i < NUM_SEQUENCES {
-        let (s1, lo) = splitmix64(state);
-        let (s2, hi) = splitmix64(s1);
-        state = s2;
+        let lo = next_random_word(&mut rng);
+        let hi = next_random_word(&mut rng);
         let raw = ((hi as u128) << 64) | (lo as u128);
         let ordinal = raw % TOTAL_FIVE_BAG_SEQUENCES;
         sequences[i] = build_sequence(bag_tuple_from_ordinal(ordinal));
@@ -621,25 +612,6 @@ fn prior_noise(state: SearchState, placement: TetrisPiecePlacement<10>, seed: u6
     (bits as f64 / u64::MAX as f64) as f32 * 2.0 - 1.0
 }
 
-fn replay_witness(
-    pieces: &[TetrisPiece; TOTAL_PIECES],
-    placements: &[TetrisPiecePlacement<10>; TOTAL_PIECES],
-) -> bool {
-    let mut board: TetrisBoard<10, 20> = TetrisBoard::<10, 20>::new();
-    let mut lines_cleared = 0u32;
-    for (idx, placement) in placements.iter().copied().enumerate() {
-        if placement.piece != pieces[idx] {
-            return false;
-        }
-        let result = board.apply_piece_placement(placement);
-        if result.is_lost {
-            return false;
-        }
-        lines_cleared += result.lines_cleared;
-    }
-    board.count() == 0 && lines_cleared == 14
-}
-
 const PER_SEQ_TIMEOUT_SECS: u64 = 10;
 const GLOBAL_TIMEOUT_SECS: u64 = 360;
 const DEFAULT_MAX_ITERS_PER_RESTART: u64 = u64::MAX;
@@ -676,7 +648,7 @@ fn main() {
         let seq_elapsed = seq_start.elapsed().as_secs_f64();
 
         match result.placements {
-            Some(placements) if replay_witness(pieces, &placements) => {
+            Some(placements) if replay_witness(pieces, &placements, MAX_HEIGHT).is_some() => {
                 solved += 1;
                 total_solve_time += seq_elapsed;
                 eprintln!(
@@ -727,7 +699,7 @@ mod tests {
         let witness = witness.expect("rollout should reach the empty board");
         assert_eq!(value, 1.0);
         assert_eq!(witness[..prefix.len()], path[..prefix.len()]);
-        assert!(replay_witness(pieces, &witness));
+        assert!(replay_witness(pieces, &witness, MAX_HEIGHT).is_some());
     }
 
     #[test]

@@ -1,18 +1,7 @@
 #![feature(generic_const_exprs)]
-//! 5-bag chain solver: solve one 5-bag, then swap the last bag and reuse
-//! the MCTS tree to solve the next sequence, chaining through as many
-//! sequences as possible.
-//!
-//! Strategy:
-//! 1. Start with a random 5-bag sequence [B0, B1, B2, B3, B4]
-//! 2. Solve it with PUCT/MCTS (empty board → empty board)
-//! 3. Swap bag 4 with a new random bag → [B0, B1, B2, B3, B5]
-//!    - Invalidate all nodes at step >= 28 (bag 5 territory)
-//!    - Keep the tree for steps 0–27 (bags 0–3 are unchanged)
-//! 4. Resume MCTS on the modified tree
-//! 5. Repeat: after solving, swap bag 4 again
-//!
-//! The metric is: how many 5-bag sequences can we solve in 6 minutes?
+//! Search for empty-to-empty returns on a reproducible stream of known five-bag sequences.
+//! Each new sequence clears the tree and reuses its allocations. The filter and the
+//! search budget are heuristics. Independent replay checks each reported return.
 
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
@@ -28,34 +17,19 @@ use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
 use tetris_playground::bags::BAG_PERMUTATION_COUNT;
-use tetris_playground::five_bag::{BAG_COUNT, TOTAL_PIECES, build_sequence};
+use tetris_playground::five_bag::{
+    BAG_COUNT, TOTAL_PIECES, build_sequence, next_random_word, parse_bag_tuple, replay_witness,
+};
 use tetris_search::{
     TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
 };
 
-/// Simple splitmix64 PRNG for deterministic bag selection.
-struct Rng(u64);
-
-impl Rng {
-    fn new(seed: u64) -> Self {
-        Self(seed)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^ (z >> 31)
-    }
-
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Truncating the random word to the machine width is intentional; the result is then reduced modulo the permutation count."
-    )]
-    fn next_bag_index(&mut self) -> usize {
-        (self.next_u64() as usize) % BAG_PERMUTATION_COUNT
-    }
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Keep the existing machine-width stream before reducing to a bag index."
+)]
+fn random_bags(rng: &mut u64) -> [usize; BAG_COUNT] {
+    std::array::from_fn(|_| next_random_word(rng) as usize % BAG_PERMUTATION_COUNT)
 }
 
 // --- PUCT/MCTS search (same as bench, but with tree-pruning support) ---
@@ -509,29 +483,10 @@ fn prior_noise(state: SearchState, placement: TetrisPiecePlacement<10>, seed: u6
     (bits as f64 / u64::MAX as f64) as f32 * 2.0 - 1.0
 }
 
-fn replay_witness(
-    pieces: &[TetrisPiece; TOTAL_PIECES],
-    placements: &[TetrisPiecePlacement<10>; TOTAL_PIECES],
-) -> bool {
-    let mut board: TetrisBoard<10, 20> = TetrisBoard::<10, 20>::new();
-    let mut lines_cleared = 0u32;
-    for (idx, placement) in placements.iter().copied().enumerate() {
-        if placement.piece != pieces[idx] {
-            return false;
-        }
-        let result = board.apply_piece_placement(placement);
-        if result.is_lost {
-            return false;
-        }
-        lines_cleared += result.lines_cleared;
-    }
-    board.count() == 0 && lines_cleared == 14
-}
-
 // --- Filters ---
 
 /// Default filter for empty-to-empty 5-bag search.
-/// Prunes boards that can't possibly reach 0 cells with the remaining pieces.
+/// Applies a necessary line bound followed by a heuristic hole threshold.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "The fixed five-bag sequence contains exactly 35 pieces."
@@ -596,30 +551,6 @@ enum Command {
     },
 }
 
-fn parse_bag_indices(s: &str) -> Result<[usize; BAG_COUNT], String> {
-    let parts: Vec<&str> = s.split(',').collect();
-    if parts.len() != BAG_COUNT {
-        return Err(format!(
-            "expected {BAG_COUNT} comma-separated bag indices, got {}",
-            parts.len()
-        ));
-    }
-    let mut indices = [0usize; BAG_COUNT];
-    for (i, part) in parts.iter().enumerate() {
-        let idx: usize = part
-            .trim()
-            .parse()
-            .map_err(|e| format!("bad index `{}`: {e}", part.trim()))?;
-        if idx >= BAG_PERMUTATION_COUNT {
-            return Err(format!(
-                "bag index {idx} out of range 0..{BAG_PERMUTATION_COUNT}"
-            ));
-        }
-        indices[i] = idx;
-    }
-    Ok(indices)
-}
-
 fn main() {
     let cli = Cli::parse();
     match cli.command {
@@ -635,7 +566,7 @@ fn main() {
             cmd_run(timeout, global_timeout, seed);
         }
         Some(Command::Spotcheck { bags, log_every }) => {
-            let bag_indices = match parse_bag_indices(&bags) {
+            let bag_indices = match parse_bag_tuple(&bags) {
                 Ok(b) => b,
                 Err(e) => {
                     eprintln!("error: {e}");
@@ -654,15 +585,12 @@ fn main() {
 fn cmd_run(per_seq_timeout: u64, global_timeout: u64, seed: u64) {
     let overall_start = Instant::now();
     let global_deadline = overall_start + std::time::Duration::from_secs(global_timeout);
-    let mut rng = Rng::new(seed);
+    let mut rng = seed;
     let mut solved = 0usize;
     let mut attempted = 0usize;
 
-    let mut bag_indices = [0usize; BAG_COUNT];
-    for b in &mut bag_indices {
-        *b = rng.next_bag_index();
-    }
-    let mut search = PuctSearch::new(build_sequence(bag_indices));
+    // Preserve the initial allocation draw so existing seeds produce the same workloads.
+    let mut search = PuctSearch::new(build_sequence(random_bags(&mut rng)));
     search.set_filter(empty_cycle_filter);
 
     loop {
@@ -671,9 +599,7 @@ fn cmd_run(per_seq_timeout: u64, global_timeout: u64, seed: u64) {
         }
         attempted += 1;
 
-        for b in &mut bag_indices {
-            *b = rng.next_bag_index();
-        }
+        let bag_indices = random_bags(&mut rng);
         search.reset(build_sequence(bag_indices));
 
         let seq_start = Instant::now();
@@ -685,7 +611,7 @@ fn cmd_run(per_seq_timeout: u64, global_timeout: u64, seed: u64) {
 
         let status = if found {
             match search.witness_placements {
-                Some(ref p) if replay_witness(&search.pieces, p) => {
+                Some(ref p) if replay_witness(&search.pieces, p, MAX_HEIGHT).is_some() => {
                     solved += 1;
                     " true"
                 }
@@ -852,7 +778,7 @@ fn cmd_spotcheck(bag_indices: [usize; BAG_COUNT], log_every: u64) {
 
     if found {
         if let Some(ref p) = search.witness_placements
-            && replay_witness(&search.pieces, p)
+            && replay_witness(&search.pieces, p, MAX_HEIGHT).is_some()
         {
             eprintln!(
                 "SOLVED time={elapsed:.3}s iters={iterations} nodes={} edges={}",
@@ -880,5 +806,19 @@ fn cmd_spotcheck(bag_indices: [usize; BAG_COUNT], log_every: u64) {
         eprintln!("INVALID WITNESS");
     } else {
         eprintln!("NOT SOLVED (should not happen with no deadline) iters={iterations}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn default_chain_stream_keeps_the_original_first_two_sequences() {
+        let mut rng = 0xCAFE_BABE;
+        let _initial = random_bags(&mut rng);
+        assert_eq!(random_bags(&mut rng), [2358, 4587, 2603, 1095, 1332]);
+        assert_eq!(random_bags(&mut rng), [60, 3309, 4482, 3005, 3258]);
     }
 }

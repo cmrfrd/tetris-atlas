@@ -11,7 +11,7 @@ use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use clap::Parser;
 use rustc_hash::{FxHashMap, FxHasher};
 use tetris_game::{
@@ -20,6 +20,7 @@ use tetris_game::{
 use tetris_playground::bags::{BAG_PERMUTATION_COUNT, PIECES_PER_BAG};
 use tetris_playground::five_bag::{
     BAG_COUNT, TOTAL_FIVE_BAG_SEQUENCES, TOTAL_PIECES, bag_tuple_from_ordinal, build_sequence,
+    parse_bag_tuple, replay_witness,
 };
 use tetris_search::{
     TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
@@ -804,53 +805,22 @@ fn run_puct_for_sequence(
         }
 
         if let Some(placements) = result.witness_placements
-            && let Some(mut witness) = replay_witness(pieces, &placements, cli.max_height)
+            && let Some(replay) = replay_witness(pieces, &placements, cli.max_height)
         {
-            witness.iterations = aggregate.iterations;
-            witness.tree_nodes = aggregate.tree_nodes;
-            witness.terminal_evaluations = aggregate.terminal_evaluations;
-            witness.restart = restart + 1;
-            witness.best_score = result.best_score;
-            return PuctAttempt::Witness(witness);
+            return PuctAttempt::Witness(FiveBagWitness {
+                placements,
+                lines_cleared: replay.lines_cleared,
+                max_height: replay.max_height,
+                iterations: aggregate.iterations,
+                tree_nodes: aggregate.tree_nodes,
+                terminal_evaluations: aggregate.terminal_evaluations,
+                restart: restart + 1,
+                best_score: result.best_score,
+            });
         }
     }
 
     PuctAttempt::Failure(aggregate)
-}
-
-fn parse_bag_tuple(input: &str) -> Result<[usize; BAG_COUNT]> {
-    let mut tuple = [0usize; BAG_COUNT];
-    let mut count = 0usize;
-
-    for raw in input.split(',') {
-        if count == BAG_COUNT {
-            bail!("--bags expects exactly {BAG_COUNT} comma-separated indices");
-        }
-
-        let token = raw.trim();
-        if token.is_empty() {
-            bail!("empty bag index in --bags={input}");
-        }
-
-        let idx = token
-            .parse::<usize>()
-            .with_context(|| format!("invalid bag permutation index `{token}`"))?;
-        if idx >= BAG_PERMUTATION_COUNT {
-            bail!(
-                "bag permutation index {idx} is outside 0..{}",
-                BAG_PERMUTATION_COUNT - 1
-            );
-        }
-
-        tuple[count] = idx;
-        count += 1;
-    }
-
-    if count != BAG_COUNT {
-        bail!("--bags expects exactly {BAG_COUNT} comma-separated indices");
-    }
-
-    Ok(tuple)
 }
 
 #[allow(
@@ -985,50 +955,6 @@ fn mix_seed(left: u64, right: u64) -> u64 {
     x ^= x >> 27;
     x = x.wrapping_mul(0x94d0_49bb_1331_11eb);
     x ^ (x >> 31)
-}
-
-fn replay_witness(
-    pieces: &[TetrisPiece; TOTAL_PIECES],
-    placements: &[TetrisPiecePlacement<10>; TOTAL_PIECES],
-    max_height: u32,
-) -> Option<FiveBagWitness> {
-    let mut board: TetrisBoard<10, 20> = TetrisBoard::<10, 20>::new();
-    let mut lines_cleared = 0u32;
-    let mut observed_max_height = 0u32;
-
-    for (idx, placement) in placements.iter().copied().enumerate() {
-        if placement.piece != pieces[idx] {
-            return None;
-        }
-
-        let result = board.apply_piece_placement(placement);
-        if result.is_lost {
-            return None;
-        }
-
-        let height = board.height();
-        if height > max_height {
-            return None;
-        }
-
-        observed_max_height = observed_max_height.max(height);
-        lines_cleared += result.lines_cleared;
-    }
-
-    if board.count() != 0 || lines_cleared != 14 {
-        return None;
-    }
-
-    Some(FiveBagWitness {
-        placements: *placements,
-        lines_cleared,
-        max_height: observed_max_height,
-        iterations: 0,
-        tree_nodes: 0,
-        terminal_evaluations: 0,
-        restart: 0,
-        best_score: f32::NEG_INFINITY,
-    })
 }
 
 #[allow(
