@@ -1150,31 +1150,7 @@ impl ProofSolver {
                     .branches
                     .into_iter()
                     .map(|branch| {
-                        let next_bag = next_bag_state(key.bag, branch.piece)
-                            .expect("piece should exist in bag");
-                        let mut children = branch
-                            .geometry
-                            .iter()
-                            .copied()
-                            .map(|child| StagedPieceChild {
-                                placement: child.placement,
-                                succ_key: BagKey {
-                                    board: child.board,
-                                    bag: next_bag,
-                                },
-                            })
-                            .collect::<Vec<_>>();
-                        children.sort_by_key(|child| {
-                            let features = self.board_features(child.succ_key.board);
-                            (
-                                features.height,
-                                features.holes,
-                                features.cells,
-                                features.roughness,
-                                features.height_spread,
-                                child.placement,
-                            )
-                        });
+                        let mut children = self.stage_children(key.bag, &branch);
                         let ranked = self
                             .ranked_placements_for(key.board, branch.piece)
                             .unwrap_or_default();
@@ -1540,39 +1516,7 @@ impl ProofSolver {
         let mut last_board_feature_hits = 0usize;
         let mut last_board_feature_misses = 0usize;
 
-        while !self.expand_queue.is_empty()
-            || !self.dead_bag_queue.is_empty()
-            || !self.dead_piece_queue.is_empty()
-        {
-            self.drain_death_queues();
-            let batch = self.collect_expand_batch();
-            if batch.is_empty() {
-                continue;
-            }
-
-            let local_expand_start = Instant::now();
-            let expand_results = self.compute_expand_results(batch);
-            self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
-
-            let merge_start = Instant::now();
-            if self.staged_merge {
-                let stage_start = Instant::now();
-                let staged_results = self.stage_expand_results(expand_results);
-                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
-
-                let commit_start = Instant::now();
-                self.apply_staged_batch(staged_results);
-                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
-            } else {
-                for result in expand_results {
-                    self.apply_expand_result(result);
-                }
-                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
-            }
-            self.drain_death_queues();
-            self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.search.parallel_batches_processed += 1;
-
+        while self.expand_next_batch() {
             if last_log.elapsed() >= LOG_EVERY {
                 let elapsed = start.elapsed().as_secs_f64().max(1e-9);
                 let log_elapsed = last_log.elapsed().as_secs_f64().max(1e-9);
@@ -1853,40 +1797,7 @@ impl ProofSolver {
     }
 
     fn discover_sample(&mut self, max_expansions: usize) {
-        while (!self.expand_queue.is_empty()
-            || !self.dead_bag_queue.is_empty()
-            || !self.dead_piece_queue.is_empty())
-            && self.search.bags_expanded < max_expansions
-        {
-            self.drain_death_queues();
-            let batch = self.collect_expand_batch();
-            if batch.is_empty() {
-                continue;
-            }
-
-            let local_expand_start = Instant::now();
-            let expand_results = self.compute_expand_results(batch);
-            self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
-
-            let merge_start = Instant::now();
-            if self.staged_merge {
-                let stage_start = Instant::now();
-                let staged_results = self.stage_expand_results(expand_results);
-                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
-
-                let commit_start = Instant::now();
-                self.apply_staged_batch(staged_results);
-                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
-            } else {
-                for result in expand_results {
-                    self.apply_expand_result(result);
-                }
-                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
-            }
-            self.drain_death_queues();
-            self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.search.parallel_batches_processed += 1;
-        }
+        while self.search.bags_expanded < max_expansions && self.expand_next_batch() {}
 
         self.drain_death_queues();
     }
@@ -1899,39 +1810,7 @@ impl ProofSolver {
         discover_start: Instant,
     ) -> Result<Option<ProofSolveResult>> {
         let mut since_last_cert = 0usize;
-        while (!self.expand_queue.is_empty()
-            || !self.dead_bag_queue.is_empty()
-            || !self.dead_piece_queue.is_empty())
-            && self.search.bags_expanded < max_expansions
-        {
-            self.drain_death_queues();
-            let batch = self.collect_expand_batch();
-            if batch.is_empty() {
-                continue;
-            }
-
-            let local_expand_start = Instant::now();
-            let expand_results = self.compute_expand_results(batch);
-            self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
-
-            let merge_start = Instant::now();
-            if self.staged_merge {
-                let stage_start = Instant::now();
-                let staged_results = self.stage_expand_results(expand_results);
-                self.search.stage_secs += stage_start.elapsed().as_secs_f64();
-
-                let commit_start = Instant::now();
-                self.apply_staged_batch(staged_results);
-                self.search.commit_secs += commit_start.elapsed().as_secs_f64();
-            } else {
-                for result in expand_results {
-                    self.apply_expand_result(result);
-                }
-                self.search.commit_secs += merge_start.elapsed().as_secs_f64();
-            }
-            self.drain_death_queues();
-            self.total_merge_secs += merge_start.elapsed().as_secs_f64();
-            self.search.parallel_batches_processed += 1;
+        while self.search.bags_expanded < max_expansions && self.expand_next_batch() {
             since_last_cert += Self::EXPAND_BATCH_SIZE;
 
             if since_last_cert >= certify_interval {
@@ -1946,6 +1825,40 @@ impl ProofSolver {
 
         self.drain_death_queues();
         self.try_build_core_first_result(total_start, discover_start)
+    }
+
+    /// Merge one regular batch and propagate its losses before the next
+    /// frontier read. Optimistic discovery interleaves separate repair batches.
+    fn expand_next_batch(&mut self) -> bool {
+        self.drain_death_queues();
+        let batch = self.collect_expand_batch();
+        if batch.is_empty() {
+            return false;
+        }
+
+        let local_expand_start = Instant::now();
+        let expand_results = self.compute_expand_results(batch);
+        self.total_local_expand_secs += local_expand_start.elapsed().as_secs_f64();
+
+        let merge_start = Instant::now();
+        if self.staged_merge {
+            let stage_start = Instant::now();
+            let staged_results = self.stage_expand_results(expand_results);
+            self.search.stage_secs += stage_start.elapsed().as_secs_f64();
+
+            let commit_start = Instant::now();
+            self.apply_staged_batch(staged_results);
+            self.search.commit_secs += commit_start.elapsed().as_secs_f64();
+        } else {
+            for result in expand_results {
+                self.apply_expand_result(result);
+            }
+            self.search.commit_secs += merge_start.elapsed().as_secs_f64();
+        }
+        self.drain_death_queues();
+        self.total_merge_secs += merge_start.elapsed().as_secs_f64();
+        self.search.parallel_batches_processed += 1;
+        true
     }
 
     fn collect_expand_batch(&mut self) -> Vec<ExpandTask> {
@@ -2114,6 +2027,38 @@ impl ProofSolver {
         }
     }
 
+    fn stage_children(
+        &self,
+        bag: TetrisPieceBagState,
+        branch: &PieceExpansionResult,
+    ) -> Vec<StagedPieceChild> {
+        let next_bag = next_bag_state(bag, branch.piece).expect("piece should exist in bag");
+        let mut children = branch
+            .geometry
+            .iter()
+            .copied()
+            .map(|child| StagedPieceChild {
+                placement: child.placement,
+                succ_key: BagKey {
+                    board: child.board,
+                    bag: next_bag,
+                },
+            })
+            .collect::<Vec<_>>();
+        children.sort_by_key(|child| {
+            let features = self.board_features(child.succ_key.board);
+            (
+                features.height,
+                features.holes,
+                features.cells,
+                features.roughness,
+                features.height_spread,
+                child.placement,
+            )
+        });
+        children
+    }
+
     fn stage_expand_results(&self, expand_results: Vec<ExpandResult>) -> Vec<StagedExpandResult> {
         let stage_one = |result: ExpandResult| StagedExpandResult {
             bag_id: result.bag_id,
@@ -2122,31 +2067,7 @@ impl ProofSolver {
                 .branches
                 .into_iter()
                 .map(|branch| {
-                    let next_bag = next_bag_state(result.key.bag, branch.piece)
-                        .expect("piece should exist in bag");
-                    let mut children = branch
-                        .geometry
-                        .iter()
-                        .copied()
-                        .map(|child| StagedPieceChild {
-                            placement: child.placement,
-                            succ_key: BagKey {
-                                board: child.board,
-                                bag: next_bag,
-                            },
-                        })
-                        .collect::<Vec<_>>();
-                    children.sort_by_key(|child| {
-                        let features = self.board_features(child.succ_key.board);
-                        (
-                            features.height,
-                            features.holes,
-                            features.cells,
-                            features.roughness,
-                            features.height_spread,
-                            child.placement,
-                        )
-                    });
+                    let children = self.stage_children(result.key.bag, &branch);
                     let mut seen_succs = HashSet::with_capacity(children.len());
                     let unique_succ_keys = children
                         .iter()
@@ -2439,6 +2360,10 @@ impl ProofSolver {
         {
             return;
         }
+        self.queue_expansion(bag_id);
+    }
+
+    fn queue_expansion(&mut self, bag_id: BagNodeId) {
         let score = self.expand_priority(self.bag_nodes[bag_id as usize].key.board);
         let sequence = self.next_expand_sequence;
         self.next_expand_sequence += 1;
@@ -2480,14 +2405,7 @@ impl ProofSolver {
         self.optimistic_successor_popularity.push(0);
         self.bag_map.insert(key, id);
         if activate {
-            let score = self.expand_priority(key.board);
-            let sequence = self.next_expand_sequence;
-            self.next_expand_sequence += 1;
-            self.expand_queue.push(ExpandEntry {
-                score,
-                sequence,
-                bag_id: id,
-            });
+            self.queue_expansion(id);
         }
         id
     }
@@ -2521,6 +2439,48 @@ impl ProofSolver {
         id
     }
 
+    /// An earlier merge may have already resolved this queued bag.
+    fn begin_expansion(
+        &mut self,
+        bag_id: BagNodeId,
+        branches: usize,
+    ) -> Option<[Option<PieceNodeId>; 7]> {
+        let bag = &self.bag_nodes[bag_id as usize];
+        if bag.expanded || bag.resolution == NodeResolution::Lost {
+            return None;
+        }
+        if self.lazy_branch_expansion {
+            self.search.branches_expanded += branches;
+        } else {
+            self.search.bags_expanded += 1;
+        }
+        Some(bag.piece_nodes)
+    }
+
+    /// Eager merges finish the whole bag. Lazy merges complete one branch
+    /// and requeue only when another live draw still needs expansion.
+    fn finish_expansion(&mut self, bag_id: BagNodeId, piece_nodes: [Option<PieceNodeId>; 7]) {
+        let bag = &mut self.bag_nodes[bag_id as usize];
+        bag.piece_nodes = piece_nodes;
+        if !self.lazy_branch_expansion {
+            bag.expanded = true;
+            return;
+        }
+        bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
+        bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
+        if bag.resolution == NodeResolution::Lost {
+            self.search.branches_skipped_due_to_parent_death +=
+                usize::from(bag.branch_order_len.saturating_sub(bag.next_branch_idx));
+            self.search.bags_killed_by_first_failed_branch +=
+                usize::from(bag.expanded_branch_count == 1);
+        } else if bag.expanded_branch_count < bag.branch_order_len {
+            self.queue_expansion(bag_id);
+            return;
+        }
+        bag.expanded = true;
+        self.search.bags_expanded += 1;
+    }
+
     #[allow(
         clippy::cast_possible_truncation,
         reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
@@ -2531,20 +2491,9 @@ impl ProofSolver {
         resolved: ResolvedExpandResult,
     ) {
         let bag_id = resolved.bag_id;
-        if self.bag_nodes[bag_id as usize].expanded
-            || self.bag_nodes[bag_id as usize].resolution == NodeResolution::Lost
-        {
+        let Some(mut piece_nodes) = self.begin_expansion(bag_id, resolved.branches.len()) else {
             return;
-        }
-        if self.lazy_branch_expansion {
-            self.search.branches_expanded += resolved.branches.len();
-        } else {
-            self.search.bags_expanded += 1;
-        }
-
-        let mut piece_nodes = self.bag_nodes[bag_id as usize].piece_nodes;
-        let expanded_before = self.bag_nodes[bag_id as usize].expanded_branch_count;
-        let branch_order_len = self.bag_nodes[bag_id as usize].branch_order_len;
+        };
 
         for branch in resolved.branches {
             let piece_idx = branch.piece.index() as usize;
@@ -2584,41 +2533,7 @@ impl ProofSolver {
             }
         }
 
-        self.bag_nodes[bag_id as usize].piece_nodes = piece_nodes;
-        if self.lazy_branch_expansion {
-            let mut requeue_board = None;
-            {
-                let bag = &mut self.bag_nodes[bag_id as usize];
-                bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
-                bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
-                if bag.resolution == NodeResolution::Lost {
-                    let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
-                    if expanded_before == 0 {
-                        self.search.bags_killed_by_first_failed_branch += 1;
-                    }
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else if bag.expanded_branch_count >= branch_order_len {
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else {
-                    requeue_board = Some(bag.key.board);
-                }
-            }
-            if let Some(board) = requeue_board {
-                let score = self.expand_priority(board);
-                let sequence = self.next_expand_sequence;
-                self.next_expand_sequence += 1;
-                self.expand_queue.push(ExpandEntry {
-                    score,
-                    sequence,
-                    bag_id,
-                });
-            }
-        } else {
-            self.bag_nodes[bag_id as usize].expanded = true;
-        }
+        self.finish_expansion(bag_id, piece_nodes);
     }
 
     #[allow(
@@ -2627,21 +2542,10 @@ impl ProofSolver {
     )]
     fn apply_expand_result(&mut self, result: ExpandResult) {
         let bag_id = result.bag_id;
-        if self.bag_nodes[bag_id as usize].expanded
-            || self.bag_nodes[bag_id as usize].resolution == NodeResolution::Lost
-        {
+        let Some(mut piece_nodes) = self.begin_expansion(bag_id, result.branches.len()) else {
             return;
-        }
-        if self.lazy_branch_expansion {
-            self.search.branches_expanded += result.branches.len();
-        } else {
-            self.search.bags_expanded += 1;
-        }
-
+        };
         let key = result.key;
-        let mut piece_nodes = self.bag_nodes[bag_id as usize].piece_nodes;
-        let expanded_before = self.bag_nodes[bag_id as usize].expanded_branch_count;
-        let branch_order_len = self.bag_nodes[bag_id as usize].branch_order_len;
 
         for branch in result.branches {
             let piece_idx = branch.piece.index() as usize;
@@ -2666,34 +2570,10 @@ impl ProofSolver {
                     .or_insert_with(|| branch.geometry.clone());
 
                 if self.is_optimistic() {
-                    let next_bag =
-                        next_bag_state(key.bag, branch.piece).expect("piece should exist in bag");
-                    let mut children = branch
-                        .geometry
-                        .iter()
-                        .copied()
-                        .map(|child| {
-                            let _ = self.board_features(child.board);
-                            StagedPieceChild {
-                                placement: child.placement,
-                                succ_key: BagKey {
-                                    board: child.board,
-                                    bag: next_bag,
-                                },
-                            }
-                        })
-                        .collect::<Vec<_>>();
-                    children.sort_by_key(|child| {
-                        let features = self.board_features(child.succ_key.board);
-                        (
-                            features.height,
-                            features.holes,
-                            features.cells,
-                            features.roughness,
-                            features.height_spread,
-                            child.placement,
-                        )
-                    });
+                    for child in branch.geometry.iter() {
+                        let _ = self.board_features(child.board);
+                    }
+                    let mut children = self.stage_children(key.bag, &branch);
                     self.reorder_staged_children_optimistically(
                         key.board,
                         branch.piece,
@@ -2803,41 +2683,7 @@ impl ProofSolver {
             }
         }
 
-        self.bag_nodes[bag_id as usize].piece_nodes = piece_nodes;
-        if self.lazy_branch_expansion {
-            let mut requeue_board = None;
-            {
-                let bag = &mut self.bag_nodes[bag_id as usize];
-                bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
-                bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
-                if bag.resolution == NodeResolution::Lost {
-                    let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
-                    if expanded_before == 0 {
-                        self.search.bags_killed_by_first_failed_branch += 1;
-                    }
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else if bag.expanded_branch_count >= branch_order_len {
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else {
-                    requeue_board = Some(bag.key.board);
-                }
-            }
-            if let Some(board) = requeue_board {
-                let score = self.expand_priority(board);
-                let sequence = self.next_expand_sequence;
-                self.next_expand_sequence += 1;
-                self.expand_queue.push(ExpandEntry {
-                    score,
-                    sequence,
-                    bag_id,
-                });
-            }
-        } else {
-            self.bag_nodes[bag_id as usize].expanded = true;
-        }
+        self.finish_expansion(bag_id, piece_nodes);
     }
 
     #[allow(
@@ -3018,20 +2864,9 @@ impl ProofSolver {
 
     fn apply_optimistic_expand_proposal(&mut self, proposal: OptimisticExpandProposal) {
         let bag_id = proposal.bag_id;
-        if self.bag_nodes[bag_id as usize].expanded
-            || self.bag_nodes[bag_id as usize].resolution == NodeResolution::Lost
-        {
+        let Some(mut piece_nodes) = self.begin_expansion(bag_id, proposal.branches.len()) else {
             return;
-        }
-        if self.lazy_branch_expansion {
-            self.search.branches_expanded += proposal.branches.len();
-        } else {
-            self.search.bags_expanded += 1;
-        }
-
-        let mut piece_nodes = self.bag_nodes[bag_id as usize].piece_nodes;
-        let expanded_before = self.bag_nodes[bag_id as usize].expanded_branch_count;
-        let branch_order_len = self.bag_nodes[bag_id as usize].branch_order_len;
+        };
 
         for branch in proposal.branches {
             let piece_idx = branch.piece.index() as usize;
@@ -3150,41 +2985,7 @@ impl ProofSolver {
             }
         }
 
-        self.bag_nodes[bag_id as usize].piece_nodes = piece_nodes;
-        if self.lazy_branch_expansion {
-            let mut requeue_board = None;
-            {
-                let bag = &mut self.bag_nodes[bag_id as usize];
-                bag.expanded_branch_count = bag.expanded_branch_count.saturating_add(1);
-                bag.next_branch_idx = bag.next_branch_idx.saturating_add(1);
-                if bag.resolution == NodeResolution::Lost {
-                    let remaining = bag.branch_order_len.saturating_sub(bag.next_branch_idx);
-                    self.search.branches_skipped_due_to_parent_death += remaining as usize;
-                    if expanded_before == 0 {
-                        self.search.bags_killed_by_first_failed_branch += 1;
-                    }
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else if bag.expanded_branch_count >= branch_order_len {
-                    bag.expanded = true;
-                    self.search.bags_expanded += 1;
-                } else {
-                    requeue_board = Some(bag.key.board);
-                }
-            }
-            if let Some(board) = requeue_board {
-                let score = self.expand_priority(board);
-                let sequence = self.next_expand_sequence;
-                self.next_expand_sequence += 1;
-                self.expand_queue.push(ExpandEntry {
-                    score,
-                    sequence,
-                    bag_id,
-                });
-            }
-        } else {
-            self.bag_nodes[bag_id as usize].expanded = true;
-        }
+        self.finish_expansion(bag_id, piece_nodes);
     }
 
     #[allow(
@@ -5004,6 +4805,63 @@ mod tests {
             <TetrisPiecePlacement<10>>::from_index(alt_placement).piece,
             piece
         );
+    }
+
+    #[test]
+    fn lazy_expansion_requeues_only_live_unfinished_bags() {
+        for mode in [SolveMode::Full, SolveMode::Optimistic] {
+            let mut solver = ProofSolver::new_with_mode(
+                SolverConfig::default(),
+                mode,
+                FrontierMode::StableFirst,
+            );
+            let root = solver.root_bag;
+            let mut selected = [None; 7];
+            for step in 0..7 {
+                let batch = solver.collect_expand_batch();
+                assert_eq!(batch.len(), 1);
+                assert_eq!(batch[0].bag_id, root);
+                assert_eq!(batch[0].branches.len(), 1);
+                assert_eq!(solver.begin_expansion(root, 1), Some(selected));
+                let index = usize::from(batch[0].branches[0].piece.index());
+                assert!(selected[index].replace(step).is_none());
+                solver.finish_expansion(root, selected);
+                assert_eq!(solver.expand_queue.len(), usize::from(step < 6));
+                assert_eq!(solver.bag_nodes[0].expanded, step == 6);
+            }
+            assert!(solver.begin_expansion(root, 1).is_none());
+            assert!(!solver.expand_next_batch());
+            assert_eq!(solver.search.bags_expanded, 1);
+            assert_eq!(solver.search.branches_expanded, 7);
+        }
+    }
+
+    #[test]
+    fn sample_limit_preserves_unprocessed_work_and_skips_stale_entries() {
+        let mut config = single_o_config();
+        // Leave room for exactly one O. The next tetromino cannot complete a row.
+        config.admissibility.max_cells = 4;
+        let mut solver = ProofSolver::new_with_mode(
+            config,
+            SolveMode::TemplateKernel,
+            FrontierMode::StableFirst,
+        );
+        solver.discover_sample(0);
+        assert_eq!(solver.expand_queue.len(), 1);
+        assert_eq!(solver.search.bags_expanded, 0);
+        solver.discover_sample(1);
+        assert_eq!(solver.search.bags_expanded, 1);
+        assert!(solver.bag_nodes[0].expanded);
+        assert!(!solver.expand_queue.is_empty());
+        solver.queue_expansion(0);
+        solver.discover_sample(16);
+        let stats = solver.compute_metrics();
+        assert_eq!(stats.bag_node_count, 10);
+        assert_eq!(stats.search.bags_expanded, 10);
+        assert_eq!(stats.search.parallel_batches_processed, 2);
+        assert!(solver.expand_queue.is_empty());
+        assert!(solver.dead_piece_queue.is_empty());
+        assert!(solver.dead_bag_queue.is_empty());
     }
 
     #[test]
