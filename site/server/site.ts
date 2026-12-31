@@ -18,5 +18,5 @@ export const sharing = {
   description:
     'Start with an empty board and explore a verified strategy for every possible seven-bag order.',
   imageAlt:
-    'Can Tetris last forever? A pink I piece drops into a gap in the Tetris Atlas board to clear two rows.',
+    'Tetris can last forever. Explore the proof. A pink I piece drops into a gap in the Tetris Atlas board to clear two rows.',
 };
