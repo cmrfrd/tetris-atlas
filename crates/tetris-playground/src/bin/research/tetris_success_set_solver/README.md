@@ -33,9 +33,10 @@ configured admissible carrier, not automatically to the unrestricted canonical g
 ## Verification and export
 
 For resolved conclusions, the CLI runs both `verify_proof` and `verify_replay` and rejects
-verification failures. The graph checker validates witnesses and resolutions; the replay checker
-recomputes concrete placements and bag transitions with the engine. Unknown results use no
-completed-certificate claim.
+verification failures. The graph checker validates witnesses and resolutions. Replay checks
+the requested starting board and bag, checks that represented states are admissible with
+nonempty bags, and recomputes concrete placements and bag transitions with the engine.
+Unknown results carry no completed-certificate claim.
 
 Expansion may stop at the first losing draw. The graph checker requires an explicit lost
 piece for every lost bag. For a losing root, `root_failing_pieces` lists

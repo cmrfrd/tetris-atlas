@@ -36,10 +36,23 @@ impl ReplayVerification {
 )]
 pub fn verify_replay(config: SolverConfig, result: &ProofSolveResult) -> ReplayVerification {
     let mut verification = ReplayVerification::default();
+    let Some(root) = result.bag_nodes.get(result.root_bag as usize) else {
+        verification.missing_node_failures += 1;
+        return verification;
+    };
+    if root.key.board != config.root.board || root.key.bag != config.root.bag {
+        verification.resolution_failures += 1;
+    }
     let mut bag_by_key = HashMap::<BagKey, BagNodeId>::with_capacity(result.bag_nodes.len());
     let mut won_bag_keys = HashSet::<BagKey>::new();
 
     for (bag_id, bag) in result.bag_nodes.iter().enumerate() {
+        if bag.key.bag.empty()
+            || bag.key.board.is_lost()
+            || !board_is_admissible(bag.key.board, config.admissibility)
+        {
+            verification.resolution_failures += 1;
+        }
         if bag_by_key.insert(bag.key, bag_id as BagNodeId).is_some() {
             verification.resolution_failures += 1;
         }
@@ -218,5 +231,37 @@ mod tests {
 
         assert!(verification.is_clean());
         assert!(verification.lost_pieces_checked > 0);
+    }
+
+    #[test]
+    fn replay_requires_the_requested_root_even_when_no_placement_can_survive() -> anyhow::Result<()>
+    {
+        let config = no_move_config();
+        let mut result = solve_root(config)?;
+        let mut other = config;
+        other.root.bag =
+            tetris_game::TetrisPieceBagState::from_pieces([tetris_game::TetrisPiece::O]);
+        assert_eq!(verify_replay(other, &result).resolution_failures, 1);
+        other = config;
+        other.root.board = tetris_game::TetrisBoard::from_limbs([1; 10]);
+        assert_eq!(verify_replay(other, &result).resolution_failures, 1);
+        result.root_bag = u32::MAX;
+        assert_eq!(verify_replay(config, &result).missing_node_failures, 1);
+        Ok(())
+    }
+
+    #[test]
+    fn matching_a_malformed_root_cannot_make_it_valid() -> anyhow::Result<()> {
+        let mut config = no_move_config();
+        let mut result = solve_root(config)?;
+        config.root.bag = tetris_game::TetrisPieceBagState::try_from(0)?;
+        result.bag_nodes[0].key.bag = config.root.bag;
+        assert_eq!(verify_replay(config, &result).resolution_failures, 1);
+        config.root.bag.fill();
+        result.bag_nodes[0].key.bag = config.root.bag;
+        config.root.board = tetris_game::TetrisBoard::from_limbs([1; 10]);
+        result.bag_nodes[0].key.board = config.root.board;
+        assert_eq!(verify_replay(config, &result).resolution_failures, 1);
+        Ok(())
     }
 }
