@@ -19,6 +19,10 @@ use tetris_playground::bags::{PIECES_PER_BAG, next_bag_state, piece_branches};
 pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
 
+/// Zero is in the closed family. Outside it, each witness must decrease this
+/// bound on remaining moves. None means that no bridge was established.
+type BridgeDepth = Option<u32>;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum SolveMode {
@@ -2931,25 +2935,69 @@ impl ProofSolver {
         self.finish_expansion(bag_id, piece_nodes);
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Node IDs are checked when interned; extracted graphs are subsets, and each piece has at most the fixed engine placement count of children."
-    )]
+    fn expanded_live_bags(&self) -> impl Iterator<Item = BagNodeId> {
+        self.bag_nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, bag)| bag.expanded && bag.resolution == NodeResolution::Won)
+            .map(|(id, _)| BagNodeId::try_from(id).expect("node IDs are checked when interned"))
+    }
+
+    fn has_reply_in(&self, bag: &BagNode, draw: TetrisPiece, target: &[BridgeDepth]) -> bool {
+        bag.piece_nodes[draw.index() as usize].is_some_and(|id| {
+            let piece = &self.piece_nodes[id as usize];
+            piece.resolution == NodeResolution::Won
+                && piece
+                    .children
+                    .iter()
+                    .any(|child| target[child.succ as usize].is_some())
+        })
+    }
+
+    /// One layer adds bags with a reply into the previous layers for *every* draw.
+    /// Publish the layer together so that a pass always costs exactly one move.
+    fn extend_attractor(
+        &self,
+        target: &mut [BridgeDepth],
+        expanded: &[BagNodeId],
+        max_depth: usize,
+    ) {
+        let mut pending = expanded
+            .iter()
+            .copied()
+            .filter(|&id| target[id as usize].is_none())
+            .collect::<Vec<_>>();
+        let mut layer = Vec::new();
+        // A shortest bridge cannot be longer than the number of distinct bag IDs.
+        for depth in 1..=u32::try_from(max_depth).unwrap_or(u32::MAX) {
+            pending.retain(|&id| {
+                let bag = &self.bag_nodes[id as usize];
+                let reaches = bag
+                    .key
+                    .bag
+                    .iter_pieces()
+                    .all(|draw| self.has_reply_in(bag, draw, target));
+                if reaches {
+                    layer.push(id);
+                }
+                !reaches
+            });
+            if layer.is_empty() {
+                break;
+            }
+            for id in layer.drain(..) {
+                target[id as usize] = Some(depth);
+            }
+        }
+    }
+
     fn try_build_core_first_result(
         &mut self,
         total_start: Instant,
         discover_start: Instant,
     ) -> Result<Option<ProofSolveResult>> {
         let certification_start = Instant::now();
-        let expanded_live = self
-            .bag_nodes
-            .iter()
-            .enumerate()
-            .filter_map(|(bag_id, bag)| {
-                (bag.expanded && bag.resolution == NodeResolution::Won)
-                    .then_some(bag_id as BagNodeId)
-            })
-            .collect::<Vec<_>>();
+        let expanded_live = self.expanded_live_bags().collect::<Vec<_>>();
         if expanded_live.is_empty() {
             self.search.core_certification_secs += certification_start.elapsed().as_secs_f64();
             return Ok(None);
@@ -3040,35 +3088,22 @@ impl ProofSolver {
             .max(components.iter().map(Vec::len).max().unwrap_or(0));
 
         let mut candidates = Vec::<Vec<BagNodeId>>::new();
+        let mut component_set = vec![None; self.bag_nodes.len()];
         for component in components {
             let component_bags = component
                 .into_iter()
                 .map(|pos| expanded_live[pos])
                 .collect::<Vec<_>>();
-            let component_set = component_bags
-                .iter()
-                .map(|&bag_id| bag_id as usize)
-                .collect::<std::collections::HashSet<_>>();
+            for &id in &component_bags {
+                component_set[id as usize] = Some(0);
+            }
             let mut closed = true;
             let mut piece_count = 0usize;
             for &bag_id in &component_bags {
                 let bag = &self.bag_nodes[bag_id as usize];
-                for branch in piece_branches(bag.key.bag) {
-                    let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                        closed = false;
-                        break;
-                    };
-                    let piece = &self.piece_nodes[piece_id as usize];
-                    if piece.resolution == NodeResolution::Lost {
-                        closed = false;
-                        break;
-                    }
+                for draw in bag.key.bag.iter_pieces() {
                     piece_count += 1;
-                    let has_internal_child = piece
-                        .children
-                        .iter()
-                        .any(|child| component_set.contains(&(child.succ as usize)));
-                    if !has_internal_child {
+                    if !self.has_reply_in(bag, draw, &component_set) {
                         closed = false;
                         break;
                     }
@@ -3076,6 +3111,9 @@ impl ProofSolver {
                 if !closed {
                     break;
                 }
+            }
+            for &id in &component_bags {
+                component_set[id as usize] = None;
             }
             self.search.largest_scc_pieces = self.search.largest_scc_pieces.max(piece_count);
             if closed {
@@ -3093,38 +3131,14 @@ impl ProofSolver {
         candidates.sort_by_key(|bags| std::cmp::Reverse(bags.len()));
         let bridge_start = Instant::now();
         for core_bags in candidates {
-            let mut target = vec![false; self.bag_nodes.len()];
+            let mut target = vec![None; self.bag_nodes.len()];
             for &bag_id in &core_bags {
-                target[bag_id as usize] = true;
+                target[bag_id as usize] = Some(0);
             }
 
-            let mut changed = true;
-            while changed {
-                changed = false;
-                for &bag_id in &expanded_live {
-                    if target[bag_id as usize] {
-                        continue;
-                    }
-                    let bag = &self.bag_nodes[bag_id as usize];
-                    let reaches_target = piece_branches(bag.key.bag).all(|branch| {
-                        let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                            return false;
-                        };
-                        let piece = &self.piece_nodes[piece_id as usize];
-                        piece.resolution == NodeResolution::Won
-                            && piece
-                                .children
-                                .iter()
-                                .any(|child| target[child.succ as usize])
-                    });
-                    if reaches_target {
-                        target[bag_id as usize] = true;
-                        changed = true;
-                    }
-                }
-            }
+            self.extend_attractor(&mut target, &expanded_live, usize::MAX);
 
-            if !target[self.root_bag as usize] {
+            if target[self.root_bag as usize].is_none() {
                 continue;
             }
 
@@ -3141,10 +3155,6 @@ impl ProofSolver {
         Ok(None)
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Node IDs are checked when interned; extracted graphs are subsets, and each piece has at most the fixed engine placement count of children."
-    )]
     fn build_template_kernel_result(
         mut self,
         total_start: Instant,
@@ -3155,11 +3165,9 @@ impl ProofSolver {
         let mut member_bags = Vec::<BagNodeId>::new();
         let mut member_piece_count = 0usize;
         let mut signatures = std::collections::HashSet::<BoardSignature>::new();
-        for bag_id in 0..self.bag_nodes.len() {
-            let bag = &self.bag_nodes[bag_id];
-            if !bag.expanded || bag.resolution == NodeResolution::Lost {
-                continue;
-            }
+        let expanded = self.expanded_live_bags().collect::<Vec<_>>();
+        for &bag_id in &expanded {
+            let bag = &self.bag_nodes[bag_id as usize];
             let board = bag.key.board;
             let bag_key = bag.key.bag;
             let features = self.board_features(board);
@@ -3168,82 +3176,42 @@ impl ProofSolver {
             {
                 continue;
             }
-            member_bags.push(bag_id as BagNodeId);
+            member_bags.push(bag_id);
             signatures.insert(Self::board_signature_for(board));
             member_piece_count += piece_branches(bag_key).count();
         }
 
-        let mut member_set = vec![false; self.bag_nodes.len()];
+        let mut member_set = vec![None; self.bag_nodes.len()];
         for &bag_id in &member_bags {
-            member_set[bag_id as usize] = true;
+            member_set[bag_id as usize] = Some(0);
         }
 
-        let mut failed_piece_counts = [0usize; 7];
-        let mut family_closed = !member_bags.is_empty();
+        let mut failed_piece_counts = [0usize; PIECES_PER_BAG];
         for &bag_id in &member_bags {
             let bag = &self.bag_nodes[bag_id as usize];
-            for branch in piece_branches(bag.key.bag) {
-                let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                    failed_piece_counts[branch.piece.index() as usize] += 1;
-                    family_closed = false;
-                    continue;
-                };
-                let piece = &self.piece_nodes[piece_id as usize];
-                let has_internal_child = piece
-                    .children
-                    .iter()
-                    .any(|child| member_set[child.succ as usize]);
-                if !has_internal_child {
-                    failed_piece_counts[branch.piece.index() as usize] += 1;
-                    family_closed = false;
+            for draw in bag.key.bag.iter_pieces() {
+                if !self.has_reply_in(bag, draw, &member_set) {
+                    failed_piece_counts[draw.index() as usize] += 1;
                 }
             }
         }
+        let family_closed = !member_bags.is_empty() && failed_piece_counts == [0; PIECES_PER_BAG];
         self.search.core_certification_secs += member_start.elapsed().as_secs_f64();
 
         let (largest_template_scc_bags, largest_template_scc_pieces) =
             self.compute_member_scc_metrics(&member_bags, &member_set);
 
-        let mut target = member_set.clone();
+        let mut target = member_set;
         if family_closed {
             let bridge_start = Instant::now();
-            let mut changed = true;
-            let mut depth = 0usize;
-            while changed && depth < options.template_max_bridge_depth {
-                changed = false;
-                depth += 1;
-                for bag_id in 0..self.bag_nodes.len() {
-                    if target[bag_id] {
-                        continue;
-                    }
-                    let bag = &self.bag_nodes[bag_id];
-                    if !bag.expanded || bag.resolution == NodeResolution::Lost {
-                        continue;
-                    }
-                    let reaches_target = piece_branches(bag.key.bag).all(|branch| {
-                        let Some(piece_id) = bag.piece_nodes[branch.piece.index() as usize] else {
-                            return false;
-                        };
-                        let piece = &self.piece_nodes[piece_id as usize];
-                        piece.resolution == NodeResolution::Won
-                            && piece
-                                .children
-                                .iter()
-                                .any(|child| target[child.succ as usize])
-                    });
-                    if reaches_target {
-                        target[bag_id] = true;
-                        changed = true;
-                    }
-                }
-            }
+            self.extend_attractor(&mut target, &expanded, options.template_max_bridge_depth);
             self.search.bridge_search_secs += bridge_start.elapsed().as_secs_f64();
         }
 
-        let attractor_bags = target.iter().filter(|&&alive| alive).count();
+        let attractor_bags = target.iter().flatten().count();
         let root_reaches_family = family_closed
             && (self.root_bag as usize) < target.len()
-            && target[self.root_bag as usize];
+            && target[self.root_bag as usize].is_some();
 
         self.search.closed_core_found = family_closed;
         self.search.candidate_core_count = usize::from(!member_bags.is_empty());
@@ -3285,7 +3253,7 @@ impl ProofSolver {
     fn compute_member_scc_metrics(
         &self,
         member_bags: &[BagNodeId],
-        member_set: &[bool],
+        member_set: &[BridgeDepth],
     ) -> (usize, usize) {
         if member_bags.is_empty() {
             return (0, 0);
@@ -3304,7 +3272,7 @@ impl ProofSolver {
                 };
                 let piece = &self.piece_nodes[piece_id as usize];
                 for child in &piece.children {
-                    if member_set[child.succ as usize]
+                    if member_set[child.succ as usize].is_some()
                         && let Some(next_pos) = id_to_pos[child.succ as usize]
                     {
                         adjacency[pos].push(next_pos);
@@ -3373,7 +3341,7 @@ impl ProofSolver {
     )]
     fn extract_target_proof(
         &self,
-        target: &[bool],
+        target: &[BridgeDepth],
         total_start: Instant,
         discover_start: Instant,
     ) -> Result<ProofSolveResult> {
@@ -3381,7 +3349,7 @@ impl ProofSolver {
             .bag_nodes
             .iter()
             .enumerate()
-            .filter_map(|(bag_id, _)| target[bag_id].then_some(bag_id as BagNodeId))
+            .filter_map(|(bag_id, _)| target[bag_id].map(|_| bag_id as BagNodeId))
             .collect::<Vec<_>>();
         let mut bag_remap = vec![None; self.bag_nodes.len()];
         for (new_id, &old_id) in selected_bags.iter().enumerate() {
@@ -3406,6 +3374,9 @@ impl ProofSolver {
 
         for (new_bag_id, &old_bag_id) in selected_bags.iter().enumerate() {
             let bag = &self.bag_nodes[old_bag_id as usize];
+            let next_bound = target[old_bag_id as usize]
+                .expect("selected bag")
+                .saturating_sub(1);
             for branch in piece_branches(bag.key.bag) {
                 let old_piece_id =
                     bag.piece_nodes[branch.piece.index() as usize].ok_or_else(|| {
@@ -3415,6 +3386,7 @@ impl ProofSolver {
                 let children = old_piece
                     .children
                     .iter()
+                    .filter(|child| target[child.succ as usize].is_some_and(|d| d <= next_bound))
                     .filter_map(|child| {
                         bag_remap[child.succ as usize].map(|succ| PieceChild {
                             placement: child.placement,
@@ -6106,7 +6078,7 @@ mod tests {
         assert_eq!(full.avg_branches_expanded_per_bag, 1.5);
 
         let start = Instant::now();
-        let extracted = solver.extract_target_proof(&[false, true], start, start)?;
+        let extracted = solver.extract_target_proof(&[None, Some(0)], start, start)?;
         assert_eq!(extracted.root_bag, 0);
         assert_eq!(extracted.bag_nodes[0].key, root);
         assert_eq!(extracted.piece_nodes[0].best_child, Some(0));
@@ -6132,10 +6104,170 @@ mod tests {
             }]
         );
         solver.piece_nodes[0].children.truncate(1);
-        let Err(error) = solver.extract_target_proof(&[false, true], start, start) else {
+        let Err(error) = solver.extract_target_proof(&[None, Some(0)], start, start) else {
             panic!("an extracted piece needs an internal child");
         };
         assert!(error.to_string().contains("empty child set"));
+        Ok(())
+    }
+
+    // A graph fixture for closure and distance, independent of the geometric replay check.
+    // Only the empty board satisfies the zero-well template. The other two form a chain.
+    fn bridge_graph(root: BagNodeId) -> ProofSolver {
+        let mut solver = ProofSolver {
+            solve_mode: SolveMode::TemplateKernel,
+            root_bag: root,
+            ..ProofSolver::default()
+        };
+        let piece = TetrisPiece::O;
+        let bag = single_o_config().root.bag;
+        for id in 0..3 {
+            let mut board = TetrisBoard::<10, 20>::new();
+            for row in 0..id as usize {
+                board.set_bit(1, row);
+            }
+            let mut draws = [None; PIECES_PER_BAG];
+            draws[piece.index() as usize] = Some(id);
+            solver.bag_nodes.push(test_bag_node(
+                BagKey { board, bag },
+                NodeResolution::Won,
+                draws,
+            ));
+            let next = if id == root { 3 - root } else { 0 };
+            solver.piece_nodes.push(test_piece_node(
+                PieceKey { board, bag, piece },
+                id,
+                NodeResolution::Won,
+                Some(0),
+                Some(next),
+            ));
+        }
+        solver
+    }
+
+    fn solve_bridge(solver: ProofSolver, depth: usize) -> Result<ProofSolveResult> {
+        let now = Instant::now();
+        solver.build_template_kernel_result(
+            now,
+            now,
+            SolveOptions {
+                mode: SolveMode::TemplateKernel,
+                template_max_well_depth: 0,
+                template_max_bridge_depth: depth,
+                ..SolveOptions::default()
+            },
+        )
+    }
+
+    #[test]
+    fn template_bridge_depth_counts_moves_in_either_storage_order() -> Result<()> {
+        for root in [1, 2] {
+            for depth in 0..=3 {
+                let result = solve_bridge(bridge_graph(root), depth)?;
+                let metrics = &result.metrics;
+                assert_eq!(metrics.template_member_bags, 1);
+                assert_eq!(
+                    metrics.template_attractor_bags,
+                    depth.min(2) + 1,
+                    "{root}, {depth}"
+                );
+                assert_eq!(metrics.root_reaches_template_family, depth >= 2);
+                assert_eq!(
+                    result.root_result.conclusion,
+                    if depth >= 2 {
+                        SolveConclusion::Yes
+                    } else {
+                        SolveConclusion::Unresolved
+                    }
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn template_bridge_witness_reaches_the_core_on_time() -> Result<()> {
+        let mut solver = bridge_graph(2);
+        for id in [1, 2] {
+            solver.piece_nodes[id as usize].children.insert(
+                0,
+                PieceChild {
+                    placement: 1,
+                    succ: id,
+                },
+            );
+        }
+        let result = solve_bridge(solver, 2)?;
+        assert_eq!(result.root_result.conclusion, SolveConclusion::Yes);
+        let mut id = result.root_bag;
+        for expected in [1, 0, 0] {
+            let reply = result.bag_nodes[id as usize].piece_nodes[TetrisPiece::O.index() as usize]
+                .expect("the only possible draw needs a response");
+            let node = &result.piece_nodes[reply as usize];
+            assert_eq!(node.best_action, Some(0));
+            assert_eq!(node.children.len(), 1);
+            id = node
+                .best_child
+                .expect("a winning response needs a successor");
+            assert_eq!(id, expected);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn bridge_requires_all_draws_and_excludes_the_unexplored_frontier() -> Result<()> {
+        let mut solver = bridge_graph(2);
+        let bag = TetrisPieceBagState::from_pieces([TetrisPiece::O, TetrisPiece::I]);
+        solver.bag_nodes[1].key.bag = bag;
+        solver.piece_nodes[1].key.bag = bag;
+        let assert_blocked = |solver: &ProofSolver| {
+            let mut target = [Some(0), None, None];
+            let eligible = solver.expanded_live_bags().collect::<Vec<_>>();
+            solver.extend_attractor(&mut target, &eligible, usize::MAX);
+            assert_eq!(target, [Some(0), None, None]);
+        };
+        assert_blocked(&solver);
+        solver.piece_nodes.push(test_piece_node(
+            PieceKey {
+                piece: TetrisPiece::I,
+                ..solver.piece_nodes[1].key
+            },
+            1,
+            NodeResolution::Won,
+            Some(placements_for_piece(TetrisPiece::I, 1)[0]),
+            Some(0),
+        ));
+        solver.bag_nodes[1].piece_nodes[TetrisPiece::I.index() as usize] = Some(3);
+        solver.bag_nodes[1].expanded = false;
+        assert_blocked(&solver);
+        solver.bag_nodes[1].expanded = true;
+        solver.bag_nodes[2].resolution = NodeResolution::Lost;
+        let result = solve_bridge(solver, 3)?;
+        assert_eq!(result.metrics.template_attractor_bags, 2);
+        assert_eq!(result.root_result.conclusion, SolveConclusion::Unresolved);
+        Ok(())
+    }
+
+    #[test]
+    fn template_requires_a_live_reply_to_every_draw() -> Result<()> {
+        let slot = TetrisPiece::O.index() as usize;
+        for fault in 0..3 {
+            let mut solver = bridge_graph(1);
+            match fault {
+                0 => solver.bag_nodes[0].piece_nodes[slot] = None,
+                1 => solver.piece_nodes[0].children[0].succ = 1,
+                _ => solver.piece_nodes[0].resolution = NodeResolution::Lost,
+            }
+            let result = solve_bridge(solver, 3)?;
+            let mut failures = [0; PIECES_PER_BAG];
+            failures[slot] = 1;
+            assert_eq!(
+                result.metrics.template_closure_failed_piece_counts,
+                failures
+            );
+            assert!(!result.metrics.search.closed_core_found);
+            assert_eq!(result.root_result.conclusion, SolveConclusion::Unresolved);
+        }
         Ok(())
     }
 

@@ -79,6 +79,7 @@ struct Cli {
     template_max_well_depth: u32,
     #[arg(long, default_value_t = 500_000)]
     template_sample_expansions: usize,
+    /// Maximum moves to reach a closed template. Zero requires starting inside it.
     #[arg(long, default_value_t = 50)]
     template_max_bridge_depth: usize,
     #[arg(long, default_value_t = 32)]

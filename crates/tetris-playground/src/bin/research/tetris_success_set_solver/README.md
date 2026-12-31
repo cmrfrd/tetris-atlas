@@ -26,6 +26,12 @@ The latter modes change how candidate cores, templates, or repairs are explored.
 candidate or a budget-limited probe is not certified merely because its unresolved frontier
 has no observed death.
 
+Core-first and template-kernel searches start from a closed family and work backward.
+Each layer adds expanded positions that can reach an earlier layer on every available draw.
+`--template-max-bridge-depth` counts moves to enter the family. Zero requires the root to
+belong to the family. Core-first continues until the set stops growing. The extracted graph
+keeps moves that reduce the remaining distance outside the family and stay inside once there.
+
 In optimistic mode the per-piece and global repair limits are thresholds for switching
 to a full search. The default starts a fresh full search when either threshold is
 exceeded. The report keeps the requested mode and records `used_full_fallback`.
