@@ -37,6 +37,10 @@ verification failures. The graph checker validates witnesses and resolutions; th
 recomputes concrete placements and bag transitions with the engine. Unknown results use no
 completed-certificate claim.
 
+Expansion may stop at the first losing draw. For a losing root, `root_failing_pieces` lists
+both explicitly lost and unexpanded draws. A recorded winning branch must be absent from that
+list. The list alone cannot establish that each of those draws forces a loss.
+
 `--export-path` selects a summary JSON path; a proof-graph artifact is written beside it. Preserve
 the configuration, root, source revision, verification output, and artifacts together. A positive
 result at the empty/full-bag seed must include verified closure over every legal next piece.

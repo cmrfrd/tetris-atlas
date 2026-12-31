@@ -4222,6 +4222,11 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
     use std::collections::HashSet;
 
     let mut verification = ProofVerification::default();
+    // Lazy expansion can leave draws unexpanded once a losing branch is known.
+    let fails = |bag: &BagNode, piece: TetrisPiece| {
+        bag.piece_nodes[piece.index() as usize]
+            .is_none_or(|id| result.piece_nodes[id as usize].resolution == NodeResolution::Lost)
+    };
 
     for (bag_id, bag) in result.bag_nodes.iter().enumerate() {
         match bag.resolution {
@@ -4248,12 +4253,7 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
                 }
             }
             NodeResolution::Lost => {
-                let has_failing_branch = piece_branches(bag.key.bag).any(|branch| {
-                    bag.piece_nodes[branch.piece.index() as usize].is_none_or(|piece_id| {
-                        result.piece_nodes[piece_id as usize].resolution == NodeResolution::Lost
-                    })
-                });
-                if !has_failing_branch {
+                if !bag.key.bag.iter_pieces().any(|piece| fails(bag, piece)) {
                     verification.resolution_failures += 1;
                 }
             }
@@ -4355,18 +4355,12 @@ pub fn verify_proof(result: &ProofSolveResult) -> ProofVerification {
             if result.root_result.conclusion != SolveConclusion::No {
                 verification.resolution_failures += 1;
             }
-            let expected_failing = piece_branches(root_bag.key.bag)
-                .filter_map(|branch| {
-                    root_bag.piece_nodes[branch.piece.index() as usize]
-                        .and_then(|piece_id| {
-                            (result.piece_nodes[piece_id as usize].resolution
-                                == NodeResolution::Lost)
-                                .then_some(branch.piece)
-                        })
-                        .or(Some(branch.piece))
-                })
-                .collect::<Vec<_>>();
-            if result.root_result.failing_pieces != expected_failing {
+            let expected = root_bag
+                .key
+                .bag
+                .iter_pieces()
+                .filter(|&piece| fails(root_bag, piece));
+            if !expected.eq(result.root_result.failing_pieces.iter().copied()) {
                 verification.resolution_failures += 1;
             }
         }
@@ -4624,6 +4618,45 @@ mod tests {
         assert_eq!(piece.unique_succ_count, 0);
         assert_eq!(piece.alive_succ_count, 0);
         assert_eq!(piece.resolution, NodeResolution::Lost);
+    }
+
+    #[test]
+    fn graph_checker_distinguishes_lost_missing_and_surviving_root_branches() {
+        // Only the graph checker is under test. The synthetic child has an O self-loop.
+        let config = single_o_config();
+        let placement = <TetrisPiecePlacement<10>>::all_from_piece(TetrisPiece::O)[0];
+        let mut result = malformed_o_won_result(config, placement);
+        let root_bag =
+            TetrisPieceBagState::from_pieces([TetrisPiece::O, TetrisPiece::I, TetrisPiece::S]);
+        result.bag_nodes[0].key.bag = root_bag;
+        result.bag_nodes[0].resolution = NodeResolution::Lost;
+        result.piece_nodes[0].key.bag = root_bag;
+        result.bag_nodes[1].key.bag = config.root.bag;
+        result.bag_nodes[1].piece_nodes[TetrisPiece::O.index() as usize] = Some(1);
+        let mut child = result.piece_nodes[0].clone();
+        child.key.bag = config.root.bag;
+        child.parent_bag = 1;
+        result.piece_nodes.push(child);
+        result.bag_nodes[0].piece_nodes[TetrisPiece::I.index() as usize] = Some(2);
+        result.piece_nodes.push(test_piece_node(
+            PieceKey {
+                board: config.root.board,
+                bag: root_bag,
+                piece: TetrisPiece::I,
+            },
+            0,
+            NodeResolution::Lost,
+            None,
+            None,
+        ));
+        result.root_result.result = NodeResolution::Lost;
+        result.root_result.conclusion = SolveConclusion::No;
+        result.root_result.failing_pieces = vec![TetrisPiece::I, TetrisPiece::S];
+        assert!(verify_proof(&result).is_clean());
+        result.root_result.failing_pieces.insert(0, TetrisPiece::O);
+        assert!(!verify_proof(&result).is_clean());
+        result.root_result.failing_pieces = vec![TetrisPiece::I];
+        assert!(!verify_proof(&result).is_clean());
     }
 
     #[test]
