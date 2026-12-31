@@ -230,6 +230,31 @@ test('corrupt and truncated lists fail closed', () => {
   }
 });
 
+test('a bad reload discards the previous family and session until both are restored', () => {
+  const bytes = gaps.slice();
+  const { posted, send } = host(bytes);
+  send({ type: 'load' });
+  expect(posted).toEqual([{ type: 'ready' }]);
+  send({ type: 'start', token: 1, at: atDraw(45) });
+  expect(posted.at(-1)).toMatchObject({ type: 'scene', token: 1 });
+  posted.length = 0;
+
+  bytes[0] = bytes[0]! ^ 1;
+  send({ type: 'load' });
+  send({ type: 'draw', token: 2, pieces: ['O'] });
+  send({ type: 'start', token: 3 });
+  expect(posted).toEqual([{ type: 'failed', reason: 'data' }]);
+
+  bytes[0] = gaps[0]!;
+  send({ type: 'load' });
+  send({ type: 'back', token: 4 });
+  expect(posted.slice(1)).toEqual([{ type: 'ready' }]);
+  send({ type: 'start', token: 5 });
+  expect(posted.at(-1)).toMatchObject({
+    type: 'scene', token: 5, snapshot: { state: initState(), canUndo: false },
+  });
+});
+
 test('the worker sends a consistent board and legal choices on start, draw and undo', () => {
   const { send, posted } = host(gaps);
   send({ type: 'draw', token: 0, pieces: ['I'] });
@@ -239,7 +264,7 @@ test('the worker sends a consistent board and legal choices on start, draw and u
   send({ type: 'draw', token: 2, pieces: ['T'] });
   send({ type: 'back', token: 3 });
   expect(posted).toMatchObject([
-    { type: 'ready', boards: 1045374 },
+    { type: 'ready' },
     { type: 'scene', token: 1, snapshot: { canUndo: false, state: atDraw(45).state } },
     { type: 'scene', token: 2, snapshot: { lastDraw: 'T' } },
     { type: 'scene', token: 3, snapshot: { canUndo: false, state: atDraw(45).state } },

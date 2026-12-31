@@ -33,7 +33,7 @@ export function createHost(deps: HostDeps): (message: ToWorker) => void {
           throw new Error('unexpected board family');
         }
         session = undefined;
-        deps.post({ type: 'ready', boards: family.boards });
+        deps.post({ type: 'ready' });
       } else if (message.type === 'expand') {
         if (!family) return;
         const replies = expand(message.root, message.depth, family);

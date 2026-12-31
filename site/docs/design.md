@@ -345,7 +345,9 @@ for both views. Each snapshot carries a position token so an earlier turn
 cannot replace it.
 
 The inlined worker verifies the length and SHA-256 of the resting-board
-file before decoding it. Sorted half-keys are split into prefix offsets
+file before decoding it. It signals `ready` only after checking the board
+count and the empty board. A failed load discards any previous session.
+Sorted half-keys are split into prefix offsets
 and paired 12-bit suffixes. The membership index takes 922,102 bytes.
 The worker remembers up to 512 recent placements per family for
 undo, replay and repeated visits. The key includes all ten columns, the

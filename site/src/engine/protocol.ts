@@ -18,7 +18,7 @@ export interface Expansion {
 }
 
 export type FromWorker =
-  | { type: 'ready'; boards: number }
+  | { type: 'ready' }
   | { type: 'scene'; token: number; snapshot: Snapshot; current: Vertex; expansion?: Expansion }
   | { type: 'branches'; request: number; replies?: Map<string, Edge[]> }
   | { type: 'failed'; reason: 'data' | 'play' };
