@@ -3,8 +3,6 @@
 //! Each new sequence clears the tree and reuses its allocations. The filter and the
 //! search budget are heuristics. Independent replay checks each reported return.
 
-use std::cmp::Ordering;
-use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
 use clap::{Parser, Subcommand};
@@ -12,16 +10,16 @@ use crossterm::{
     event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
     terminal,
 };
-use rustc_hash::FxHasher;
 use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
 use tetris_playground::bags::BAG_PERMUTATION_COUNT;
+use tetris_playground::five_bag::search::{
+    ActionEdge, Candidates, DEFAULT_PLACEMENT, PriorNoise, nonterminal_value, rank_priors,
+    ranked_candidates, select_child, terminal_failure_value,
+};
 use tetris_playground::five_bag::{
     BAG_COUNT, TOTAL_PIECES, build_sequence, next_random_word, parse_bag_tuple, replay_witness,
-};
-use tetris_search::{
-    TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
 };
 
 #[allow(
@@ -43,37 +41,10 @@ const MAX_HEIGHT: u32 = StandardTetris::ROWS as u32;
 const MAX_CHILDREN: usize = 64;
 const PRIOR_NOISE_AMPLITUDE: f32 = 0.2;
 
-/// Max nodes in the arena. Keeps tree cache-friendly.
-/// ~2M nodes × ~24 bytes ≈ 48MB — fits comfortably in L3.
+/// Restart at this limit. Every non-root node needs exactly one incoming edge.
 const NODE_BUDGET: usize = 2_000_000;
 
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Rank priors are approximate heuristic probabilities."
-)]
-const RANK_PRIORS: [f32; MAX_CHILDREN] = {
-    let mut raw = [0.0f32; MAX_CHILDREN];
-    let mut sum = 0.0f32;
-    let mut i = 0;
-    while i < MAX_CHILDREN {
-        raw[i] = 1.0 / (i as f32 + 1.0);
-        sum += raw[i];
-        i += 1;
-    }
-    let mut j = 0;
-    while j < MAX_CHILDREN {
-        raw[j] /= sum;
-        j += 1;
-    }
-    raw
-};
-
-const DEFAULT_PLACEMENT: TetrisPiecePlacement<10> = <TetrisPiecePlacement<10>>::from_index(0);
-const DEFAULT_CANDIDATE: Candidate = Candidate {
-    placement: DEFAULT_PLACEMENT,
-    board: TetrisBoard::<10, 20>::new(),
-    prior_score: f32::NEG_INFINITY,
-};
+const RANK_PRIORS: [f32; MAX_CHILDREN] = rank_priors();
 
 #[derive(Clone, Copy, Debug)]
 struct SearchState {
@@ -85,7 +56,6 @@ struct SearchState {
 struct SearchNode {
     state: SearchState,
     visits: u32,
-    value_sum: f32,
     expanded: bool,
     children_start: u32,
     children_len: u16,
@@ -96,28 +66,11 @@ impl SearchNode {
         Self {
             state,
             visits: 0,
-            value_sum: 0.0,
             expanded: false,
             children_start: 0,
             children_len: 0,
         }
     }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct ActionEdge {
-    placement: TetrisPiecePlacement<10>,
-    child: usize,
-    visits: u32,
-    value_sum: f32,
-    prior: f32,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct Candidate {
-    placement: TetrisPiecePlacement<10>,
-    board: TetrisBoard<10, 20>,
-    prior_score: f32,
 }
 
 /// Filter function: given a board and the step it was reached at,
@@ -134,7 +87,7 @@ struct PuctSearch {
     // Scratch space
     path_edges: [(usize, usize); TOTAL_PIECES],
     path_placements: [TetrisPiecePlacement<10>; TOTAL_PIECES],
-    expand_candidates: [Candidate; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT],
+    expand_candidates: Candidates,
 }
 
 impl PuctSearch {
@@ -148,14 +101,13 @@ impl PuctSearch {
         Self {
             pieces,
             nodes,
-            edges: Vec::with_capacity(NODE_BUDGET * MAX_CHILDREN / 2),
+            edges: Vec::with_capacity(NODE_BUDGET - 1),
             witness_placements: None,
             noise_seed: 0,
             filter_fn: None,
             path_edges: [(usize::MAX, usize::MAX); TOTAL_PIECES],
             path_placements: [DEFAULT_PLACEMENT; TOTAL_PIECES],
-            expand_candidates: [DEFAULT_CANDIDATE;
-                <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT],
+            expand_candidates: Candidates::new(),
         }
     }
 
@@ -179,17 +131,6 @@ impl PuctSearch {
     /// Returns true if node arena is full.
     fn is_arena_full(&self) -> bool {
         self.nodes.len() >= NODE_BUDGET
-    }
-
-    /// Allocate a node within the arena budget.
-    fn alloc_node(&mut self, node: SearchNode) -> Option<usize> {
-        if self.nodes.len() < NODE_BUDGET {
-            let slot = self.nodes.len();
-            self.nodes.push(node);
-            Some(slot)
-        } else {
-            None // arena full
-        }
     }
 
     /// Restart the tree with a new noise seed, reusing allocated memory.
@@ -239,11 +180,6 @@ impl PuctSearch {
     }
 
     #[inline(always)]
-    fn node_edge(&self, node_id: usize, edge_idx: usize) -> &ActionEdge {
-        &self.edges[self.nodes[node_id].children_start as usize + edge_idx]
-    }
-
-    #[inline(always)]
     fn node_edge_mut(&mut self, node_id: usize, edge_idx: usize) -> &mut ActionEdge {
         &mut self.edges[self.nodes[node_id].children_start as usize + edge_idx]
     }
@@ -264,12 +200,13 @@ impl PuctSearch {
                 break -1.0;
             }
 
-            if self.nodes[node_id].children_len == 0 {
+            let node = &self.nodes[node_id];
+            let start = node.children_start as usize;
+            let children = &self.edges[start..start + usize::from(node.children_len)];
+            let Some(edge_id) = select_child(node.visits, children, MCTS_EXPLORATION) else {
                 break -1.0;
-            }
-
-            let edge_id = self.select_child(node_id);
-            let edge = *self.node_edge(node_id, edge_id);
+            };
+            let edge = children[edge_id];
             if path_len == TOTAL_PIECES {
                 break -1.0;
             }
@@ -281,16 +218,13 @@ impl PuctSearch {
         };
 
         self.nodes[node_id].visits = self.nodes[node_id].visits.saturating_add(1);
-        self.nodes[node_id].value_sum += value;
 
         for i in 0..path_len {
             let (parent_id, edge_id) = self.path_edges[i];
             self.nodes[parent_id].visits = self.nodes[parent_id].visits.saturating_add(1);
-            self.nodes[parent_id].value_sum += value;
 
             let edge = self.node_edge_mut(parent_id, edge_id);
-            edge.visits = edge.visits.saturating_add(1);
-            edge.value_sum += value;
+            edge.record(value);
         }
     }
 
@@ -316,171 +250,45 @@ impl PuctSearch {
         nonterminal_value(state.board, state.step as usize, self.pieces.len())
     }
 
-    #[allow(
-        clippy::needless_range_loop,
-        reason = "Indices align ranked candidates with priors or copy the fixed elite prefix; preserve the existing traversal."
-    )]
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "child_len is bounded by the fixed 10-column engine placement catalog and fits u16; edge offsets are checked separately."
-    )]
     fn expand_node(&mut self, node_id: usize) -> bool {
         let state = self.nodes[node_id].state;
         let piece = self.pieces[state.step as usize];
-        let mut candidate_len = 0usize;
-
-        for &placement in <TetrisPiecePlacement<10>>::all_from_piece(piece) {
-            let mut next = state.board;
-            let result = next.apply_piece_placement(placement);
-            if result.is_lost || next.height() > MAX_HEIGHT {
-                continue;
-            }
-
-            // Apply filter — prune undesirable boards early
-            if let Some(f) = self.filter_fn
-                && !f(next, state.step + 1)
-            {
-                continue;
-            }
-
-            let mut prior_score = scorer_prior(next, result.lines_cleared);
-            if self.noise_seed != 0 {
-                prior_score +=
-                    PRIOR_NOISE_AMPLITUDE * prior_noise(state, placement, self.noise_seed);
-            }
-
-            self.expand_candidates[candidate_len] = Candidate {
-                placement,
-                board: next,
-                prior_score,
-            };
-            candidate_len += 1;
-        }
-
-        self.expand_candidates[..candidate_len].sort_unstable_by(|left, right| {
-            right
-                .prior_score
-                .partial_cmp(&left.prior_score)
-                .unwrap_or(Ordering::Equal)
+        let noise = (self.noise_seed != 0).then_some(PriorNoise {
+            seed: self.noise_seed,
+            amplitude: PRIOR_NOISE_AMPLITUDE,
         });
-
-        let child_len = candidate_len
-            .min(MAX_CHILDREN)
-            .min(<TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT);
-
+        let candidates = ranked_candidates(
+            &mut self.expand_candidates,
+            state.board,
+            piece,
+            usize::from(state.step),
+            noise,
+            |next| {
+                next.height() <= MAX_HEIGHT
+                    && self.filter_fn.is_none_or(|keep| keep(next, state.step + 1))
+            },
+        );
         let edges_start = u32::try_from(self.edges.len()).expect("MCTS edge offset must fit u32");
-        for idx in 0..child_len {
-            let candidate = self.expand_candidates[idx];
-            let child_state = SearchState {
+        for (candidate, prior) in candidates
+            .iter()
+            .zip(RANK_PRIORS)
+            .take(NODE_BUDGET - self.nodes.len())
+        {
+            let child = self.nodes.len();
+            self.nodes.push(SearchNode::new(SearchState {
                 board: candidate.board,
-                step: state.step + 1u8,
-            };
-            let child = match self.alloc_node(SearchNode::new(child_state)) {
-                Some(slot) => slot,
-                None => break, // arena full, no free slots
-            };
-
-            self.edges.push(ActionEdge {
-                placement: candidate.placement,
-                child,
-                visits: 0,
-                value_sum: 0.0,
-                prior: RANK_PRIORS[idx],
-            });
+                step: state.step + 1,
+            }));
+            self.edges
+                .push(ActionEdge::new(candidate.placement, child, prior));
         }
-
+        let child_len = u16::try_from(self.edges.len() - edges_start as usize)
+            .expect("A placement catalog fits in u16");
         self.nodes[node_id].children_start = edges_start;
-        self.nodes[node_id].children_len = child_len as u16;
+        self.nodes[node_id].children_len = child_len;
         self.nodes[node_id].expanded = true;
         child_len > 0
     }
-
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "These casts produce approximate heuristic scores or reporting statistics; state identities and counters stay integer-valued."
-    )]
-    fn select_child(&self, node_id: usize) -> usize {
-        let node = &self.nodes[node_id];
-        let parent_visits = node.visits.max(1) as f32;
-        let exploration_scale = MCTS_EXPLORATION * parent_visits.sqrt();
-        let start = node.children_start as usize;
-        let len = node.children_len as usize;
-        let mut best_idx = 0usize;
-        let mut best_score = f32::NEG_INFINITY;
-
-        for idx in 0..len {
-            let edge = &self.edges[start + idx];
-            let q = if edge.visits == 0 {
-                0.0
-            } else {
-                edge.value_sum / edge.visits as f32
-            };
-            let u = exploration_scale * edge.prior / (1.0 + edge.visits as f32);
-            let score = q + u;
-
-            if score > best_score {
-                best_idx = idx;
-                best_score = score;
-            }
-        }
-
-        best_idx
-    }
-}
-
-// --- Scoring functions ---
-
-fn scorer_prior(board: TetrisBoard<10, 20>, recent_lines_cleared: u32) -> f32 {
-    height_mse_board_score(&TetrisBoardScoreState {
-        board,
-        recent_lines_cleared,
-    })
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "These casts produce approximate heuristic scores or reporting statistics; state identities and counters stay integer-valued."
-)]
-fn nonterminal_value(board: TetrisBoard<10, 20>, step: usize, total_steps: usize) -> f32 {
-    let scorer_value = score_value_from_empty_distance(board);
-    let depth_value = step as f32 / total_steps.max(1) as f32;
-    (scorer_value * 0.85 + depth_value * 0.15).clamp(-1.0, 0.99)
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "These casts produce approximate heuristic scores or reporting statistics; state identities and counters stay integer-valued."
-)]
-fn terminal_failure_value(board: TetrisBoard<10, 20>) -> f32 {
-    let distance = height_mse_distance_from_empty(board);
-    let cells = board.count();
-    let height = board.height();
-    let holes = board.total_holes();
-    (-1.0 - cells as f32 / 40.0 - distance / 400.0 - height as f32 / 80.0 - holes as f32 / 80.0)
-        .max(-8.0)
-}
-
-fn score_value_from_empty_distance(board: TetrisBoard<10, 20>) -> f32 {
-    let distance = height_mse_distance_from_empty(board);
-    (1.0 - distance / 200.0).clamp(-1.0, 1.0)
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "These casts produce approximate heuristic scores or reporting statistics; state identities and counters stay integer-valued."
-)]
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Normalized hash noise lies in the unit interval; rounding to f32 is intentional."
-)]
-fn prior_noise(state: SearchState, placement: TetrisPiecePlacement<10>, seed: u64) -> f32 {
-    let mut hasher = FxHasher::default();
-    seed.hash(&mut hasher);
-    state.board.hash(&mut hasher);
-    state.step.hash(&mut hasher);
-    placement.index().hash(&mut hasher);
-    let bits = hasher.finish();
-    (bits as f64 / u64::MAX as f64) as f32 * 2.0 - 1.0
 }
 
 // --- Filters ---

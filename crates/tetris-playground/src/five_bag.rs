@@ -6,6 +6,8 @@ use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
 
+pub mod search;
+
 const BAGS_PER_SEQUENCE: u32 = 5;
 pub const BAG_COUNT: usize = BAGS_PER_SEQUENCE as usize;
 pub const TOTAL_PIECES: usize = BAG_COUNT * PIECES_PER_BAG;

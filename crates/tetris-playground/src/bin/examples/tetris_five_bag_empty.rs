@@ -7,23 +7,22 @@
 //! success is still exact and replay-verified: after all 35 pieces, the board must
 //! be empty and exactly 14 lines must have cleared.
 
-use std::cmp::Ordering;
-use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
 use anyhow::{Result, bail};
 use clap::Parser;
-use rustc_hash::{FxHashMap, FxHasher};
+use rustc_hash::FxHashMap;
 use tetris_game::{
     StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPiecePlacement,
 };
 use tetris_playground::bags::{BAG_PERMUTATION_COUNT, PIECES_PER_BAG};
+use tetris_playground::five_bag::search::{
+    ActionEdge, Candidate, Candidates, DEFAULT_PLACEMENT, PriorNoise, nonterminal_value,
+    ranked_candidates, scorer_prior, select_child, terminal_failure_value,
+};
 use tetris_playground::five_bag::{
     BAG_COUNT, TOTAL_FIVE_BAG_SEQUENCES, TOTAL_PIECES, bag_tuple_from_ordinal, build_sequence,
     parse_bag_tuple, replay_witness,
-};
-use tetris_search::{
-    TetrisBoardScoreState, height_mse_board_score, height_mse_distance_from_empty,
 };
 
 const DEFAULT_MCTS_RESTARTS: u64 = 1;
@@ -37,13 +36,6 @@ const DEFAULT_MCTS_PROGRESS_EVERY: u64 = 25_000;
     reason = "StandardTetris has twenty playable rows."
 )]
 const DEFAULT_MAX_HEIGHT: u32 = StandardTetris::ROWS as u32;
-
-const DEFAULT_PLACEMENT: TetrisPiecePlacement<10> = <TetrisPiecePlacement<10>>::from_index(0);
-const DEFAULT_CANDIDATE: Candidate = Candidate {
-    placement: DEFAULT_PLACEMENT,
-    board: TetrisBoard::<10, 20>::new(),
-    prior_score: f32::NEG_INFINITY,
-};
 
 #[derive(Parser, Debug)]
 #[command(name = "tetris_five_bag_empty")]
@@ -224,22 +216,15 @@ impl ScanStats {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct StateKey {
-    board: TetrisBoard<10, 20>,
-    step: u8,
-}
-
-#[derive(Clone, Copy, Debug)]
 struct SearchState {
     board: TetrisBoard<10, 20>,
-    step: usize,
+    step: u8,
 }
 
 #[derive(Clone, Debug)]
 struct SearchNode {
     state: SearchState,
     visits: u32,
-    value_sum: f32,
     expanded: bool,
     children: Vec<ActionEdge>,
 }
@@ -249,34 +234,17 @@ impl SearchNode {
         Self {
             state,
             visits: 0,
-            value_sum: 0.0,
             expanded: false,
             children: Vec::new(),
         }
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct ActionEdge {
-    placement: TetrisPiecePlacement<10>,
-    child: usize,
-    visits: u32,
-    value_sum: f32,
-    prior: f32,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct Candidate {
-    placement: TetrisPiecePlacement<10>,
-    board: TetrisBoard<10, 20>,
-    prior_score: f32,
-}
-
 struct PuctSearch<'a> {
     pieces: &'a [TetrisPiece],
     config: PuctConfig,
     nodes: Vec<SearchNode>,
-    index: FxHashMap<StateKey, usize>,
+    index: FxHashMap<SearchState, usize>,
     best_placements: [TetrisPiecePlacement<10>; TOTAL_PIECES],
     best_prefix_len: usize,
     best_cells: u32,
@@ -292,7 +260,7 @@ impl<'a> PuctSearch<'a> {
             step: 0,
         };
         let mut index = FxHashMap::default();
-        index.insert(state_key(root_state), 0);
+        index.insert(root_state, 0);
 
         Self {
             pieces,
@@ -372,12 +340,12 @@ impl<'a> PuctSearch<'a> {
                 break self.evaluate_dead_end(&path_placements, path_len);
             }
 
-            if self.nodes[node_id].children.is_empty() {
+            let node = &self.nodes[node_id];
+            let Some(edge_id) = select_child(node.visits, &node.children, self.config.exploration)
+            else {
                 break self.evaluate_dead_end(&path_placements, path_len);
-            }
-
-            let edge_id = self.select_child(node_id);
-            let edge = self.nodes[node_id].children[edge_id];
+            };
+            let edge = node.children[edge_id];
             if path_len == TOTAL_PIECES {
                 break self.evaluate_dead_end(&path_placements, path_len);
             }
@@ -389,20 +357,17 @@ impl<'a> PuctSearch<'a> {
         };
 
         self.nodes[node_id].visits = self.nodes[node_id].visits.saturating_add(1);
-        self.nodes[node_id].value_sum += value;
 
         for &(parent_id, edge_id) in path_edges.iter().take(path_len) {
             self.nodes[parent_id].visits = self.nodes[parent_id].visits.saturating_add(1);
-            self.nodes[parent_id].value_sum += value;
 
             let edge = &mut self.nodes[parent_id].children[edge_id];
-            edge.visits = edge.visits.saturating_add(1);
-            edge.value_sum += value;
+            edge.record(value);
         }
     }
 
     fn is_terminal(&self, node_id: usize) -> bool {
-        self.nodes[node_id].state.step == self.pieces.len()
+        usize::from(self.nodes[node_id].state.step) == self.pieces.len()
     }
 
     fn evaluate_terminal(
@@ -437,7 +402,7 @@ impl<'a> PuctSearch<'a> {
         prefix_len: usize,
     ) -> f32 {
         let state = self.nodes[node_id].state;
-        let value = nonterminal_value(state.board, state.step, self.pieces.len());
+        let value = nonterminal_value(state.board, usize::from(state.step), self.pieces.len());
         self.record_best(state.board, value, placements, prefix_len);
         value
     }
@@ -483,102 +448,38 @@ impl<'a> PuctSearch<'a> {
 
     fn expand_node(&mut self, node_id: usize) -> bool {
         let state = self.nodes[node_id].state;
-        let piece = self.pieces[state.step];
-        let mut candidates =
-            [DEFAULT_CANDIDATE; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT];
-        let mut candidate_len = 0usize;
-
-        for &placement in <TetrisPiecePlacement<10>>::all_from_piece(piece) {
-            let mut next = state.board;
-            let result = next.apply_piece_placement(placement);
-            if result.is_lost || next.height() > self.config.max_height {
-                continue;
-            }
-
-            let mut prior_score = scorer_prior(next, result.lines_cleared);
-            if self.config.prior_noise > 0.0 {
-                prior_score +=
-                    self.config.prior_noise * prior_noise(state, placement, self.config.noise_seed);
-            }
-
-            candidates[candidate_len] = Candidate {
-                placement,
-                board: next,
-                prior_score,
-            };
-            candidate_len += 1;
-        }
-
-        candidates[..candidate_len].sort_unstable_by(|left, right| {
-            right
-                .prior_score
-                .partial_cmp(&left.prior_score)
-                .unwrap_or(Ordering::Equal)
+        let step = usize::from(state.step);
+        let noise = (self.config.prior_noise > 0.0).then_some(PriorNoise {
+            seed: self.config.noise_seed,
+            amplitude: self.config.prior_noise,
         });
-
-        let child_len = candidate_len
-            .min(self.config.max_children)
-            .min(<TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT);
-        let priors = normalized_priors(&candidates, child_len, self.config.prior_temperature);
-        let mut children = Vec::with_capacity(child_len);
-
-        for idx in 0..child_len {
-            let candidate = candidates[idx];
+        let mut scratch = Candidates::new();
+        let candidates = ranked_candidates(
+            &mut scratch,
+            state.board,
+            self.pieces[step],
+            step,
+            noise,
+            |next| next.height() <= self.config.max_height,
+        );
+        let candidates = &candidates[..candidates.len().min(self.config.max_children)];
+        let priors = normalized_priors(candidates, self.config.prior_temperature);
+        let mut children = Vec::with_capacity(candidates.len());
+        for (candidate, prior) in candidates.iter().zip(priors) {
             let child_state = SearchState {
                 board: candidate.board,
                 step: state.step + 1,
             };
-            let child_key = state_key(child_state);
-            let child = if let Some(&child_id) = self.index.get(&child_key) {
-                child_id
-            } else {
-                let child_id = self.nodes.len();
+            let child = *self.index.entry(child_state).or_insert_with(|| {
+                let id = self.nodes.len();
                 self.nodes.push(SearchNode::new(child_state));
-                self.index.insert(child_key, child_id);
-                child_id
-            };
-
-            children.push(ActionEdge {
-                placement: candidate.placement,
-                child,
-                visits: 0,
-                value_sum: 0.0,
-                prior: priors[idx],
+                id
             });
+            children.push(ActionEdge::new(candidate.placement, child, prior));
         }
-
         self.nodes[node_id].children = children;
         self.nodes[node_id].expanded = true;
-        !self.nodes[node_id].children.is_empty()
-    }
-
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-    )]
-    fn select_child(&self, node_id: usize) -> usize {
-        let node = &self.nodes[node_id];
-        let parent_visits = node.visits.max(1) as f32;
-        let exploration_scale = self.config.exploration * parent_visits.sqrt();
-        let mut best_idx = 0usize;
-        let mut best_score = f32::NEG_INFINITY;
-
-        for (idx, edge) in node.children.iter().enumerate() {
-            let q = if edge.visits == 0 {
-                0.0
-            } else {
-                edge.value_sum / edge.visits as f32
-            };
-            let u = exploration_scale * edge.prior / (1.0 + edge.visits as f32);
-            let score = q + u;
-
-            if score > best_score {
-                best_idx = idx;
-                best_score = score;
-            }
-        }
-
-        best_idx
+        !candidates.is_empty()
     }
 }
 
@@ -824,66 +725,20 @@ fn run_puct_for_sequence(
 }
 
 #[allow(
-    clippy::cast_possible_truncation,
-    reason = "The fixed five-bag search has only 35 steps."
-)]
-fn state_key(state: SearchState) -> StateKey {
-    StateKey {
-        board: state.board,
-        step: state.step as u8,
-    }
-}
-
-fn scorer_prior(board: TetrisBoard<10, 20>, recent_lines_cleared: u32) -> f32 {
-    height_mse_board_score(&TetrisBoardScoreState {
-        board,
-        recent_lines_cleared,
-    })
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-)]
-fn nonterminal_value(board: TetrisBoard<10, 20>, step: usize, total_steps: usize) -> f32 {
-    let scorer_value = score_value_from_empty_distance(board);
-    let depth_value = step as f32 / total_steps.max(1) as f32;
-    (scorer_value * 0.85 + depth_value * 0.15).clamp(-1.0, 0.99)
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-)]
-fn terminal_failure_value(board: TetrisBoard<10, 20>) -> f32 {
-    let distance = height_mse_distance_from_empty(board);
-    let cells = board.count();
-    let height = board.height();
-    let holes = board.total_holes();
-    (-1.0 - cells as f32 / 40.0 - distance / 400.0 - height as f32 / 80.0 - holes as f32 / 80.0)
-        .max(-8.0)
-}
-
-fn score_value_from_empty_distance(board: TetrisBoard<10, 20>) -> f32 {
-    let distance = height_mse_distance_from_empty(board);
-    (1.0 - distance / 200.0).clamp(-1.0, 1.0)
-}
-
-#[allow(
     clippy::cast_precision_loss,
     reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
 )]
 fn normalized_priors(
-    candidates: &[Candidate; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT],
-    len: usize,
+    candidates: &[Candidate],
     temperature: f32,
 ) -> [f32; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT] {
+    let len = candidates.len();
     let mut priors = [0.0f32; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT];
     if len == 0 {
         return priors;
     }
 
-    let max_logit = candidates[..len]
+    let max_logit = candidates
         .iter()
         .map(|candidate| candidate.prior_score / temperature)
         .fold(f32::NEG_INFINITY, f32::max);
@@ -909,25 +764,6 @@ fn normalized_priors(
     }
 
     priors
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Floating-point values here are approximate scores, tensor math, or reporting statistics; exact state identifiers remain integers."
-)]
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Normalized hash noise lies in the unit interval; rounding to f32 is intentional."
-)]
-fn prior_noise(state: SearchState, placement: TetrisPiecePlacement<10>, seed: u64) -> f32 {
-    let mut hasher = FxHasher::default();
-    seed.hash(&mut hasher);
-    state.board.hash(&mut hasher);
-    state.step.hash(&mut hasher);
-    placement.index().hash(&mut hasher);
-    let bits = hasher.finish();
-    let unit = (bits as f64 / u64::MAX as f64) as f32;
-    unit * 2.0 - 1.0
 }
 
 #[allow(
@@ -1204,19 +1040,62 @@ mod tests {
         assert!(!result.is_lost);
 
         assert!(scorer_prior(empty, 0) > scorer_prior(occupied, result.lines_cleared));
-        assert!(score_value_from_empty_distance(empty) > score_value_from_empty_distance(occupied));
+        assert!(
+            nonterminal_value(empty, 0, TOTAL_PIECES)
+                > nonterminal_value(occupied, 0, TOTAL_PIECES)
+        );
     }
 
     #[test]
     fn normalized_priors_prefer_higher_scores() {
-        let mut candidates =
-            [DEFAULT_CANDIDATE; <TetrisPiecePlacement<10>>::MAX_PIECE_PLACEMENT_COUNT];
-        candidates[0].prior_score = 0.0;
-        candidates[1].prior_score = -100.0;
-
-        let priors = normalized_priors(&candidates, 2, 64.0);
+        let candidates = [0.0, -100.0].map(|prior_score| Candidate {
+            placement: DEFAULT_PLACEMENT,
+            board: TetrisBoard::new(),
+            prior_score,
+        });
+        let priors = normalized_priors(&candidates, 64.0);
         assert!(priors[0] > priors[1]);
         assert!((priors[0] + priors[1] - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn commuting_drops_share_the_same_state_at_the_same_depth() {
+        let mut search = PuctSearch::new(&[TetrisPiece::O; 2], test_config());
+        assert!(search.expand_node(0));
+        let left = search.nodes[0].children[0];
+        let right = *search.nodes[0]
+            .children
+            .last()
+            .expect("there are nine O placements");
+        let mut board = TetrisBoard::<10, 20>::new();
+        board.apply_piece_placement(left.placement);
+        board.apply_piece_placement(right.placement);
+        for (parent, other) in [(left, right), (right, left)] {
+            assert!(search.expand_node(parent.child));
+            let next = search.nodes[parent.child]
+                .children
+                .iter()
+                .find(|e| e.placement == other.placement)
+                .expect("the other drop should still be available");
+            assert_eq!(next.child, search.index[&SearchState { board, step: 2 }]);
+        }
+        assert_eq!(search.nodes.len(), search.index.len());
+        assert!(!search.index.contains_key(&SearchState { board, step: 1 }));
+    }
+
+    #[test]
+    fn prior_normalization_handles_no_moves_and_extreme_temperature() {
+        let priors = normalized_priors(&[], 1.0);
+        assert!(priors.iter().all(|p| p.to_bits() == 0));
+        let candidates = [-10.0, -20.0].map(|prior_score| Candidate {
+            board: TetrisBoard::new(),
+            placement: DEFAULT_PLACEMENT,
+            prior_score,
+        });
+        let priors = normalized_priors(&candidates, f32::from_bits(1));
+        assert_eq!(priors[0].to_bits(), 0.5f32.to_bits());
+        assert_eq!(priors[1].to_bits(), 0.5f32.to_bits());
+        assert!(priors[2..].iter().all(|p| p.to_bits() == 0));
     }
 
     #[test]
