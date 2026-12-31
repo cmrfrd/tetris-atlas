@@ -472,6 +472,9 @@ mod tests {
         );
         assert!(replay.is_clean());
         assert_eq!(replay.terminal_target_hits, 1);
+        assert_eq!(solver.stats.target_hits, 1);
+        assert_eq!(solver.stats.placement_branches_scanned, 1);
+        assert_eq!(solver.stats.witness_placements_selected, 1);
     }
 
     #[test]

@@ -291,6 +291,15 @@ mod tests {
         );
         assert_eq!(cycles_remaining_from_plies(1, single_i_bag()), Some(1));
         assert_eq!(cycles_remaining_from_plies(2, single_i_bag()), None);
+        assert_eq!(cycles_remaining_from_plies(0, single_i_bag()), Some(0));
+        assert_eq!(
+            cycles_remaining_from_plies(6, TetrisPieceBagState::full()),
+            None
+        );
+        assert_eq!(
+            cycles_remaining_from_plies(7, TetrisPieceBagState::from_pieces([])),
+            None
+        );
     }
 
     #[test]
@@ -299,6 +308,17 @@ mod tests {
         let result = solve_state_with_retrograde(config, single_i_clear_board(), single_i_bag(), 1);
 
         assert!(result.winning);
+        // Only the horizontal I in the four-cell gap survives these caps.
+        let stats = result.stats;
+        assert_eq!(stats.total_plies, 1);
+        assert_eq!(stats.deepest_ply_reached, 1);
+        assert_eq!(stats.nodes_explored, 2);
+        assert_eq!(stats.retrograde_states, 2);
+        assert_eq!(stats.retrograde_edges, 1);
+        assert_eq!(stats.retrograde_winning_states, 2);
+        assert_eq!(stats.transition_cache_entries, 1);
+        assert_eq!(stats.transition.successors_generated, 1);
+        assert_eq!(stats.target_hits, 1);
         let verification =
             verify_witness_policy(config, &result.boards, &result.policy, 0, single_i_bag(), 1);
         assert!(verification.is_clean());

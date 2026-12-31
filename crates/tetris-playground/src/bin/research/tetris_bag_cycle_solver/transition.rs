@@ -107,9 +107,31 @@ mod tests {
         let second_count = cache.successors(board, TetrisPiece::O).len();
         let after_second = cache.stats();
 
+        assert_eq!(first_count, 9);
         assert_eq!(first_count, second_count);
+        assert_eq!(after_first.successors_generated, 9);
+        assert_eq!(after_second.successors_generated, 9);
         assert_eq!(after_first.cache_misses, 1);
         assert_eq!(after_second.cache_hits, 1);
         assert_eq!(cache.len(), 1);
+    }
+
+    #[test]
+    fn cache_distinguishes_loss_from_a_board_rejected_by_the_search_caps() {
+        let mut board = TetrisBoard::new();
+        board.set_bit(0, 19);
+        let mut cache = TransitionCache::new(BoardAdmissibility {
+            max_height: 2,
+            ..BoardAdmissibility::default()
+        });
+        // The first O overlaps the tower's column and tops out. The rest leave it standing.
+        assert!(cache.successors(board, TetrisPiece::O).is_empty());
+        let stats = cache.stats();
+        assert_eq!(stats.lost_prunes, 1);
+        assert_eq!(stats.admissibility_prunes, 8);
+        assert_eq!(stats.successors_generated, 0);
+        assert!(cache.successors(board, TetrisPiece::O).is_empty());
+        assert_eq!(cache.stats().lost_prunes, 1);
+        assert_eq!(cache.stats().admissibility_prunes, 8);
     }
 }
