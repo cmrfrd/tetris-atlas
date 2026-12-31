@@ -2299,8 +2299,9 @@ impl ProofSolver {
             .filter(|&id| target[id as usize].is_none())
             .collect::<Vec<_>>();
         let mut layer = Vec::new();
-        // A shortest bridge cannot be longer than the number of distinct bag IDs.
-        for depth in 1..=u32::try_from(max_depth).unwrap_or(u32::MAX) {
+        // Each nonempty layer consumes at least one pending bag, even when
+        // the caller requests the entire attractor without a depth limit.
+        for depth in (1..=u32::MAX).take(max_depth.min(pending.len())) {
             pending.retain(|&id| {
                 let reaches = self.all_draws_reach(id, target);
                 if reaches {
@@ -5400,7 +5401,7 @@ mod tests {
     #[test]
     fn template_bridge_depth_counts_moves_in_either_storage_order() -> Result<()> {
         for root in [1, 2] {
-            for depth in 0..=3 {
+            for depth in [0, 1, 2, 3, usize::MAX] {
                 let result = solve_bridge(bridge_graph(root), depth)?;
                 let metrics = &result.metrics;
                 assert_eq!(metrics.template_member_bags, 1);
