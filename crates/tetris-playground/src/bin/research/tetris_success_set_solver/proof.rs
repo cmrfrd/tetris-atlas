@@ -10,6 +10,7 @@ use dashmap::DashMap;
 use rayon::prelude::*;
 use serde::Serialize;
 use tetris_game::{TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement};
+use tetris_utils::HeaplessVec;
 
 use crate::admissibility::{board_height_spread, board_is_admissible};
 use crate::config::SolverConfig;
@@ -21,6 +22,9 @@ pub type BagNodeId = u32;
 pub type PieceNodeId = u32;
 
 const RANK_FIELD_BITS: u32 = 9;
+const OPTIMISTIC_POLICY_CAPACITY: usize = 8;
+
+type RankedPlacements = HeaplessVec<PackedPlacement, OPTIMISTIC_POLICY_CAPACITY>;
 
 /// Zero is in the closed family. Outside it, each witness must decrease this
 /// bound on remaining moves. None means that no bridge was established.
@@ -130,15 +134,6 @@ struct GeometryChild {
 struct GeometryKey {
     board: TetrisBoard<10, 20>,
     piece: TetrisPiece,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct OptimisticPolicyEntry {
-    placements: Vec<PackedPlacement>,
-    hits: u32,
-    misses: u32,
-    successful_repairs: u32,
-    failed_repairs: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -451,7 +446,7 @@ struct ProofSolver {
     optimistic_repair_queue: VecDeque<PieceNodeId>,
     board_features: DashMap<TetrisBoard<10, 20>, BoardFeatures>,
     geometry_cache: DashMap<GeometryKey, Arc<[GeometryChild]>>,
-    optimistic_policy: DashMap<GeometryKey, OptimisticPolicyEntry>,
+    optimistic_policy: HashMap<GeometryKey, RankedPlacements>,
     next_expand_sequence: u64,
     search: SearchCounters,
     geometry_cache_hits: AtomicUsize,
@@ -489,7 +484,6 @@ fn mean(sum: usize, count: usize) -> f64 {
 
 impl ProofSolver {
     const EXPAND_BATCH_SIZE: usize = 64;
-    const OPTIMISTIC_POLICY_CAPACITY: usize = 8;
 
     fn is_live_and_activated(&self, bag_id: BagNodeId) -> bool {
         self.bag_nodes[bag_id as usize].resolution == NodeResolution::Won
@@ -657,36 +651,21 @@ impl ProofSolver {
         is_repair: bool,
     ) {
         self.search.optimistic_policy_hits += 1;
-        match self.optimistic_policy.entry(GeometryKey { board, piece }) {
-            dashmap::mapref::entry::Entry::Occupied(mut entry) => {
-                let value = entry.get_mut();
-                value.hits = value.hits.saturating_add(1);
-                if is_repair {
-                    value.successful_repairs = value.successful_repairs.saturating_add(1);
-                    self.search.optimistic_repairs_promoted += 1;
-                }
-                if let Some(idx) = value.placements.iter().position(|&item| item == placement) {
-                    if idx != 0 {
-                        let placement = value.placements.remove(idx);
-                        value.placements.insert(0, placement);
-                    }
-                } else {
-                    value.placements.insert(0, placement);
-                    value.placements.truncate(Self::OPTIMISTIC_POLICY_CAPACITY);
-                }
+        if is_repair {
+            self.search.optimistic_repairs_promoted += 1;
+        }
+        let moves = self
+            .optimistic_policy
+            .entry(GeometryKey { board, piece })
+            .or_default();
+        if let Some(rank) = moves.to_slice().iter().position(|&item| item == placement) {
+            moves.as_mut_slice()[..=rank].rotate_right(1);
+        } else {
+            // Replace the least preferred move when all slots are in use.
+            if !moves.try_push(placement) {
+                moves.as_mut_slice()[OPTIMISTIC_POLICY_CAPACITY - 1] = placement;
             }
-            dashmap::mapref::entry::Entry::Vacant(entry) => {
-                entry.insert(OptimisticPolicyEntry {
-                    placements: vec![placement],
-                    hits: 1,
-                    misses: 0,
-                    successful_repairs: u32::from(is_repair),
-                    failed_repairs: 0,
-                });
-                if is_repair {
-                    self.search.optimistic_repairs_promoted += 1;
-                }
-            }
+            moves.as_mut_slice().rotate_right(1);
         }
     }
 
@@ -695,22 +674,18 @@ impl ProofSolver {
         board: TetrisBoard<10, 20>,
         piece: TetrisPiece,
         placement: PackedPlacement,
-        is_repair: bool,
     ) {
         self.search.optimistic_policy_misses += 1;
-        if let Some(mut entry) = self
+        if let Some(moves) = self
             .optimistic_policy
             .get_mut(&GeometryKey { board, piece })
         {
-            entry.misses = entry.misses.saturating_add(1);
-            if is_repair {
-                entry.failed_repairs = entry.failed_repairs.saturating_add(1);
-                self.search.optimistic_repairs_demoted += 1;
-            }
-            if let Some(idx) = entry.placements.iter().position(|&item| item == placement)
-                && idx + 1 < entry.placements.len()
+            self.search.optimistic_repairs_demoted += 1;
+            let moves = moves.as_mut_slice();
+            if let Some(rank) = moves.iter().position(|&item| item == placement)
+                && rank + 1 < moves.len()
             {
-                entry.placements.swap(idx, idx + 1);
+                moves.swap(rank, rank + 1);
             }
         }
     }
@@ -722,7 +697,7 @@ impl ProofSolver {
         placement: PackedPlacement,
     ) {
         if let Some(entry) = self.optimistic_policy.get(&GeometryKey { board, piece })
-            && let Some(rank) = entry.placements.iter().position(|&item| item == placement)
+            && let Some(rank) = entry.to_slice().iter().position(|&item| item == placement)
         {
             self.search.optimistic_reused_ranked_candidates += 1;
             self.optimistic_rank_position_sum += rank;
@@ -754,7 +729,7 @@ impl ProofSolver {
     ) -> bool {
         let mut locked = 0;
         if let Some(policy) = self.optimistic_policy.get(&GeometryKey { board, piece }) {
-            for &preferred in &policy.placements {
+            for &preferred in policy.to_slice() {
                 let rest = &mut children[locked..];
                 if let Some(offset) = rest.iter().position(|c| c.placement == preferred) {
                     rest[..=offset].rotate_right(1);
@@ -1785,7 +1760,6 @@ impl ProofSolver {
                                         piece.key.board,
                                         piece.key.piece,
                                         failed_placement,
-                                        true,
                                     );
                                 }
                                 self.search.optimistic_active_parent_links =
@@ -2768,7 +2742,7 @@ impl ProofSolver {
             avg_parent_segments_per_bag: mean(self.parent_segments.len(), self.bag_nodes.len()),
             optimistic_policy_entries: self.optimistic_policy.len(),
             optimistic_ranked_policy_entries: self.optimistic_policy.len(),
-            optimistic_ranked_policy_capacity: Self::OPTIMISTIC_POLICY_CAPACITY,
+            optimistic_ranked_policy_capacity: OPTIMISTIC_POLICY_CAPACITY,
             optimistic_popularity_nonzero_bags: nonzero,
             optimistic_max_successor_popularity: max,
             optimistic_avg_successor_popularity: mean(total, nonzero),
@@ -3433,7 +3407,7 @@ mod tests {
         assert_eq!(stats.optimistic_ranked_policy_entries, 1);
         assert_eq!(
             stats.optimistic_ranked_policy_capacity,
-            ProofSolver::OPTIMISTIC_POLICY_CAPACITY
+            OPTIMISTIC_POLICY_CAPACITY
         );
         assert_eq!(stats.optimistic_activated_live_bags, 1);
         assert_eq!(stats.optimistic_activated_frontier, 1);
@@ -4729,6 +4703,43 @@ mod tests {
     }
 
     #[test]
+    fn policy_promotions_preserve_a_unique_bounded_prefix_and_isolate_pieces() {
+        let (mut solver, _) = ranked_children_fixture();
+        let board = solver.config.root.board;
+        let piece = TetrisPiece::O;
+        let moves = placements_for_piece(piece, OPTIMISTIC_POLICY_CAPACITY + 1);
+        assert_eq!(moves.len(), OPTIMISTIC_POLICY_CAPACITY + 1);
+
+        solver.demote_policy_placement(board, piece, moves[0]);
+        assert!(solver.optimistic_policy.is_empty());
+        for &placement in &moves {
+            solver.promote_policy_placement(board, piece, placement, true);
+        }
+        solver.promote_policy_placement(board, piece, moves[3], false);
+        solver.promote_policy_placement(board, piece, moves[3], false);
+        solver.demote_policy_placement(board, piece, moves[1]);
+        solver.demote_policy_placement(board, piece, moves[0]);
+
+        let mut expected = moves[1..].iter().rev().copied().collect::<Vec<_>>();
+        expected.retain(|&m| m != moves[3]);
+        expected.insert(0, moves[3]);
+        let key = GeometryKey { board, piece };
+        assert_eq!(solver.optimistic_policy[&key].to_slice(), expected);
+        assert_eq!(solver.search.optimistic_policy_hits, moves.len() + 2);
+        assert_eq!(solver.search.optimistic_policy_misses, 3);
+        assert_eq!(solver.search.optimistic_repairs_promoted, moves.len());
+        assert_eq!(solver.search.optimistic_repairs_demoted, 2);
+        solver.promote_policy_placement(
+            board,
+            TetrisPiece::T,
+            placements_for_piece(TetrisPiece::T, 1)[0],
+            false,
+        );
+        assert_eq!(solver.optimistic_policy.len(), 2);
+        assert_eq!(solver.optimistic_policy[&key].to_slice(), expected);
+    }
+
+    #[test]
     fn optimistic_policy_demotes_failed_active_placement() {
         let mut solver = ProofSolver::new_with_mode(
             SolverConfig {
@@ -4750,7 +4761,7 @@ mod tests {
         solver.promote_policy_placement(board, TetrisPiece::T, placements[2], false);
         solver.promote_policy_placement(board, TetrisPiece::T, placements[1], false);
         solver.promote_policy_placement(board, TetrisPiece::T, placements[0], false);
-        solver.demote_policy_placement(board, TetrisPiece::T, placements[0], true);
+        solver.demote_policy_placement(board, TetrisPiece::T, placements[0]);
 
         let entry = solver
             .optimistic_policy
@@ -4760,10 +4771,10 @@ mod tests {
             })
             .expect("policy entry should exist");
         assert_eq!(
-            entry.placements,
-            vec![placements[1], placements[0], placements[2]]
+            entry.to_slice(),
+            &[placements[1], placements[0], placements[2]]
         );
-        assert_eq!(entry.failed_repairs, 1);
+        assert_eq!(solver.search.optimistic_policy_misses, 1);
         assert_eq!(solver.search.optimistic_repairs_demoted, 1);
     }
 
