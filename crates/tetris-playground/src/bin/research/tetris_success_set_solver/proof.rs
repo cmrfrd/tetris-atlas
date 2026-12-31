@@ -3884,10 +3884,9 @@ impl ProofSolver {
                     .children
                     .iter()
                     .filter_map(|child| {
-                        target[child.succ as usize].then_some(PieceChild {
+                        bag_remap[child.succ as usize].map(|succ| PieceChild {
                             placement: child.placement,
-                            succ: bag_remap[child.succ as usize]
-                                .expect("selected successor should have remap"),
+                            succ,
                         })
                     })
                     .collect::<Vec<_>>();
@@ -6323,6 +6322,89 @@ mod tests {
         let heights = [0, 2, 1, 3, 3, 1, 0, 2, 2, 1];
         assert_eq!(ProofSolver::count_turning_points(heights), 5);
         assert_eq!(ProofSolver::max_well_depth(heights), 2);
+    }
+
+    #[test]
+    fn extracted_graph_counts_exclude_unselected_nodes_but_keep_search_work() -> Result<()> {
+        // A synthetic graph isolates accounting from geometric reachability.
+        let mut solver = ProofSolver::new(SolverConfig::default());
+        let root = BagKey {
+            board: single_o_config().root.board,
+            bag: single_o_config().root.bag,
+        };
+        let selected = solver.intern_bag(root);
+        solver.root_bag = selected;
+        solver.bag_nodes[0].resolution = NodeResolution::Lost;
+        let key = PieceKey {
+            board: root.board,
+            bag: root.bag,
+            piece: TetrisPiece::O,
+        };
+        solver.bag_nodes[selected as usize].piece_nodes[TetrisPiece::O.index() as usize] = Some(0);
+        solver.piece_nodes = vec![
+            test_piece_node(key, selected, NodeResolution::Won, Some(0), Some(selected)),
+            test_piece_node(
+                PieceKey {
+                    bag: TetrisPieceBagState::full(),
+                    ..key
+                },
+                0,
+                NodeResolution::Lost,
+                None,
+                None,
+            ),
+        ];
+        solver.piece_nodes[0].children.insert(
+            0,
+            PieceChild {
+                placement: 1,
+                succ: 0,
+            },
+        );
+        solver.deduped_edges = 2;
+        solver.bags_expanded = 2;
+        solver.branches_expanded = 3;
+        solver.candidate_core_count = 1;
+        solver.used_full_fallback = true;
+        let full = solver.compute_metrics();
+        assert_eq!((full.winning_count, full.losing_count), (1, 1));
+        assert_eq!((full.piece_winning_count, full.piece_losing_count), (1, 1));
+        assert_eq!(full.dependency_count, 1);
+        assert_eq!(full.deduped_edge_count, 2);
+        assert_eq!(full.avg_branches_expanded_per_bag, 1.5);
+
+        let start = Instant::now();
+        let extracted = solver.extract_target_proof(&[false, true], start, start)?;
+        assert_eq!(extracted.root_bag, 0);
+        assert_eq!(extracted.bag_nodes[0].key, root);
+        assert_eq!(extracted.piece_nodes[0].best_child, Some(0));
+        assert_eq!(extracted.piece_nodes[0].best_action, Some(0));
+        // The invented self-loop must still fail independent game replay.
+        assert!(!verify_replay(single_o_config(), &extracted).is_clean());
+        assert_eq!(
+            extracted.metrics,
+            ProofMetrics {
+                bag_node_count: 1,
+                piece_node_count: 1,
+                losing_count: 0,
+                piece_losing_count: 0,
+                deduped_edge_count: 1,
+                ..full
+            }
+        );
+        assert_eq!(
+            extracted.piece_nodes[0].children,
+            [PieceChild {
+                placement: 0,
+                succ: 0
+            }]
+        );
+        solver.piece_nodes[0].children.truncate(1);
+        let Err(error) = solver.extract_target_proof(&[false, true], start, start) else {
+            panic!("an extracted piece needs an internal child");
+        };
+        assert!(error.to_string().contains("empty child set"));
+        Ok(())
     }
 
     #[test]
