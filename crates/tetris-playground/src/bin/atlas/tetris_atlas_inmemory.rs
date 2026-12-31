@@ -57,6 +57,7 @@ use tetris_game::{
     Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPieceBagState,
     TetrisPieceOrientation, TetrisPiecePlacement,
 };
+use tetris_playground::atlas_explorer::{decode_orientation, explore};
 
 // --- Carrier boundary ---
 // A placement is only a valid move if the resulting board stays inside this carrier.
@@ -115,6 +116,8 @@ fn new_fx_dashmap<K: std::hash::Hash + Eq, V>() -> FxDashMap<K, V> {
 // --- Persistence ---
 const LOG_EVERY_SECS: u64 = 3;
 const SAVE_FILE: &str = "tetris_atlas_inmemory.bin";
+const BOARD_BYTES: usize = size_of::<TetrisBoard<10, 20>>();
+const ENTRY_BYTES: usize = BOARD_BYTES + 3; // Bag, piece and rotation-major orientation.
 const CSV_FILE: &str = "tetris_atlas_inmemory.csv";
 
 #[derive(Parser)]
@@ -456,9 +459,7 @@ impl SharedState {
         for entry in self.lookup.iter() {
             let ((board, bag, piece), orientation) = (*entry.key(), *entry.value());
             writer.write_all(&board.to_bytes(Major::Col))?;
-            writer.write_all(&[bag.into()])?;
-            writer.write_all(&[piece.mask()])?;
-            writer.write_all(&[orientation.index()])?;
+            writer.write_all(&[bag.into(), piece.mask(), orientation.index()])?;
         }
         writer.flush()?;
 
@@ -470,42 +471,53 @@ impl SharedState {
     }
 
     /// Load the committed lookup table from disk (if present). Returns the entry count.
-    fn load_from_disk(&self, path: &str) -> Result<usize, Box<dyn std::error::Error>> {
-        if !Path::new(path).exists() {
-            return Ok(0);
-        }
-
+    fn load_from_disk(&self, path: &str) -> std::io::Result<usize> {
+        use std::io::{Error, ErrorKind::InvalidData};
         let start = Instant::now();
-        println!("Loading committed atlas from {path}...");
-
-        let file = File::open(path)?;
+        let file = match File::open(path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+            other => other?,
+        };
+        let file_bytes = file.metadata()?.len();
         let mut reader = BufReader::new(file);
-
-        let mut count_buf = [0u8; 8];
-        reader.read_exact(&mut count_buf)?;
-        let lookup_count = usize::try_from(u64::from_le_bytes(count_buf))?;
-
+        let mut count = [0; size_of::<u64>()];
+        reader.read_exact(&mut count)?;
+        let lookup_count = u64::from_le_bytes(count);
+        let expected = lookup_count
+            .checked_mul(ENTRY_BYTES as u64)
+            .and_then(|data_bytes| data_bytes.checked_add(size_of::<u64>() as u64));
+        if expected != Some(file_bytes) {
+            return Err(Error::new(
+                InvalidData,
+                "atlas size disagrees with entry count",
+            ));
+        }
+        let lookup_count =
+            usize::try_from(lookup_count).map_err(|error| Error::new(InvalidData, error))?;
         for _ in 0..lookup_count {
-            let mut board_bytes = [0u8; 40];
+            let mut board_bytes = [0; BOARD_BYTES];
+            let mut tags = [0; 3];
             reader.read_exact(&mut board_bytes)?;
-            let mut bag_byte = [0u8; 1];
-            reader.read_exact(&mut bag_byte)?;
-            let mut piece_byte = [0u8; 1];
-            reader.read_exact(&mut piece_byte)?;
-            let mut orientation_byte = [0u8; 1];
-            reader.read_exact(&mut orientation_byte)?;
-
+            reader.read_exact(&mut tags)?;
+            let [bag, piece_mask, index] = tags;
             let board = TetrisBoard::<10, 20>::from_bytes(board_bytes, Major::Col);
-            let bag = TetrisPieceBagState::try_from(bag_byte[0])
-                .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
+            let bag = TetrisPieceBagState::try_from(bag)
+                .map_err(|error| Error::new(InvalidData, error))?;
             let piece = TetrisPiece::all()
                 .into_iter()
-                .find(|&piece| piece.mask() == piece_byte[0])
-                .ok_or_else(|| {
-                    std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid atlas piece bits")
-                })?;
-            let orientation = <TetrisPieceOrientation<10>>::from_index(orientation_byte[0]);
-            self.lookup.insert((board, bag, piece), orientation);
+                .find(|piece| piece.mask() == piece_mask)
+                .ok_or_else(|| Error::new(InvalidData, "invalid atlas piece bits"))?;
+            if board.is_lost() || !bag.contains(piece) {
+                return Err(Error::new(InvalidData, "invalid atlas state"));
+            }
+            let orientation = decode_orientation(piece, index)?;
+            if self
+                .lookup
+                .insert((board, bag, piece), orientation)
+                .is_some()
+            {
+                return Err(Error::new(InvalidData, "duplicate atlas key"));
+            }
         }
 
         println!(
@@ -954,12 +966,12 @@ fn print_stats(ctx: &LoggerContext) {
 }
 
 /// Entry point
-fn main() {
+fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.mode {
         Mode::Create { max_states } => run_tetris_atlas_create(&cli.path, max_states),
-        Mode::Explore => run_tetris_atlas_explore(&cli.path),
+        Mode::Explore => run_tetris_atlas_explore(&cli.path)?,
         Mode::Verify {
             depth,
             holes,
@@ -967,6 +979,7 @@ fn main() {
             rough,
         } => run_referee(depth, holes, height, rough),
     }
+    Ok(())
 }
 
 /// Verify the committed atlas is closed: every committed move lands on a state that is itself
@@ -1370,356 +1383,12 @@ pub fn run_tetris_atlas_create(base_path: &str, max_states: Option<usize>) {
 }
 
 /// Explore an existing atlas interactively using a TUI
-pub fn run_tetris_atlas_explore(base_path: &str) {
-    use crossterm::{
-        event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode},
-        execute,
-        terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
-    };
-    use ratatui::{
-        Terminal,
-        backend::CrosstermBackend,
-        layout::{Constraint, Direction, Layout},
-        style::{Color, Style},
-        widgets::{Block, Borders, List, ListItem, Paragraph},
-    };
-    use std::io;
-
-    // Construct full file path
-    let save_file = format!("{}/{}", base_path, SAVE_FILE);
-
-    // Load lookup table from disk
+fn run_tetris_atlas_explore(base_path: &str) -> anyhow::Result<()> {
     let state = SharedState::new();
-    match state.load_from_disk(&save_file) {
-        Ok(lookup_count) => {
-            if lookup_count == 0 {
-                eprintln!("No atlas found! Please run 'create' mode first.");
-                std::process::exit(1);
-            }
-            println!("Loaded {} lookup entries", lookup_count);
-        }
-        Err(e) => {
-            eprintln!("Failed to load atlas: {}", e);
-            std::process::exit(1);
-        }
-    }
-
-    // TUI state
-    #[derive(Clone)]
-    struct Timeline {
-        entries: Vec<TimelineEntry>,
-        current_position: usize,
-    }
-
-    #[derive(Clone)]
-    struct TimelineEntry {
-        board: TetrisBoard<10, 20>,
-        bag: TetrisPieceBagState,
-        lines_cleared: usize,
-    }
-
-    impl Timeline {
-        fn new() -> Self {
-            Self {
-                entries: vec![],
-                current_position: 0,
-            }
-        }
-
-        fn current_board(&self) -> TetrisBoard<10, 20> {
-            if self.current_position == 0 {
-                TetrisBoard::<10, 20>::new()
-            } else {
-                self.entries[self.current_position - 1].board
-            }
-        }
-
-        fn current_bag(&self) -> TetrisPieceBagState {
-            if self.current_position == 0 {
-                TetrisPieceBagState::full()
-            } else {
-                self.entries[self.current_position - 1].bag
-            }
-        }
-
-        fn total_lines_cleared(&self) -> usize {
-            if self.current_position == 0 {
-                0
-            } else {
-                self.entries[self.current_position - 1].lines_cleared
-            }
-        }
-
-        fn push(
-            &mut self,
-            board: TetrisBoard<10, 20>,
-            bag: TetrisPieceBagState,
-            lines_cleared: usize,
-        ) {
-            self.entries.truncate(self.current_position);
-            self.entries.push(TimelineEntry {
-                board,
-                bag,
-                lines_cleared,
-            });
-            self.current_position = self.entries.len();
-        }
-
-        fn go_back(&mut self) -> bool {
-            if self.current_position > 0 {
-                self.current_position -= 1;
-                true
-            } else {
-                false
-            }
-        }
-
-        fn go_forward(&mut self) -> bool {
-            if self.current_position < self.entries.len() {
-                self.current_position += 1;
-                true
-            } else {
-                false
-            }
-        }
-
-        fn position_string(&self) -> String {
-            format!("{}/{}", self.current_position, self.entries.len())
-        }
-    }
-
-    let mut timeline = Timeline::new();
-    let mut game = <tetris_game::TetrisGame>::new();
-
-    // Setup terminal
-    enable_raw_mode().expect("Failed to enable raw mode");
-    let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen, EnableMouseCapture).expect("Failed to setup terminal");
-    let backend = CrosstermBackend::new(stdout);
-    let mut terminal = Terminal::new(backend).expect("Failed to create terminal");
-
-    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        loop {
-            let board = timeline.current_board();
-            let bag = timeline.current_bag();
-
-            // Calculate stats
-            let mut filled_cells = 0;
-            let mut height = 0;
-
-            // Calculate filled cells and height
-            for y in 0..StandardTetris::ROWS {
-                let mut row_has_filled = false;
-                for x in 0..StandardTetris::COLS {
-                    if board.get_bit(x, y) {
-                        filled_cells += 1;
-                        row_has_filled = true;
-                    }
-                }
-                if row_has_filled {
-                    height = y + 1;
-                }
-            }
-
-            let holes: u32 = board.holes().iter().sum();
-
-            terminal.draw(|f| {
-                let chunks = Layout::default()
-                    .direction(Direction::Vertical)
-                    .constraints([Constraint::Min(0), Constraint::Length(3)])
-                    .split(f.area());
-
-                let main_chunks = Layout::default()
-                    .direction(Direction::Horizontal)
-                    .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
-                    .split(chunks[0]);
-
-                // Left panel: Board visualization
-                let board_str = format!("{}", board);
-                let board_widget = Paragraph::new(board_str)
-                    .block(Block::default().borders(Borders::ALL).title("Board"));
-                f.render_widget(board_widget, main_chunks[0]);
-
-                // Right panel: Stats and Bag
-                let right_chunks = Layout::default()
-                    .direction(Direction::Vertical)
-                    .constraints([Constraint::Length(8), Constraint::Min(0)])
-                    .split(main_chunks[1]);
-
-                // Stats
-                let stats_text = format!(
-                    "Position: {}\nFilled Cells: {}\nHeight: {}\nHoles: {}\nLines Cleared: {}",
-                    timeline.position_string(),
-                    filled_cells,
-                    height,
-                    holes,
-                    timeline.total_lines_cleared(),
-                );
-                let stats_widget = Paragraph::new(stats_text)
-                    .block(Block::default().borders(Borders::ALL).title("Statistics"));
-                f.render_widget(stats_widget, right_chunks[0]);
-
-                // Bag and piece selection
-                let mut piece_items: Vec<ListItem> = vec![];
-
-                for (idx, piece) in [
-                    TetrisPiece::O,
-                    TetrisPiece::I,
-                    TetrisPiece::L,
-                    TetrisPiece::J,
-                    TetrisPiece::S,
-                    TetrisPiece::Z,
-                    TetrisPiece::T,
-                ]
-                .iter()
-                .enumerate()
-                {
-                    let in_bag = bag.contains(*piece);
-                    let in_db = if in_bag {
-                        state.lookup.contains_key(&(board, bag, *piece))
-                    } else {
-                        false
-                    };
-
-                    let style = if !in_bag {
-                        Style::default().fg(Color::DarkGray)
-                    } else if in_db {
-                        Style::default().fg(Color::Green)
-                    } else {
-                        Style::default().fg(Color::Red)
-                    };
-
-                    let status = if !in_bag {
-                        " (not in bag)"
-                    } else if in_db {
-                        " (in DB)"
-                    } else {
-                        " (NOT in DB)"
-                    };
-
-                    piece_items.push(
-                        ListItem::new(format!("{}. {:?}{}", idx + 1, piece, status)).style(style),
-                    );
-                }
-
-                let bag_widget = List::new(piece_items)
-                    .block(Block::default().borders(Borders::ALL).title("Select Piece"));
-                f.render_widget(bag_widget, right_chunks[1]);
-
-                // Controls at bottom
-                let controls = Paragraph::new(
-                    "← → Navigate | 1-7 or O/I/L/J/S/Z/T Select Piece | R Random | Q Quit",
-                )
-                .block(Block::default().borders(Borders::ALL).title("Controls"));
-                f.render_widget(controls, chunks[1]);
-            })?;
-
-            // Handle input
-            if event::poll(Duration::from_millis(100))?
-                && let Event::Key(key) = event::read()?
-            {
-                match key.code {
-                    KeyCode::Char('q') | KeyCode::Esc => break,
-                    KeyCode::Left => {
-                        timeline.go_back();
-                    }
-                    KeyCode::Right => {
-                        timeline.go_forward();
-                    }
-                    KeyCode::Char(c) => {
-                        let piece_opt = match c {
-                            '1' => Some(TetrisPiece::O),
-                            '2' => Some(TetrisPiece::I),
-                            '3' => Some(TetrisPiece::L),
-                            '4' => Some(TetrisPiece::J),
-                            '5' => Some(TetrisPiece::S),
-                            '6' => Some(TetrisPiece::Z),
-                            '7' => Some(TetrisPiece::T),
-                            'o' | 'O' => Some(TetrisPiece::O),
-                            'i' | 'I' => Some(TetrisPiece::I),
-                            'l' | 'L' => Some(TetrisPiece::L),
-                            'j' | 'J' => Some(TetrisPiece::J),
-                            's' | 'S' => Some(TetrisPiece::S),
-                            'z' | 'Z' => Some(TetrisPiece::Z),
-                            't' | 'T' => Some(TetrisPiece::T),
-                            'r' | 'R' => {
-                                // Random piece from available pieces in DB
-                                let available: Vec<TetrisPiece> = [
-                                    TetrisPiece::O,
-                                    TetrisPiece::I,
-                                    TetrisPiece::L,
-                                    TetrisPiece::J,
-                                    TetrisPiece::S,
-                                    TetrisPiece::Z,
-                                    TetrisPiece::T,
-                                ]
-                                .iter()
-                                .copied()
-                                .filter(|&p| {
-                                    bag.contains(p) && state.lookup.contains_key(&(board, bag, p))
-                                })
-                                .collect();
-
-                                if !available.is_empty() {
-                                    use rand::RngExt;
-                                    let mut rng = rand::rng();
-                                    let idx = rng.random_range(0..available.len());
-                                    Some(available[idx])
-                                } else {
-                                    None
-                                }
-                            }
-                            _ => None,
-                        };
-
-                        if let Some(piece) = piece_opt {
-                            // Check if piece is valid (in bag and in DB)
-                            if bag.contains(piece)
-                                && let Some(&orientation) =
-                                    state.lookup.get(&(board, bag, piece)).as_deref()
-                            {
-                                // Apply the move
-                                game.board = board;
-                                game.set_bag_piece_seeded(bag, piece, 42);
-
-                                let placement =
-                                    tetris_game::TetrisPiecePlacement { piece, orientation };
-                                let result = game.apply_placement(placement);
-                                if !result.is_lost {
-                                    let mut new_bag = bag;
-                                    new_bag.remove(piece);
-                                    // Auto-refill bag if empty
-                                    if new_bag.count() == 0 {
-                                        new_bag.fill();
-                                    }
-                                    let lines_cleared = timeline.total_lines_cleared()
-                                        + result.lines_cleared as usize;
-                                    timeline.push(game.board, new_bag, lines_cleared);
-                                }
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        Ok(())
-    })();
-
-    // Restore terminal
-    disable_raw_mode().expect("Failed to disable raw mode");
-    execute!(
-        terminal.backend_mut(),
-        LeaveAlternateScreen,
-        DisableMouseCapture
-    )
-    .expect("Failed to restore terminal");
-    terminal.show_cursor().expect("Failed to show cursor");
-
-    if let Err(e) = result {
-        eprintln!("Error: {}", e);
-    }
+    let count = state.load_from_disk(&format!("{base_path}/{SAVE_FILE}"))?;
+    anyhow::ensure!(count > 0, "no atlas found, run 'create' first");
+    explore(|board, bag, piece| Ok(state.lookup.get(&(board, bag, piece)).map(|entry| *entry)))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -2189,34 +1858,73 @@ mod tests {
     // conservative safe set exists, so the on-disk format must round-trip exactly). ---
 
     #[test]
-    fn load_rejects_invalid_piece_bits() {
-        let path = std::env::temp_dir().join(format!(
-            "tetris_atlas_invalid_piece_{}.bin",
-            std::process::id()
-        ));
-        for bits in [0, 3, 128, 255] {
+    fn load_rejects_invalid_records_and_counts() -> std::io::Result<()> {
+        use std::io::ErrorKind;
+        let dir = tempfile::tempdir()?;
+        let file = dir.path().join(SAVE_FILE);
+        let path = file.to_str().expect("UTF-8 fixture path");
+        assert_eq!(SharedState::new().load_from_disk(path)?, 0);
+        let entry = |tags: [u8; 3]| {
             let mut bytes = 1u64.to_le_bytes().to_vec();
-            bytes.extend_from_slice(&[0; 40]);
-            bytes.extend_from_slice(&[TetrisPieceBagState::FULL_MASK, bits, 0]);
-            std::fs::write(&path, bytes)
-                .expect("writing the fixture file must succeed in load_rejects_invalid_piece_bits");
+            bytes.extend([0; 40]);
+            bytes.extend(tags);
+            bytes
+        };
+        for tags in [
+            [127, 0, 0],
+            [127, 3, 0],
+            [127, 128, 0],
+            [127, 255, 0],
+            [0, 1, 0],
+            [2, 1, 0],
+            [255, 1, 0],
+            [127, 1, 9],
+            [127, 1, 10],
+            [127, 1, 40],
+            [127, 1, 255],
+        ] {
+            std::fs::write(path, entry(tags))?;
             let state = SharedState::new();
-            let error =
-                state
-                    .load_from_disk(path.to_str().expect(
-                        "fixture path must be valid UTF-8 in load_rejects_invalid_piece_bits",
-                    ))
-                    .expect_err(
-                        "invalid getter input must be rejected in load_rejects_invalid_piece_bits",
-                    );
             assert_eq!(
-                error.downcast_ref::<std::io::Error>().expect("fixture failure must contain an I/O error in load_rejects_invalid_piece_bits").kind(),
-                std::io::ErrorKind::InvalidData
+                state.load_from_disk(path).expect_err("invalid tags").kind(),
+                ErrorKind::InvalidData,
+                "{tags:?}"
             );
             assert!(state.lookup.is_empty());
         }
-        std::fs::remove_file(path)
-            .expect("removing the fixture file must succeed in load_rejects_invalid_piece_bits");
+        let valid = entry([127, 1, 0]);
+        let mut lost = valid.clone();
+        lost[8..12].copy_from_slice(&(1u32 << 20).to_ne_bytes());
+        let mut extra = valid.clone();
+        extra.push(0);
+        let mut duplicate = valid.clone();
+        duplicate.extend(&valid[8..]);
+        duplicate[..8].copy_from_slice(&2u64.to_le_bytes());
+        for bytes in [
+            lost,
+            extra,
+            duplicate,
+            valid[..50].to_vec(),
+            u64::MAX.to_le_bytes().to_vec(),
+        ] {
+            std::fs::write(path, bytes)?;
+            assert_eq!(
+                SharedState::new()
+                    .load_from_disk(path)
+                    .expect_err("malformed file")
+                    .kind(),
+                ErrorKind::InvalidData
+            );
+        }
+        std::fs::write(path, &valid[..7])?;
+        assert_eq!(
+            SharedState::new()
+                .load_from_disk(path)
+                .expect_err("short header")
+                .kind(),
+            ErrorKind::UnexpectedEof
+        );
+        Ok(())
     }
 
     /// `save_to_disk` then `load_from_disk` must reproduce the committed lookup exactly:
@@ -2239,41 +1947,21 @@ mod tests {
         state.lookup.insert((b0, bag, p0), o0);
         state.lookup.insert((b1, bag, p1), o1);
 
-        let path = std::env::temp_dir().join("tetris_atlas_inmemory_roundtrip_test.bin");
-        let path = path.to_str().expect(
-            "fixture path must be valid UTF-8 in save_load_roundtrip_preserves_committed_lookup",
-        );
+        let dir = tempfile::tempdir().expect("fixture directory");
+        let file = dir.path().join(SAVE_FILE);
+        let path = file.to_str().expect("UTF-8 fixture path");
         state.save_to_disk(path).expect("save");
-
         let loaded = SharedState::new();
-        let n = loaded.load_from_disk(path).expect("load");
-        assert_eq!(n, 2, "loaded entry count");
+        assert_eq!(loaded.load_from_disk(path).expect("load"), 2);
         assert_eq!(loaded.lookup.len(), 2);
-        assert_eq!(
-            loaded
-                .lookup
-                .get(&(b0, bag, p0))
-                .expect(
-                    "requested entry must exist in save_load_roundtrip_preserves_committed_lookup"
-                )
-                .index(),
-            o0.index()
-        );
-        assert_eq!(
-            loaded
-                .lookup
-                .get(&(b1, bag, p1))
-                .expect(
-                    "requested entry must exist in save_load_roundtrip_preserves_committed_lookup"
-                )
-                .index(),
-            o1.index()
-        );
-
-        #[allow(
-            clippy::let_underscore_must_use,
-            reason = "Temporary test artifact cleanup is best effort."
-        )]
-        let _ = std::fs::remove_file(path);
+        for (board, piece, orientation) in [(b0, p0, o0), (b1, p1, o1)] {
+            assert_eq!(
+                *loaded
+                    .lookup
+                    .get(&(board, bag, piece))
+                    .expect("saved entry"),
+                orientation
+            );
+        }
     }
 }

@@ -23,6 +23,8 @@
 //! - `tetris_invariant_synthesis` - Controlled-invariant synthesis prototype
 //! - `tetris_success_set_solver` - Closed winning-set solver prototype
 
+#[cfg(feature = "tui")]
+pub mod atlas_explorer;
 pub mod bag_graph;
 pub mod bags;
 pub mod five_bag;

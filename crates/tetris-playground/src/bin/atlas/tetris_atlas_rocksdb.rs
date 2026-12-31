@@ -18,10 +18,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
-use tetris_game::{
-    Major, StandardTetris, TetrisBoard, TetrisGameConfig, TetrisPiece, TetrisPieceBagState,
-    TetrisPieceOrientation,
-};
+use tetris_game::{Major, TetrisBoard, TetrisPiece, TetrisPieceBagState, TetrisPieceOrientation};
+use tetris_playground::atlas_explorer::{decode_orientation, explore};
 use tetris_playground::bags::piece_branches;
 use tetris_playground::frontier::{FrontierPartition, frontier_key, lookup_exists};
 use tetris_search::set_global_threadpool;
@@ -119,7 +117,7 @@ pub struct TetrisAtlasDB {
 }
 
 impl TetrisAtlasDB {
-    pub fn new(path: &str) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(path: &str) -> anyhow::Result<Self> {
         let mut opts = Options::default();
         opts.create_if_missing(true);
         opts.create_missing_column_families(true);
@@ -194,40 +192,32 @@ impl TetrisAtlasDB {
         self.db.cf_handle(name).expect("missing column family")
     }
 
+    /// Lookup keys intentionally omit the remaining bag.
+    fn lookup(
+        &self,
+        board: TetrisBoard<10, 20>,
+        piece: TetrisPiece,
+    ) -> std::io::Result<Option<TetrisPieceOrientation<10>>> {
+        let record = self
+            .db
+            .get_pinned_cf(&self.cf_handle(CF_LOOKUP), board_key(board, piece.mask()))
+            .map_err(std::io::Error::other)?;
+        match record.as_deref() {
+            None => Ok(None),
+            Some(&[index]) => decode_orientation(piece, index).map(Some),
+            Some(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "invalid lookup record length",
+            )),
+        }
+    }
+
     pub fn is_stopped(&self) -> bool {
         self.stop.load(Ordering::Acquire)
     }
 
     pub fn flush(&self) {
         self.db.flush().expect("Atlas database flush must succeed");
-    }
-
-    /// Check if a board+piece combination exists in the lookup table
-    pub fn lookup_exists(&self, board: TetrisBoard<10, 20>, piece: TetrisPiece) -> bool {
-        let key = board_key(board, piece.mask());
-        let cf_lookup = self.cf_handle(CF_LOOKUP);
-        self.db.get_cf(&cf_lookup, key).ok().flatten().is_some()
-    }
-
-    /// Get the optimal orientation for a board+piece combination
-    pub fn lookup_orientation(
-        &self,
-        board: TetrisBoard<10, 20>,
-        piece: TetrisPiece,
-    ) -> Option<TetrisPieceOrientation<10>> {
-        let key = board_key(board, piece.mask());
-        let cf_lookup = self.cf_handle(CF_LOOKUP);
-
-        match self.db.get_cf(&cf_lookup, key) {
-            Ok(Some(value)) => {
-                if value.len() == 1 {
-                    Some(<TetrisPieceOrientation<10>>::from_index(value[0]))
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        }
     }
 
     fn seed_starting_state(&self) -> Result<(), Box<dyn std::error::Error>> {
@@ -423,376 +413,16 @@ impl TetrisAtlasDB {
     }
 }
 
-// ----------------------------- Board Statistics ----------------------------------
-
-#[derive(Clone, Copy, Debug)]
-struct BoardStats {
-    filled_cells: usize,
-    height: usize,
-    holes: usize,
-    lines_cleared: usize,
-}
-
-impl BoardStats {
-    fn calculate(board: &TetrisBoard<10, 20>, lines_cleared: usize) -> Self {
-        let mut filled_cells = 0;
-        let mut height = 0;
-        let mut holes = 0;
-
-        // Calculate filled cells and height
-        for y in 0..StandardTetris::ROWS {
-            let mut row_has_filled = false;
-            for x in 0..StandardTetris::COLS {
-                if board.get_bit(x, y) {
-                    filled_cells += 1;
-                    row_has_filled = true;
-                }
-            }
-            if row_has_filled {
-                height = y + 1;
-            }
-        }
-
-        // Calculate holes (empty cells with filled cells above them)
-        for x in 0..StandardTetris::COLS {
-            let mut found_filled = false;
-            for y in (0..StandardTetris::ROWS).rev() {
-                if board.get_bit(x, y) {
-                    found_filled = true;
-                } else if found_filled {
-                    holes += 1;
-                }
-            }
-        }
-
-        Self {
-            filled_cells,
-            height,
-            holes,
-            lines_cleared,
-        }
-    }
-}
-
-// ----------------------------- Timeline Tracking ----------------------------------
-
-#[derive(Clone)]
-struct TimelineEntry {
-    board: TetrisBoard<10, 20>,
-    bag: TetrisPieceBagState,
-    lines_cleared: usize,
-}
-
-struct Timeline {
-    entries: Vec<TimelineEntry>,
-    current_position: usize,
-}
-
-impl Timeline {
-    fn new(_board: TetrisBoard<10, 20>, _bag: TetrisPieceBagState) -> Self {
-        Self {
-            entries: vec![],
-            current_position: 0,
-        }
-    }
-
-    fn current_board(&self) -> TetrisBoard<10, 20> {
-        if self.current_position == 0 {
-            TetrisBoard::<10, 20>::new()
-        } else {
-            self.entries[self.current_position - 1].board
-        }
-    }
-
-    fn current_bag(&self) -> TetrisPieceBagState {
-        if self.current_position == 0 {
-            TetrisPieceBagState::full()
-        } else {
-            self.entries[self.current_position - 1].bag
-        }
-    }
-
-    fn total_lines_cleared(&self) -> usize {
-        if self.current_position == 0 {
-            0
-        } else {
-            self.entries[self.current_position - 1].lines_cleared
-        }
-    }
-
-    fn push(&mut self, board: TetrisBoard<10, 20>, bag: TetrisPieceBagState, lines_cleared: usize) {
-        // Truncate timeline at current position (discard future if we branched)
-        self.entries.truncate(self.current_position);
-
-        self.entries.push(TimelineEntry {
-            board,
-            bag,
-            lines_cleared,
-        });
-        self.current_position = self.entries.len();
-    }
-
-    fn go_back(&mut self) -> bool {
-        if self.current_position > 0 {
-            self.current_position -= 1;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn go_forward(&mut self) -> bool {
-        if self.current_position < self.entries.len() {
-            self.current_position += 1;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn position_string(&self) -> String {
-        format!("{}/{}", self.current_position, self.entries.len())
-    }
-}
-
-// ----------------------------- Explore Mode ----------------------------------
-
-pub fn run_tetris_atlas_explore(db_path: &str) {
-    use crossterm::{
-        event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode},
-        execute,
-        terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
-    };
-    use ratatui::{
-        Terminal,
-        backend::CrosstermBackend,
-        layout::{Constraint, Direction, Layout},
-        style::{Color, Style},
-        widgets::{Block, Borders, List, ListItem, Paragraph},
-    };
-    use std::io;
-
-    let atlas = TetrisAtlasDB::new(db_path).expect("Failed to open atlas database");
-    let mut timeline = Timeline::new(TetrisBoard::<10, 20>::new(), TetrisPieceBagState::full());
-    let mut game = <tetris_game::TetrisGame>::new();
-
-    // Setup terminal
-    enable_raw_mode().expect("Failed to enable raw mode");
-    let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen, EnableMouseCapture).expect("Failed to setup terminal");
-    let backend = CrosstermBackend::new(stdout);
-    let mut terminal = Terminal::new(backend).expect("Failed to create terminal");
-
-    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        loop {
-            let board = timeline.current_board();
-            let bag = timeline.current_bag();
-            let stats = BoardStats::calculate(&board, timeline.total_lines_cleared());
-
-            terminal.draw(|f| {
-                let chunks = Layout::default()
-                    .direction(Direction::Vertical)
-                    .constraints([Constraint::Min(0), Constraint::Length(3)])
-                    .split(f.area());
-
-                let main_chunks = Layout::default()
-                    .direction(Direction::Horizontal)
-                    .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
-                    .split(chunks[0]);
-
-                // Left panel: Board visualization
-                let board_str = format!("{}", board);
-                let board_widget = Paragraph::new(board_str)
-                    .block(Block::default().borders(Borders::ALL).title("Board"));
-                f.render_widget(board_widget, main_chunks[0]);
-
-                // Right panel: Stats and Bag
-                let right_chunks = Layout::default()
-                    .direction(Direction::Vertical)
-                    .constraints([Constraint::Length(8), Constraint::Min(0)])
-                    .split(main_chunks[1]);
-
-                // Stats
-                let stats_text = format!(
-                    "Position: {}\nFilled Cells: {}\nHeight: {}\nHoles: {}\nLines Cleared: {}",
-                    timeline.position_string(),
-                    stats.filled_cells,
-                    stats.height,
-                    stats.holes,
-                    stats.lines_cleared,
-                );
-                let stats_widget = Paragraph::new(stats_text)
-                    .block(Block::default().borders(Borders::ALL).title("Statistics"));
-                f.render_widget(stats_widget, right_chunks[0]);
-
-                // Bag and piece selection
-                let mut piece_items: Vec<ListItem> = vec![];
-
-                for (idx, piece) in [
-                    TetrisPiece::O,
-                    TetrisPiece::I,
-                    TetrisPiece::L,
-                    TetrisPiece::J,
-                    TetrisPiece::S,
-                    TetrisPiece::Z,
-                    TetrisPiece::T,
-                ]
-                .iter()
-                .enumerate()
-                {
-                    let in_bag = bag.contains(*piece);
-                    let in_db = if in_bag {
-                        atlas.lookup_exists(board, *piece)
-                    } else {
-                        false
-                    };
-
-                    let style = if !in_bag {
-                        Style::default().fg(Color::DarkGray)
-                    } else if in_db {
-                        Style::default().fg(Color::Green)
-                    } else {
-                        Style::default().fg(Color::Red)
-                    };
-
-                    let status = if !in_bag {
-                        " (not in bag)"
-                    } else if in_db {
-                        " (in DB)"
-                    } else {
-                        " (NOT in DB)"
-                    };
-
-                    piece_items.push(
-                        ListItem::new(format!("{}. {:?}{}", idx + 1, piece, status)).style(style),
-                    );
-                }
-
-                let bag_widget = List::new(piece_items)
-                    .block(Block::default().borders(Borders::ALL).title("Select Piece"));
-                f.render_widget(bag_widget, right_chunks[1]);
-
-                // Controls at bottom
-                let controls = Paragraph::new(
-                    "← → Navigate | 1-7 or O/I/L/J/S/Z/T Select Piece | R Random | Q Quit",
-                )
-                .block(Block::default().borders(Borders::ALL).title("Controls"));
-                f.render_widget(controls, chunks[1]);
-            })?;
-
-            // Handle input
-            if event::poll(Duration::from_millis(100))?
-                && let Event::Key(key) = event::read()?
-            {
-                match key.code {
-                    KeyCode::Char('q') | KeyCode::Esc => break,
-                    KeyCode::Left => {
-                        timeline.go_back();
-                    }
-                    KeyCode::Right => {
-                        timeline.go_forward();
-                    }
-                    KeyCode::Char(c) => {
-                        let piece_opt = match c {
-                            '1' => Some(TetrisPiece::O),
-                            '2' => Some(TetrisPiece::I),
-                            '3' => Some(TetrisPiece::L),
-                            '4' => Some(TetrisPiece::J),
-                            '5' => Some(TetrisPiece::S),
-                            '6' => Some(TetrisPiece::Z),
-                            '7' => Some(TetrisPiece::T),
-                            'o' | 'O' => Some(TetrisPiece::O),
-                            'i' | 'I' => Some(TetrisPiece::I),
-                            'l' | 'L' => Some(TetrisPiece::L),
-                            'j' | 'J' => Some(TetrisPiece::J),
-                            's' | 'S' => Some(TetrisPiece::S),
-                            'z' | 'Z' => Some(TetrisPiece::Z),
-                            't' | 'T' => Some(TetrisPiece::T),
-                            'r' | 'R' => {
-                                // Random piece from available pieces in DB
-                                let available: Vec<TetrisPiece> = [
-                                    TetrisPiece::O,
-                                    TetrisPiece::I,
-                                    TetrisPiece::L,
-                                    TetrisPiece::J,
-                                    TetrisPiece::S,
-                                    TetrisPiece::Z,
-                                    TetrisPiece::T,
-                                ]
-                                .iter()
-                                .copied()
-                                .filter(|&p| bag.contains(p) && atlas.lookup_exists(board, p))
-                                .collect();
-
-                                if !available.is_empty() {
-                                    use rand::RngExt;
-                                    let mut rng = rand::rng();
-                                    let idx = rng.random_range(0..available.len());
-                                    Some(available[idx])
-                                } else {
-                                    None
-                                }
-                            }
-                            _ => None,
-                        };
-
-                        if let Some(piece) = piece_opt {
-                            // Check if piece is valid (in bag and in DB)
-                            if bag.contains(piece)
-                                && atlas.lookup_exists(board, piece)
-                                && let Some(orientation) = atlas.lookup_orientation(board, piece)
-                            {
-                                // Apply the move
-                                game.board = board;
-                                game.set_bag_piece_seeded(bag, piece, 42);
-
-                                let placement =
-                                    tetris_game::TetrisPiecePlacement { piece, orientation };
-                                let result = game.apply_placement(placement);
-                                if !result.is_lost {
-                                    let mut new_bag = bag;
-                                    new_bag.remove(piece);
-                                    // Auto-refill bag if empty (matches create mode behavior)
-                                    if new_bag.count() == 0 {
-                                        new_bag.fill();
-                                    }
-                                    let lines_cleared = timeline.total_lines_cleared()
-                                        + result.lines_cleared as usize;
-                                    timeline.push(game.board, new_bag, lines_cleared);
-                                }
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        Ok(())
-    })();
-
-    // Restore terminal
-    disable_raw_mode().expect("Failed to disable raw mode");
-    execute!(
-        terminal.backend_mut(),
-        LeaveAlternateScreen,
-        DisableMouseCapture
-    )
-    .expect("Failed to restore terminal");
-    terminal.show_cursor().expect("Failed to show cursor");
-
-    if let Err(e) = result {
-        eprintln!("Error: {}", e);
-    }
-}
-
-fn main() {
+fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
-
     match cli.mode {
         Mode::Create => run_tetris_atlas_create(&cli.db_path),
-        Mode::Explore => run_tetris_atlas_explore(&cli.db_path),
+        Mode::Explore => {
+            let atlas = TetrisAtlasDB::new(&cli.db_path)?;
+            explore(|board, _, piece| atlas.lookup(board, piece))?;
+        }
     }
+    Ok(())
 }
 
 #[allow(
@@ -939,6 +569,31 @@ pub fn run_tetris_atlas_create(db_path: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lookup_requires_a_single_fitting_orientation_for_the_exact_board_and_piece()
+    -> anyhow::Result<()> {
+        use TetrisPiece::{I, O};
+        let dir = tempfile::tempdir()?;
+        let atlas = TetrisAtlasDB::new(dir.path().to_str().expect("UTF-8 test path"))?;
+        let cf = atlas.cf_handle(CF_LOOKUP);
+        let board = TetrisBoard::new();
+        let mut key = [0; 41];
+        key[40] = O.mask();
+        assert_eq!(atlas.lookup(board, O)?, None);
+        atlas.db.put_cf(&cf, key, [8])?;
+        assert_eq!(atlas.lookup(board, O)?.map(|value| value.index()), Some(8));
+        assert_eq!(atlas.lookup(board, I)?, None);
+        assert_eq!(atlas.lookup(TetrisBoard::from_limbs([1; 10]), O)?, None);
+        for record in [&[][..], &[1, 2], &[9], &[40], &[255]] {
+            atlas.db.put_cf(&cf, key, record)?;
+            assert_eq!(
+                atlas.lookup(board, O).expect_err("invalid record").kind(),
+                std::io::ErrorKind::InvalidData
+            );
+        }
+        Ok(())
+    }
 
     #[test]
     fn frontier_records_preserve_column_order_and_bag_mask() -> anyhow::Result<()> {

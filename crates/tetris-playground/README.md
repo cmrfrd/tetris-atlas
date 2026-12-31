@@ -79,6 +79,12 @@ show that its sequence is impossible.
 | `tetris_atlas_bagstate` | Bag-state-aware RocksDB exploration | `rocksdb-backend` |
 | `tetris_atlas_puct` | PUCT-guided Atlas exploration | None |
 
+The in-memory and RocksDB builders share an [interactive explorer](src/atlas_explorer.rs).
+Use `--path <directory> explore` for the in-memory checkpoint, or `--db-path <directory> explore`
+for RocksDB. Select an available piece by letter or number, press R for a random available
+move, use ← and → to revisit positions, and press Q to quit. In-memory lookups include
+the board, remaining bag and piece. RocksDB lookups use only the board and piece.
+
 The RocksDB and bag-state builders share a [frontier scanner](src/frontier.rs). At each
 priority (height plus holes), every worker owns a disjoint interval of the first hash byte.
 A batch commits its new entries and queue removals together. Invalid records stop the
