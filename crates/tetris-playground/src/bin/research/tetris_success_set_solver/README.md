@@ -43,6 +43,10 @@ successor status and popularity. It picks the first live active successor, falli
 back to the first viable alternative. Older commands with `--optimistic-probe-width`
 still work. That option never restricted the candidate list and has no effect.
 
+Repairs inspect active links first, then consider live or unseen fallbacks in cursor
+order. The scan count includes each inspected slot on both passes and any retry.
+Only stale choices require a repeat scan. A failed search already ruled out all slots.
+
 The root conclusion is `yes`, `no`, or `unresolved`. A completed negative result applies to the
 configured admissible carrier, not automatically to the unrestricted canonical game.
 `unresolved` must remain distinct from either conclusion.

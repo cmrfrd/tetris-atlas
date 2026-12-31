@@ -210,8 +210,7 @@ struct OptimisticExpandBranchProposal {
     geometry: Arc<[GeometryChild]>,
     children: Vec<StagedPieceChild>,
     unique_succ_count: u32,
-    active_slot: Option<u32>,
-    activation_kind: Option<OptimisticActivationKind>,
+    choice: Option<OptimisticChoice>,
     popularity_reordered: bool,
 }
 
@@ -225,29 +224,14 @@ struct OptimisticExpandProposal {
 #[derive(Debug, Clone, Copy)]
 struct OptimisticRepairProposal {
     piece_id: PieceNodeId,
-    slot: Option<u32>,
-    placement: Option<PackedPlacement>,
-    succ_key: Option<BagKey>,
-    succ_id: Option<BagNodeId>,
-    activation_kind: Option<OptimisticActivationKind>,
+    replacement: Option<OptimisticChoice>,
     scanned: usize,
 }
 
-#[derive(Debug, Clone, Copy)]
-struct OptimisticRepairResolution {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct OptimisticChoice {
     slot: u32,
-    placement: PackedPlacement,
-    succ_key: Option<BagKey>,
-    succ_id: Option<BagNodeId>,
-    activation_kind: OptimisticActivationKind,
-    scanned: usize,
-}
-
-#[derive(Debug, Clone)]
-struct OptimisticSnapshot {
-    live_won: Vec<bool>,
-    activated: Vec<bool>,
-    known_bags: HashSet<BagKey>,
+    kind: OptimisticActivationKind,
 }
 
 #[derive(Debug, Clone)]
@@ -322,7 +306,6 @@ pub struct PieceNode {
     optimistic_children: Vec<OptimisticChild>,
     next_repair_cursor: u32,
     repair_attempts: u32,
-    optimistic_exhausted: bool,
     optimistic_repair_pending: bool,
 }
 
@@ -791,29 +774,35 @@ impl ProofSolver {
     }
 
     /// An active live target takes priority over a promoted but dormant move.
-    fn choose_optimistic_child(
-        &self,
-        children: &[StagedPieceChild],
-    ) -> Option<(u32, OptimisticActivationKind)> {
+    fn choose_optimistic_child(&self, children: &[StagedPieceChild]) -> Option<OptimisticChoice> {
         let mut fallback = None;
         for (index, child) in children.iter().enumerate() {
-            let slot = u32::try_from(index).expect("slot fits the placement catalog");
-            match self.bag_map.get(&child.succ_key).copied() {
-                Some(id) if self.is_live_and_activated(id) => {
-                    return Some((slot, OptimisticActivationKind::ActivatedReuse));
-                }
-                Some(id) if self.bag_nodes[id as usize].resolution == NodeResolution::Lost => {
-                    continue;
-                }
-                Some(_) => {
-                    fallback.get_or_insert((slot, OptimisticActivationKind::KnownReuse));
-                }
-                None => {
-                    fallback.get_or_insert((slot, OptimisticActivationKind::NovelActivation));
-                }
+            let Some(kind) = self.activation_kind(self.bag_map.get(&child.succ_key).copied())
+            else {
+                continue;
+            };
+            let choice = OptimisticChoice {
+                slot: u32::try_from(index).expect("slot fits the placement catalog"),
+                kind,
+            };
+            if kind == OptimisticActivationKind::ActivatedReuse {
+                return Some(choice);
             }
+            fallback.get_or_insert(choice);
         }
         fallback
+    }
+
+    fn activation_kind(&self, id: Option<BagNodeId>) -> Option<OptimisticActivationKind> {
+        use OptimisticActivationKind::{ActivatedReuse, KnownReuse, NovelActivation};
+        match id {
+            None => Some(NovelActivation),
+            Some(id) if self.is_live_and_activated(id) => Some(ActivatedReuse),
+            Some(id) if self.bag_nodes[id as usize].resolution == NodeResolution::Won => {
+                Some(KnownReuse)
+            }
+            Some(_) => None,
+        }
     }
 
     fn optimistic_activation_metrics(&self) -> (usize, usize, usize) {
@@ -841,18 +830,6 @@ impl ProofSolver {
         )
     }
 
-    fn optimistic_snapshot(&self) -> OptimisticSnapshot {
-        OptimisticSnapshot {
-            live_won: self
-                .bag_nodes
-                .iter()
-                .map(|bag| bag.resolution == NodeResolution::Won)
-                .collect(),
-            activated: self.bag_nodes.iter().map(|bag| bag.activated).collect(),
-            known_bags: self.bag_map.keys().copied().collect(),
-        }
-    }
-
     #[allow(
         clippy::cast_possible_truncation,
         reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
@@ -873,7 +850,7 @@ impl ProofSolver {
                         let mut children = self.stage_children(key.bag, &branch);
                         let popularity_reordered =
                             self.rank_optimistic_children(key.board, branch.piece, &mut children);
-                        let active_slot = self.choose_optimistic_child(&children);
+                        let choice = self.choose_optimistic_child(&children);
                         let unique_succ_count = children
                             .iter()
                             .map(|child| child.succ_key)
@@ -884,8 +861,7 @@ impl ProofSolver {
                             geometry: branch.geometry,
                             children,
                             unique_succ_count,
-                            active_slot: active_slot.map(|(slot, _)| slot),
-                            activation_kind: active_slot.map(|(_, kind)| kind),
+                            choice,
                             popularity_reordered,
                         }
                     })
@@ -920,106 +896,70 @@ impl ProofSolver {
         batch
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
+    // Only a link already active for this piece takes priority over the cursor.
+    // A dormant link to a known bag remains a fallback, even if another piece
+    // has activated that bag in the meantime.
+    fn repair_kind(&self, target: OptimisticChildTarget) -> Option<OptimisticActivationKind> {
+        match target {
+            OptimisticChildTarget::Activated(id) => self.activation_kind(Some(id)),
+            OptimisticChildTarget::Dormant(key) => match self.bag_map.get(&key) {
+                None => Some(OptimisticActivationKind::NovelActivation),
+                Some(&id) => (self.bag_nodes[id as usize].resolution == NodeResolution::Won)
+                    .then_some(OptimisticActivationKind::KnownReuse),
+            },
+        }
+    }
+
+    fn propose_repair(&self, piece_id: PieceNodeId) -> OptimisticRepairProposal {
+        let piece = &self.piece_nodes[piece_id as usize];
+        let children = &piece.optimistic_children;
+        let cursor = (piece.next_repair_cursor as usize).min(children.len());
+        let mut scanned = 0;
+        let mut replacement = None;
+        // Reuse a live link before activating any fallback. In each pass,
+        // start just after the failed slot and wrap at the end of the list.
+        for active_only in [true, false] {
+            replacement = (cursor..children.len()).chain(0..cursor).find_map(|index| {
+                scanned += 1;
+                let target = children[index].target;
+                if active_only && matches!(target, OptimisticChildTarget::Dormant(_)) {
+                    return None;
+                }
+                let kind = self.repair_kind(target)?;
+                if active_only && kind != OptimisticActivationKind::ActivatedReuse {
+                    return None;
+                }
+                Some(OptimisticChoice {
+                    slot: u32::try_from(index).expect("slot fits the placement catalog"),
+                    kind,
+                })
+            });
+            if replacement.is_some() {
+                break;
+            }
+        }
+        OptimisticRepairProposal {
+            piece_id,
+            replacement,
+            scanned,
+        }
+    }
+
     fn compute_optimistic_repair_proposals(
         &self,
         batch: Vec<PieceNodeId>,
-        snapshot: &OptimisticSnapshot,
     ) -> Vec<OptimisticRepairProposal> {
-        let proposal_one = |piece_id: PieceNodeId| {
-            let piece = &self.piece_nodes[piece_id as usize];
-            let child_len = piece.optimistic_children.len();
-            let cursor = (piece.next_repair_cursor as usize).min(child_len);
-            let mut scanned = 0usize;
-            let replacement = (cursor..child_len)
-                .chain(0..cursor)
-                .find_map(|idx| {
-                    let child = piece.optimistic_children[idx];
-                    scanned += 1;
-                    match child.target {
-                        OptimisticChildTarget::Activated(succ)
-                            if snapshot.live_won[succ as usize]
-                                && snapshot.activated[succ as usize] =>
-                        {
-                            Some((
-                                idx as u32,
-                                child.placement,
-                                None,
-                                Some(succ),
-                                OptimisticActivationKind::ActivatedReuse,
-                            ))
-                        }
-                        _ => None,
-                    }
-                })
-                .or_else(|| {
-                    (cursor..child_len).chain(0..cursor).find_map(|idx| {
-                        let child = piece.optimistic_children[idx];
-                        scanned += 1;
-                        match child.target {
-                            OptimisticChildTarget::Activated(succ)
-                                if snapshot.live_won[succ as usize] =>
-                            {
-                                Some((
-                                    idx as u32,
-                                    child.placement,
-                                    None,
-                                    Some(succ),
-                                    OptimisticActivationKind::KnownReuse,
-                                ))
-                            }
-                            OptimisticChildTarget::Dormant(succ_key)
-                                if snapshot.known_bags.contains(&succ_key) =>
-                            {
-                                Some((
-                                    idx as u32,
-                                    child.placement,
-                                    Some(succ_key),
-                                    None,
-                                    OptimisticActivationKind::KnownReuse,
-                                ))
-                            }
-                            OptimisticChildTarget::Dormant(succ_key) => Some((
-                                idx as u32,
-                                child.placement,
-                                Some(succ_key),
-                                None,
-                                OptimisticActivationKind::NovelActivation,
-                            )),
-                            _ => None,
-                        }
-                    })
-                });
-            if let Some((slot, placement, succ_key, succ_id, kind)) = replacement {
-                OptimisticRepairProposal {
-                    piece_id,
-                    slot: Some(slot),
-                    placement: Some(placement),
-                    succ_key,
-                    succ_id,
-                    activation_kind: Some(kind),
-                    scanned,
-                }
-            } else {
-                OptimisticRepairProposal {
-                    piece_id,
-                    slot: None,
-                    placement: None,
-                    succ_key: None,
-                    succ_id: None,
-                    activation_kind: None,
-                    scanned,
-                }
-            }
-        };
-
+        // Collection finishes all read-only work before the first mutable commit.
         if self.parallel_local_expansion {
-            batch.into_par_iter().map(proposal_one).collect()
+            batch
+                .into_par_iter()
+                .map(|id| self.propose_repair(id))
+                .collect()
         } else {
-            batch.into_iter().map(proposal_one).collect()
+            batch
+                .into_iter()
+                .map(|id| self.propose_repair(id))
+                .collect()
         }
     }
 
@@ -1475,8 +1415,7 @@ impl ProofSolver {
                 }
             }
             let proposal_start = Instant::now();
-            let snapshot = self.optimistic_snapshot();
-            let proposals = self.compute_optimistic_repair_proposals(batch, &snapshot);
+            let proposals = self.compute_optimistic_repair_proposals(batch);
             self.search.optimistic_repair_proposal_secs += proposal_start.elapsed().as_secs_f64();
             self.search.optimistic_repair_batches_processed += 1;
             for proposal in proposals {
@@ -2055,7 +1994,6 @@ impl ProofSolver {
             active_child_slot: None,
             next_repair_cursor: 0,
             repair_attempts: 0,
-            optimistic_exhausted: false,
             optimistic_repair_pending: false,
         });
         self.piece_map.insert(key, id);
@@ -2225,179 +2163,71 @@ impl ProofSolver {
         self.finish_expansion(bag_id, piece_nodes);
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "Child slots and unique successor counts are bounded by the fixed engine placement catalog; branch ordering contains at most seven pieces."
-    )]
-    fn resolve_optimistic_repair_replacement(
-        &self,
-        piece_id: PieceNodeId,
-    ) -> Option<OptimisticRepairResolution> {
-        let piece = &self.piece_nodes[piece_id as usize];
-        let child_len = piece.optimistic_children.len();
-        let cursor = (piece.next_repair_cursor as usize).min(child_len);
-        let mut scanned = 0usize;
-        (cursor..child_len)
-            .chain(0..cursor)
-            .find_map(|idx| {
-                let child = piece.optimistic_children[idx];
-                scanned += 1;
-                match child.target {
-                    OptimisticChildTarget::Activated(succ) if self.is_live_and_activated(succ) => {
-                        Some(OptimisticRepairResolution {
-                            slot: idx as u32,
-                            placement: child.placement,
-                            succ_key: None,
-                            succ_id: Some(succ),
-                            activation_kind: OptimisticActivationKind::ActivatedReuse,
-                            scanned,
-                        })
-                    }
-                    _ => None,
-                }
-            })
-            .or_else(|| {
-                (cursor..child_len).chain(0..cursor).find_map(|idx| {
-                    let child = piece.optimistic_children[idx];
-                    scanned += 1;
-                    match child.target {
-                        OptimisticChildTarget::Activated(succ)
-                            if self.bag_nodes[succ as usize].resolution == NodeResolution::Won =>
-                        {
-                            Some(OptimisticRepairResolution {
-                                slot: idx as u32,
-                                placement: child.placement,
-                                succ_key: None,
-                                succ_id: Some(succ),
-                                activation_kind: OptimisticActivationKind::KnownReuse,
-                                scanned,
-                            })
-                        }
-                        OptimisticChildTarget::Dormant(succ_key) => {
-                            if let Some(&known_succ) = self.bag_map.get(&succ_key) {
-                                (self.bag_nodes[known_succ as usize].resolution
-                                    == NodeResolution::Won)
-                                    .then_some(OptimisticRepairResolution {
-                                        slot: idx as u32,
-                                        placement: child.placement,
-                                        succ_key: Some(succ_key),
-                                        succ_id: Some(known_succ),
-                                        activation_kind: OptimisticActivationKind::KnownReuse,
-                                        scanned,
-                                    })
-                            } else {
-                                Some(OptimisticRepairResolution {
-                                    slot: idx as u32,
-                                    placement: child.placement,
-                                    succ_key: Some(succ_key),
-                                    succ_id: None,
-                                    activation_kind: OptimisticActivationKind::NovelActivation,
-                                    scanned,
-                                })
-                            }
-                        }
-                        _ => None,
-                    }
-                })
-            })
-    }
-
     fn apply_optimistic_repair_proposal(&mut self, proposal: OptimisticRepairProposal) {
         let piece_id = proposal.piece_id;
-        if self.piece_nodes[piece_id as usize].resolution == NodeResolution::Lost {
+        let piece = &self.piece_nodes[piece_id as usize];
+        if piece.resolution == NodeResolution::Lost {
             return;
         }
 
-        let mut replacement =
-            proposal
-                .slot
-                .zip(proposal.placement)
-                .and_then(|(slot, placement)| {
-                    let succ_key = proposal.succ_key;
-                    let succ_id = proposal.succ_id;
-                    let kind = proposal.activation_kind?;
-                    let valid = match kind {
-                        OptimisticActivationKind::ActivatedReuse => {
-                            succ_id.is_some_and(|succ| self.is_live_and_activated(succ))
-                        }
-                        OptimisticActivationKind::KnownReuse => {
-                            if let Some(succ) = succ_id {
-                                self.bag_nodes[succ as usize].resolution == NodeResolution::Won
-                            } else if let Some(key) = succ_key {
-                                self.bag_map.get(&key).copied().is_some_and(|succ| {
-                                    self.bag_nodes[succ as usize].resolution == NodeResolution::Won
-                                })
-                            } else {
-                                false
-                            }
-                        }
-                        OptimisticActivationKind::NovelActivation => {
-                            succ_key.is_some_and(|key| !self.bag_map.contains_key(&key))
-                        }
-                    };
-                    valid.then_some(OptimisticRepairResolution {
-                        slot,
-                        placement,
-                        succ_key,
-                        succ_id,
-                        activation_kind: kind,
-                        scanned: proposal.scanned,
-                    })
-                });
-
-        if replacement.is_none() {
+        self.optimistic_repair_candidates_scanned += proposal.scanned;
+        let mut replacement = proposal.replacement;
+        // Earlier commits may have interned a proposed target. A failed search
+        // stays failed because losing states cannot become live again.
+        if let Some(choice) = replacement
+            && self.repair_kind(piece.optimistic_children[choice.slot as usize].target)
+                != Some(choice.kind)
+        {
             self.search.optimistic_repair_proposals_revalidated += 1;
-            replacement = self.resolve_optimistic_repair_replacement(piece_id);
+            let retry = self.propose_repair(piece_id);
+            self.optimistic_repair_candidates_scanned += retry.scanned;
+            replacement = retry.replacement;
         }
 
-        self.optimistic_repair_candidates_scanned += proposal.scanned;
-
-        if let Some(replacement) = replacement {
-            if replacement.scanned != proposal.scanned {
-                self.optimistic_repair_candidates_scanned += replacement.scanned;
-            }
-            let succ = replacement
-                .succ_id
-                .or_else(|| {
-                    replacement
-                        .succ_key
-                        .and_then(|key| self.bag_map.get(&key).copied())
-                })
-                .unwrap_or_else(|| {
-                    self.intern_bag(replacement.succ_key.expect("novel repair needs succ key"))
-                });
-            let board = self.piece_nodes[piece_id as usize].key.board;
-            let tetromino = self.piece_nodes[piece_id as usize].key.piece;
-            let piece = &mut self.piece_nodes[piece_id as usize];
-            piece.active_child_slot = Some(replacement.slot);
-            piece.next_repair_cursor = replacement.slot.saturating_add(1);
-            piece.optimistic_exhausted = false;
-            piece.optimistic_children[replacement.slot as usize].target =
-                OptimisticChildTarget::Activated(succ);
+        if let Some(choice) = replacement {
+            self.activate_choice(piece_id, choice, true);
             self.search.optimistic_repairs_succeeded += 1;
-            self.search.optimistic_active_parent_links += 1;
-            self.activate_bag_if_needed(succ);
-            self.increment_optimistic_successor_popularity(succ);
-            self.append_parent_links(succ, &[piece_id]);
-            self.note_ranked_choice(board, tetromino, replacement.placement);
-            self.promote_policy_placement(board, tetromino, replacement.placement, true);
-            match replacement.activation_kind {
-                OptimisticActivationKind::ActivatedReuse | OptimisticActivationKind::KnownReuse => {
-                    self.search.optimistic_reuse_activations += 1;
-                    self.search.optimistic_repairs_reusing_known_successor += 1;
-                }
-                OptimisticActivationKind::NovelActivation => {
-                    self.search.optimistic_novel_activations += 1;
-                    self.search.optimistic_repairs_forcing_novel_activation += 1;
-                }
+            if choice.kind == OptimisticActivationKind::NovelActivation {
+                self.search.optimistic_repairs_forcing_novel_activation += 1;
+            } else {
+                self.search.optimistic_repairs_reusing_known_successor += 1;
             }
         } else {
             let piece = &mut self.piece_nodes[piece_id as usize];
             piece.active_child_slot = None;
             piece.next_repair_cursor = 0;
-            piece.optimistic_exhausted = true;
             self.search.optimistic_repairs_failed += 1;
             self.kill_piece(piece_id);
+        }
+    }
+
+    /// Commit one validated move, including its reverse link and all usage counts.
+    fn activate_choice(&mut self, piece_id: PieceNodeId, choice: OptimisticChoice, repair: bool) {
+        let slot = choice.slot;
+        let child = self.piece_nodes[piece_id as usize].optimistic_children[slot as usize];
+        let succ = match child.target {
+            OptimisticChildTarget::Activated(id) => id,
+            OptimisticChildTarget::Dormant(key) => self
+                .bag_map
+                .get(&key)
+                .copied()
+                .unwrap_or_else(|| self.intern_bag(key)),
+        };
+        let piece = &mut self.piece_nodes[piece_id as usize];
+        piece.active_child_slot = Some(slot);
+        piece.next_repair_cursor = slot + 1;
+        piece.optimistic_children[slot as usize].target = OptimisticChildTarget::Activated(succ);
+        let key = piece.key;
+        self.activate_bag_if_needed(succ);
+        self.increment_optimistic_successor_popularity(succ);
+        self.append_parent_links(succ, &[piece_id]);
+        self.search.optimistic_active_parent_links += 1;
+        self.note_ranked_choice(key.board, key.piece, child.placement);
+        self.promote_policy_placement(key.board, key.piece, child.placement, repair);
+        if choice.kind == OptimisticActivationKind::NovelActivation {
+            self.search.optimistic_novel_activations += 1;
+        } else {
+            self.search.optimistic_reuse_activations += 1;
         }
     }
 
@@ -2445,67 +2275,17 @@ impl ProofSolver {
                     self.search.optimistic_reorders_using_popularity += 1;
                 }
 
-                let mut active_slot = branch.active_slot;
-                let mut activation_kind = branch.activation_kind;
-                if let Some(slot) = active_slot {
-                    let child = branch.children[slot as usize];
-                    let valid = match activation_kind.expect("active slot implies kind") {
-                        OptimisticActivationKind::ActivatedReuse => self
-                            .bag_map
-                            .get(&child.succ_key)
-                            .copied()
-                            .is_some_and(|succ| self.is_live_and_activated(succ)),
-                        OptimisticActivationKind::KnownReuse => self
-                            .bag_map
-                            .get(&child.succ_key)
-                            .copied()
-                            .is_some_and(|succ| {
-                                self.bag_nodes[succ as usize].resolution == NodeResolution::Won
-                            }),
-                        OptimisticActivationKind::NovelActivation => {
-                            !self.bag_map.contains_key(&child.succ_key)
-                        }
-                    };
-                    if !valid {
+                let mut choice = branch.choice;
+                if let Some(candidate) = choice {
+                    let key = branch.children[candidate.slot as usize].succ_key;
+                    if self.activation_kind(self.bag_map.get(&key).copied()) != Some(candidate.kind)
+                    {
                         self.search.optimistic_expand_proposals_revalidated += 1;
-                        let recomputed = self.choose_optimistic_child(&branch.children);
-                        active_slot = recomputed.map(|(slot, _)| slot);
-                        activation_kind = recomputed.map(|(_, kind)| kind);
+                        choice = self.choose_optimistic_child(&branch.children);
                     }
                 }
-
-                self.piece_nodes[piece_id as usize].active_child_slot = active_slot;
-                self.piece_nodes[piece_id as usize].next_repair_cursor =
-                    active_slot.map_or(0, |slot| slot.saturating_add(1));
-                if let Some(slot) = active_slot {
-                    let child = branch.children[slot as usize];
-                    let succ = if let Some(&known_succ) = self.bag_map.get(&child.succ_key) {
-                        self.activate_bag_if_needed(known_succ);
-                        known_succ
-                    } else {
-                        self.intern_bag(child.succ_key)
-                    };
-                    self.piece_nodes[piece_id as usize].optimistic_children[slot as usize].target =
-                        OptimisticChildTarget::Activated(succ);
-                    self.note_ranked_choice(proposal.key.board, branch.piece, child.placement);
-                    self.promote_policy_placement(
-                        proposal.key.board,
-                        branch.piece,
-                        child.placement,
-                        false,
-                    );
-                    self.append_parent_links(succ, &[piece_id]);
-                    self.search.optimistic_active_parent_links += 1;
-                    self.increment_optimistic_successor_popularity(succ);
-                    match activation_kind.expect("active slot implies kind") {
-                        OptimisticActivationKind::ActivatedReuse
-                        | OptimisticActivationKind::KnownReuse => {
-                            self.search.optimistic_reuse_activations += 1;
-                        }
-                        OptimisticActivationKind::NovelActivation => {
-                            self.search.optimistic_novel_activations += 1;
-                        }
-                    }
+                if let Some(choice) = choice {
+                    self.activate_choice(piece_id, choice, false);
                 } else {
                     self.kill_piece(piece_id);
                 }
@@ -2872,7 +2652,6 @@ impl ProofSolver {
                     optimistic_children: Vec::new(),
                     next_repair_cursor: 1,
                     repair_attempts: 0,
-                    optimistic_exhausted: false,
                     optimistic_repair_pending: false,
                 });
                 bag_nodes[new_bag_id].piece_nodes[branch.piece.index() as usize] =
@@ -3508,7 +3287,6 @@ mod tests {
             optimistic_children: Vec::new(),
             next_repair_cursor: 0,
             repair_attempts: 0,
-            optimistic_exhausted: false,
             optimistic_repair_pending: false,
         }
     }
@@ -4903,10 +4681,12 @@ mod tests {
             let proposal = &proposals[0].branches[0];
             assert_eq!(proposal.children, [children[2], children[1], children[0]]);
             assert!(proposal.popularity_reordered);
-            assert_eq!(proposal.active_slot, Some(0));
             assert_eq!(
-                proposal.activation_kind,
-                Some(OptimisticActivationKind::ActivatedReuse)
+                proposal.choice,
+                Some(OptimisticChoice {
+                    slot: 0,
+                    kind: OptimisticActivationKind::ActivatedReuse,
+                })
             );
         }
         let proposal = solver.compute_optimistic_expand_proposals(batch).remove(0);
@@ -5025,17 +4805,26 @@ mod tests {
         );
         assert_eq!(
             solver.choose_optimistic_child(&children),
-            Some((1, ActivatedReuse))
+            Some(OptimisticChoice {
+                slot: 1,
+                kind: ActivatedReuse
+            })
         );
         solver.kill_bag(active);
         assert_eq!(
             solver.choose_optimistic_child(&children),
-            Some((0, KnownReuse))
+            Some(OptimisticChoice {
+                slot: 0,
+                kind: KnownReuse
+            })
         );
         solver.kill_bag(dormant);
         assert_eq!(
             solver.choose_optimistic_child(&children),
-            Some((2, NovelActivation))
+            Some(OptimisticChoice {
+                slot: 2,
+                kind: NovelActivation
+            })
         );
         assert_eq!(solver.choose_optimistic_child(&children[..2]), None);
         assert_eq!(solver.choose_optimistic_child(&[]), None);
@@ -5254,13 +5043,12 @@ mod tests {
 
         solver.kill_bag(doomed);
         solver.drain_death_queues();
-        let snapshot = solver.optimistic_snapshot();
         let proposal = solver
-            .compute_optimistic_repair_proposals(vec![piece_id], &snapshot)
+            .compute_optimistic_repair_proposals(vec![piece_id])
             .pop()
             .expect("repair proposal should exist");
         assert_eq!(
-            proposal.activation_kind,
+            proposal.replacement.map(|choice| choice.kind),
             Some(OptimisticActivationKind::NovelActivation)
         );
 
@@ -5269,12 +5057,77 @@ mod tests {
         solver.apply_optimistic_repair_proposal(proposal);
 
         assert_eq!(solver.search.optimistic_repair_proposals_revalidated, 1);
+        // The proposal and recheck both inspect two active slots and one fallback.
+        assert_eq!(solver.optimistic_repair_candidates_scanned, 6);
         assert_eq!(solver.search.optimistic_repairs_reusing_known_successor, 1);
         assert_eq!(solver.search.optimistic_repairs_forcing_novel_activation, 0);
         assert_eq!(
             solver.piece_nodes[piece_id as usize].active_child_slot,
             Some(1)
         );
+    }
+
+    #[test]
+    fn stale_expansion_uses_the_remaining_live_move() {
+        let (mut solver, children) = ranked_children_fixture();
+        let stale = solver.intern_bag(children[0].succ_key);
+        let other = solver.intern_bag(children[1].succ_key);
+        let batch = solver.collect_expand_batch();
+        let root = batch
+            .into_iter()
+            .find(|task| task.bag_id == 0)
+            .expect("root");
+        let expansion = solver.compute_expand_results(vec![root]);
+        let proposal = solver
+            .compute_optimistic_expand_proposals(expansion)
+            .remove(0);
+        assert_eq!(proposal.branches[0].choice.expect("first active").slot, 0);
+        solver.kill_bag(stale);
+        solver.apply_optimistic_expand_proposal(proposal);
+        assert_eq!(solver.search.optimistic_expand_proposals_revalidated, 1);
+        assert_eq!(solver.search.optimistic_reuse_activations, 1);
+        assert_eq!(solver.search.optimistic_active_parent_links, 1);
+        assert_eq!(solver.optimistic_child_succ(0, 1), Some(other));
+        assert_eq!(solver.optimistic_successor_popularity[other as usize], 1);
+        assert_eq!(solver.bag_parent_count[stale as usize], 0);
+        assert_eq!(solver.bag_parent_count[other as usize], 1);
+    }
+
+    #[test]
+    fn repairs_skip_known_dead_targets_and_stop_when_exhausted() {
+        let (mut solver, children) = ranked_children_fixture();
+        let key = solver.bag_nodes[0].key;
+        let piece_id = solver.intern_piece(
+            PieceKey {
+                board: key.board,
+                bag: key.bag,
+                piece: TetrisPiece::O,
+            },
+            0,
+        );
+        solver.piece_nodes[piece_id as usize].optimistic_children = children[..2]
+            .iter()
+            .map(|child| OptimisticChild {
+                placement: child.placement,
+                target: OptimisticChildTarget::Dormant(child.succ_key),
+            })
+            .collect();
+        let lost = solver.intern_bag(children[0].succ_key);
+        solver.kill_bag(lost);
+        solver.enqueue_optimistic_repair(piece_id);
+        assert!(solver.process_optimistic_repairs(None));
+        assert_eq!(solver.search.optimistic_repair_proposals_revalidated, 0);
+        assert_eq!(solver.piece_nodes[0].active_child_slot, Some(1));
+        assert_eq!(solver.optimistic_repair_candidates_scanned, 4);
+        let last = solver.bag_map[&children[1].succ_key];
+        solver.kill_bag(last);
+        solver.drain_death_queues();
+        assert!(solver.process_optimistic_repairs(None));
+        assert_eq!(solver.search.optimistic_repairs_failed, 1);
+        assert_eq!(solver.piece_nodes[0].resolution, NodeResolution::Lost);
+        assert_eq!(solver.search.optimistic_active_parent_links, 0);
+        assert_eq!(solver.search.optimistic_repair_proposals_revalidated, 0);
+        assert_eq!(solver.optimistic_repair_candidates_scanned, 8);
     }
 
     #[test]
