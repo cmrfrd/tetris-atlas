@@ -81,7 +81,7 @@ test.describe('Link previews', () => {
   });
 });
 
-test('mobile starts empty and autoplays without loading position data until paused', async ({
+test('mobile autoplays at depth one without loading position data until paused', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -97,7 +97,8 @@ test('mobile starts empty and autoplays without loading position data until paus
   await expect(board).toBeInViewport();
   await expect(board).toHaveAttribute('data-state', '3Z');
   await expect(graph).toHaveAttribute('data-state', '3Z');
-  await expect(graph).toHaveAttribute('data-merged', 'true');
+  await expect(graph).toHaveAttribute('data-depth', '1');
+  await expect(graph.locator('.choice')).toHaveCount(7);
   await expect(button(page, 'Pause to browse')).toBeVisible();
   await expect(board).not.toHaveAttribute('data-state', '3Z');
   expect(requests).toEqual(['/atlas/index.json']);

@@ -13,23 +13,16 @@ export const THREE_DRAWS = {
   emptyBoardStates: 7 + 42 + 195,
 };
 
-export async function openAtlas(page: Page, url = '/') {
+export async function openEmptyBoard(page: Page, url = '/') {
   await page.goto(url);
   await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', '3Z');
-}
-
-/** Use one ring for tests concerned only with the next draw. */
-export async function openEmptyBoard(page: Page, url = '/') {
-  await openAtlas(page, url);
-  await button(page, 'Show 1 draw').click();
-  // Leave the pointer clear of the controls before testing hover or switching to touch.
-  await page.mouse.move(0, 0);
   await expect(page.locator('.choice')).toHaveCount(7);
   await expect(button(page, 'Play')).toBeEnabled();
 }
 
 export async function openJoinedBoard(page: Page) {
-  await openAtlas(page);
+  await openEmptyBoard(page);
+  await button(page, 'Show 3 draws').click();
   for (const piece of 'ISJ') await button(page, 'Play ' + piece).click();
   await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', JOIN_ID);
 }

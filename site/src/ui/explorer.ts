@@ -21,7 +21,7 @@ export class Explorer extends Model {
   navigation = new Navigation();
   error = '';
   speed = 1;
-  drawDepth: DrawDepth = 3;
+  drawDepth: DrawDepth = 1;
   mergePaths = true;
   bagPreview?: Edge;
   playing = true;

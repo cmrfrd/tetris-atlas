@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { button, indexResponse, test } from '../fixtures';
 import { PIECE_COLOR } from '../../../src/ui/tokens';
-import { checkIndexedBoard, openAtlas, openJoinedBoard, JOIN_ID, THREE_DRAWS } from '../board';
+import { checkIndexedBoard, openJoinedBoard, JOIN_ID, THREE_DRAWS } from '../board';
 import {
   neighborhood,
   hoverTarget,
@@ -14,12 +14,11 @@ import {
 } from './support';
 
 test('reduced motion opens Interactive paused on the empty board with a full bag', async ({ page }) => {
-  await openAtlas(page);
-  await expect(button(page, 'Play')).toBeEnabled();
+  await openExplorer(page);
   await expect(button(page, 'Back one piece')).toBeDisabled();
-  await expect(neighborhood(page)).toHaveAttribute('data-depth', '3');
-  await expect(neighborhood(page)).toHaveAttribute('data-merged', 'true');
-  await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
+  await expect(button(page, 'Show 1 draw')).toHaveAttribute('aria-pressed', 'true');
+  await expect(neighborhood(page)).toHaveAttribute('data-depth', '1');
+  await expect(page.locator('.choice[data-direct]')).toHaveCount(7);
   await expect(marker(page)).toHaveAttribute('data-state', start);
   expect(await checkIndexedBoard(page)).toBe(start);
 });

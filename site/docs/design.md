@@ -36,8 +36,8 @@ Base UI owns the open state of help and State ID search so Tab can move
 past a popup as soon as it closes. Escape dismisses help without moving
 focus from the page. From an About link it returns focus to the info button.
 
-**Interactive** opens with three rings and shared paths merged.
-The center matches the well.
+**Interactive** opens at depth one with a single ring of possible next
+draws. The center matches the well.
 One arrow leads to a successor for each piece still available. The arrow
 is a single filled SVG path. Its endpoints use the intersections of the
 line between board centers with the two thumbnail rectangles, leaving

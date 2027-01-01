@@ -139,12 +139,13 @@ System follows your device, including changes while the game is running.
 The viewer remembers an override in this browser when storage is available.
 Switching themes keeps your position, playback and camera intact.
 
-The explorer opens in **Interactive** with three draws visible and
-**Merge paths** on. The first game plays automatically from the empty
+The explorer opens in **Interactive** at **draw depth 1**, showing every
+possible next piece. The first game plays automatically from the empty
 board unless your device requests reduced motion. **Pause** lets you
 choose a draw. **Restart** returns to the empty board and waits for you.
 
-To explore a shared destination, select **Restart** and play **I → S → J**.
+To explore a shared destination, select **Restart**, set **Draw depth**
+to **3** and play **I → S → J**.
 The 24 possible orders for the next three draws lead to just four states
 in the outer ring. Select one to see the six ways to reach it.
 
