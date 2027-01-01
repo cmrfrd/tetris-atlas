@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { initState } from '../src/engine/board';
+import { projectPartition } from '../src/engine/network';
 import { Family } from '../src/engine/family';
 import { available, BAG_ORDER } from '../src/engine/pieces';
 import { choices, continuations } from '../src/engine/player';
@@ -7,6 +8,7 @@ import type { DrawDepth } from '../src/engine/routes';
 import { Session } from '../src/engine/session';
 import { matchesBoard, settle } from '../src/engine/stack';
 import { adjacentBranch, drawLayout } from '../src/ui/draw-layout';
+import { projectRoute } from '../src/ui/network-layout';
 import { loadGame, readGaps, testHost } from './fixture';
 
 const family = Family.decode(readGaps());
@@ -53,6 +55,17 @@ function* firstBagPreviews() {
     game.advance(piece);
   }
 }
+
+test('the inset follows every exact branch, including converging paths and the refill', () => {
+  for (const { node, next } of firstBagPreviews()) {
+    const { branches } = drawLayout(node, next, 3, 840, 540);
+    for (const { path } of branches) {
+      const links = projectRoute(projectPartition(node.state), path);
+      expect(links.map(({ piece }) => piece)).toEqual(path.map(({ piece }) => piece));
+      expect(links.map(({ to }) => to)).toEqual(path.map(({ after }) => projectPartition(after)));
+    }
+  }
+});
 
 test('arrows reach every drawn path and never skip a forced draw or a bag refill', () => {
   for (const { node, next } of firstBagPreviews()) {

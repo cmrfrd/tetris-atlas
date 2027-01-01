@@ -5,6 +5,7 @@ import { classOf, cycle, GROUPS } from '../engine/network';
 import { AtlasView } from './atlas-view';
 import { stateLabel } from './state-info';
 import { Camera, GraphCamera } from './camera';
+import { FamilyZoom } from './family-zoom';
 import { Overview } from './overview';
 import { Silhouette } from './graphics';
 import { NetworkTip } from './network-tip';
@@ -34,6 +35,7 @@ export class Network extends Component {
         <Surface />
         {interactive && scene && <AtlasView />}
         {(zoomed || interactive) && <Overview />}
+        {scene && <FamilyZoom />}
       </div>
     );
   }
@@ -146,15 +148,15 @@ function Choices() {
   const { detail } = Camera.get();
   const { preview: onHover, links } = NetworkFocus.get();
   const { preview, step, follow, canDraw } = Explorer.get();
-  const { scene, archive } = Navigation.get();
-  if (!scene) return null;
+  const { displayed, archive } = Navigation.get();
+  if (!displayed) return null;
   return (
     <g className="outgoing" fill="none">
-      {scene.current.edges.map((edge) => {
+      {displayed.current.edges.map((edge) => {
         const { link, arrow } = links.get(edge.piece)!;
         const to = link.to;
         const destination = diagram.dots[to]!;
-        const selected = scene.selected === edge;
+        const selected = displayed.selected === edge;
         const color = PIECE_COLOR[edge.piece];
         const activate = (inspect: boolean) => {
           if (!inspect) step(edge.piece);
@@ -189,7 +191,7 @@ function Choices() {
               }
             }}
           >
-            <path className="ink arrow" d={arrow(selected)} fill={color} />
+            <path className="ink arrow" d={arrow(selected).d} fill={color} />
             <path className="hit" d={link.d} stroke="transparent" strokeWidth="11" />
             <rect
               x={destination.x - HIT_RADIUS}
@@ -198,31 +200,25 @@ function Choices() {
               height={2 * HIT_RADIUS}
               fill="transparent"
             />
-            <circle
-              cx={destination.x}
-              cy={destination.y}
-              r={destination.refill ? 9 : 8}
-              fill={color}
-            />
-            {detail !== 'overview' && (
-              <g
-                className="choice-label"
-                transform={`translate(${destination.x} ${destination.y})`}
-              >
-                {detail === 'boards' ? (
-                  <Silhouette size={13} placement={edge} phase="settled" />
-                ) : (
-                  <text
-                    fill="var(--ink)"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize="9"
-                  >
-                    {edge.piece}
-                  </text>
-                )}
-              </g>
-            )}
+            <g className="endpoint" transform={`translate(${destination.x} ${destination.y})`}>
+              <circle r={destination.refill ? 9 : 8} fill={color} />
+              {detail !== 'overview' && (
+                <g className="choice-label">
+                  {detail === 'boards' ? (
+                    <Silhouette size={13} placement={edge} phase="settled" />
+                  ) : (
+                    <text
+                      fill="var(--ink)"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize="9"
+                    >
+                      {edge.piece}
+                    </text>
+                  )}
+                </g>
+              )}
+            </g>
           </g>
         );
       })}
@@ -230,40 +226,40 @@ function Choices() {
   );
 }
 
-/** The only live marker follows the falling piece, above every other layer. */
+/** Only the live game animates along an edge. An indexed visit stays on its own dot. */
 function Location() {
   const { active, links, preview: onHover } = NetworkFocus.get();
   const { listen, inspectCurrent } = Explorer.get();
-  const { scene } = Navigation.get();
+  const { displayed } = Navigation.get();
   const marker = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
-    if (!scene) return;
+    if (!displayed) return;
     const el = marker.current!;
-    if (!scene.selected) {
+    if (displayed.source === 'index' || !displayed.selected) {
       const { x, y } = diagram.dots[active]!;
       el.setAttribute('transform', `translate(${x} ${y})`);
       return;
     }
-    const { point } = links.get(scene.selected.piece)!;
+    const { point } = links.get(displayed.selected.piece)!;
     return listen((_, t) => {
       const { x, y } = point(t);
       el.setAttribute('transform', `translate(${x} ${y})`);
     });
-  }, [scene, listen, links, active]);
-  if (!scene) return null;
+  }, [displayed, listen, links, active]);
+  if (!displayed) return null;
   return (
     <g
       className="marker"
       ref={marker}
       data-current={active}
-      data-state={scene.current.id}
+      data-state={displayed.current.id}
       aria-label="Current position"
-      aria-description={`Inspect current board · ${stateLabel(scene.current.id, scene.current.state.board)}`}
+      aria-description={`Inspect current board · ${stateLabel(displayed.current.id, displayed.current.state.board)}`}
       role="img"
       onPointerMove={(event) => {
         // A moving marker can cross a parked pointer without a hover request.
         if (event.pointerType === 'touch' || event.buttons) return;
-        onHover({ group: active, current: scene.current, x: event.clientX, y: event.clientY });
+        onHover({ group: active, current: displayed.current, x: event.clientX, y: event.clientY });
       }}
       onPointerLeave={() => onHover()}
       onClick={(event) => {

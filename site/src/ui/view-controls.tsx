@@ -6,6 +6,7 @@ import { Navigation } from './navigation';
 import { Help } from './help';
 import { NetworkLegend } from './network-legend';
 import { PERIOD } from './network-layout';
+import { InteractivePreview } from './overview';
 
 function InteractiveGuide() {
   const { archive } = Navigation.get();
@@ -17,11 +18,12 @@ function InteractiveGuide() {
       </p>
       <p>
         Draw depth shows up to three draws ahead. Pick a board to follow its path. Back undoes one
-        draw at a time in a live game.
+        draw at a time in a live game. At depths 2 and 3, paths that reach the same state merge by
+        default.
       </p>
       <p>
-        Tab into the diagram. Use ← and → to switch pieces, ↑ to go back one level and ↓ to
-        preview the next draw. Press Enter or Space to follow the path.
+        Tab into the diagram. Use ← and → to switch pieces, ↑ to go back one level and ↓ to preview
+        the next draw. Press Enter or Space to follow the path.
       </p>
       {archive && (
         <p>
@@ -29,7 +31,10 @@ function InteractiveGuide() {
           selection.
         </p>
       )}
-      <p>Select Network or press Escape to see the whole graph.</p>
+      <p>
+        Hover over a landing or focus it to trace its draws on the small map. Network shows the same
+        position in its family. Escape returns to the paused game in Network.
+      </p>
     </>
   );
 }
@@ -48,8 +53,9 @@ function NetworkGuide() {
         highlight every spoke with that class.
       </p>
       <p>
-        Hover over the marker for the board and State ID. Select it to open Interactive. The bold
-        arrow follows the falling piece.
+        The marker shows the current board’s family. Hover for its State ID. The small diagram under
+        Interactive previews the next landings. Select it or the marker to open that board. Scroll
+        out in Interactive to return to the map.
       </p>
       <p>
         Zoom in to read the bag and class of each of the {PARTITIONS} dots, then closer for board
@@ -72,23 +78,33 @@ function NetworkGuide() {
 
 export function ViewControls() {
   const { inspectCurrent } = Explorer.get();
-  const { interactive, close } = Navigation.get();
+  const { interactive, showNetwork, browsing } = Navigation.get();
   const title = interactive ? 'Reading the interactive view' : 'Reading the network';
   return (
     <div className="view-controls">
       <Action
         className="view-switch"
+        waitForMove
         aria-label={interactive ? 'Network view' : 'Interactive'}
-        hint={interactive ? 'Show Network · Esc' : 'Explore the current board and its next moves'}
-        onClick={interactive ? close : inspectCurrent}
+        hint={
+          interactive
+            ? browsing
+              ? 'Show this board in Network'
+              : 'Show Network · Esc'
+            : 'Explore the current board and its next moves'
+        }
+        onClick={interactive ? showNetwork : inspectCurrent}
       >
         {interactive ? <Waypoints /> : <MousePointerClick />}
         {interactive ? 'Network' : 'Interactive'}
+        {!interactive && <InteractivePreview />}
       </Action>
       <Help key={title} title={title} kind="view">
         {interactive ? <InteractiveGuide /> : <NetworkGuide />}
         {!interactive && (
-          <p className="keys">Space · Play or pause &nbsp; ← · Back &nbsp; → · Draw a random piece</p>
+          <p className="keys">
+            Space · Play or pause &nbsp; ← · Back &nbsp; → · Draw a random piece
+          </p>
         )}
       </Help>
     </div>

@@ -7,6 +7,7 @@ import {
   network,
   nextSamples,
   openExplorer,
+  outlinedSpokes,
   standalone,
   start,
 } from './support';
@@ -45,6 +46,7 @@ test('tap a colored destination and return from inspection on a narrow screen', 
   await button(page, 'Restart').tap();
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
   await button(page, 'Network view').tap();
+  const preview = button(page, 'Interactive').locator('.interactive-preview');
   for (const [width, height] of [
     [320, 568],
     [375, 667],
@@ -52,6 +54,10 @@ test('tap a colored destination and return from inspection on a narrow screen', 
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
+    await expect(preview).toBeInViewport({ ratio: 0.99 });
+    await preview.tap();
+    await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+    await button(page, 'Network view').tap();
     await button(page, 'Reading the network').tap();
     const legend = page.getByRole('dialog', { name: 'Reading the network' });
     await expect(legend).toBeInViewport({ ratio: 0.99 });
@@ -70,7 +76,11 @@ test('tap a colored destination and return from inspection on a narrow screen', 
   const spoke = page.locator('.atlas .spoke[data-draw="2"] .class-target');
   expect((await spoke.boundingBox())!.width).toBeGreaterThanOrEqual(24);
   await spoke.tap();
-  await expect(page.locator('.class-set:hover .spoke text')).toHaveText(Array(7).fill('4'));
+  await expect.poll(() => outlinedSpokes(page)).toEqual([2, 7, 12, 17, 22, 27, 32]);
+  await page.locator('.atlas .spoke[data-draw="4"] .class-target').tap();
+  await expect.poll(() => outlinedSpokes(page)).toEqual([4, 9, 14, 19, 24, 29, 34]);
+  await page.locator('h1').tap();
+  await expect.poll(() => outlinedSpokes(page)).toEqual([]);
   await expect(marker(page)).toHaveAttribute('data-state', start);
   await expect(world).toHaveAttribute('transform', fit);
   const selected = page.locator('.outgoing [data-piece="I"]');

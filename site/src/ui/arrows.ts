@@ -9,5 +9,5 @@ export function arrow(start: number, end: number, selected: boolean) {
   const head = Math.min(TIP_RADIUS, length * 0.7);
   const radius = Math.min(selected ? 2.6 : 1.8, head * 0.55);
   const d = `M${start},${-radius}H${base}V${-head}L${end},0L${base},${head}V${radius}H${start}Z`;
-  return { d, base };
+  return { d, base, head, radius };
 }

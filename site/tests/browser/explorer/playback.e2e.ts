@@ -3,7 +3,7 @@ import { button, test } from '../fixtures';
 import { stateId } from '../../../src/engine/state-id';
 import { BAG_ORDER } from '../../../src/engine/pieces';
 import { RETURN_TO_EMPTY } from '../../fixture';
-import { checkIndexedBoard } from '../board';
+import { checkIndexedBoard, OPENING_ID } from '../board';
 import {
   neighborhood,
   firstBag,
@@ -41,7 +41,10 @@ test('a failed draw disables both diagrams and shortcuts until reload', async ({
   await failure.dispose();
   await button(page, 'Reload').click();
   await expect(button(page, 'Step forward')).toBeEnabled();
-  await expect(page.locator('.choice[aria-disabled=false]')).toHaveCount(7);
+  await expect(neighborhood(page)).toHaveAttribute('data-state', OPENING_ID);
+  await button(page, 'Restart').click();
+  await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+  await expect(page.locator('.choice[data-direct][aria-disabled=false]')).toHaveCount(7);
   await button(page, 'Play I').click();
   await expect(neighborhood(page)).toHaveAttribute('data-state', '297X');
 });
@@ -157,9 +160,7 @@ test('Step forward highlights only the sampled piece during the fall and after l
 
 test('animated playback pauses, steps and restarts without leaving a trail', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
-  await expect(marker(page)).toHaveCount(1);
-  await button(page, 'Pause').click();
+  await openExplorer(page);
   const home = await marker(page).getAttribute('data-state');
   for (let n = 0; n < 3; n++) await button(page, 'Speed up').click();
   await button(page, 'Play').click();

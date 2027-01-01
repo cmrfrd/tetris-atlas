@@ -2,6 +2,8 @@ import { expect, test, vi } from 'bun:test';
 import { Archive, vertex, type RecordNode } from '../src/engine/archive';
 import { projectPartition } from '../src/engine/network';
 import { BAG_ORDER } from '../src/engine/pieces';
+import { draw } from '../src/engine/board';
+import { placement } from '../src/engine/routes';
 import { settle } from '../src/engine/stack';
 import { Navigation } from '../src/ui/navigation';
 import { first, singlePosition } from './graph-fixture';
@@ -151,6 +153,7 @@ test('Retry commits the original landing, colors and selection exactly once', as
   open.mockResolvedValueOnce(undefined).mockResolvedValueOnce(child);
   await nav.follow([edge]);
   expect(nav.failure?.message).toBe('Couldn’t open that position.');
+  expect(nav.arrival).toBeUndefined();
   expect(nav.displayed).toBe(parent);
   expect(nav.awaitingPosition).toBe(false);
   await nav.retry();
@@ -159,11 +162,13 @@ test('Retry commits the original landing, colors and selection exactly once', as
   expect(nav.displayed?.current.id).toBe(edge.to);
   expect(nav.displayed?.stack).toEqual(settle(parent.stack, edge));
   expect(nav.displayed?.lastDraw).toBe(edge.piece);
+  expect(nav.arrival).toEqual({ direction: 'forward', draws: [edge.piece] });
   expect(nav.ordinal).toBe(child.index);
 
   nav.back();
   await nav.set();
   expect(nav.displayed?.current).toBe(parent.current);
+  expect(nav.arrival).toEqual({ direction: 'back', draws: [edge.piece] });
   expect(nav.displayed?.selected).toBe(edge);
   expect(nav.displayed?.stack).toBe(parent.stack);
   nav.back();
@@ -192,27 +197,103 @@ test('only successful visits consume one of the 32 history slots', async () => {
   expect(nav.failure).toBeUndefined();
   expect(nav.canBack).toBe(false);
   expect(nav.displayed?.source).toBe('index');
+  const oldest = nav.displayed;
+  nav.back();
+  expect(nav.displayed).toBe(oldest);
+  expect(nav.canBack).toBe(false);
   expect(open).toHaveBeenCalledTimes(34);
 });
 
-test('a failed network jump retries without inventing a previous inspected board', async () => {
+test('a failed network jump waits for a verified board before changing view or history', async () => {
   const { nav, open } = fixture();
   nav.close();
   expect(nav.interactive).toBe(false);
   open.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(child);
   const pending = nav.inspect({ group: child.group, index: child.index });
-  expect(nav.interactive).toBe(true);
+  expect(nav.interactive).toBe(false);
   expect(nav.canBack).toBe(true);
   expect(nav.browsing).toBe(true);
   await pending;
   expect(nav.displayed).toBe(nav.scene);
   expect(nav.browsing).toBe(false);
-  await nav.retry();
-  expect(nav.displayed?.current.id).toBe(child.id);
+  expect(nav.interactive).toBe(false);
   expect(nav.canBack).toBe(false);
-  nav.close();
+  await nav.retry();
+  expect(nav.interactive).toBe(true);
+  expect(nav.displayed?.current.id).toBe(child.id);
+  expect(nav.canBack).toBe(true);
+  nav.back();
   expect(nav.displayed).toBe(nav.scene);
   expect(nav.browsing).toBe(false);
+});
+
+test('changing views retains the confirmed visit, its history and next draw without reads', async () => {
+  const { nav, open } = fixture();
+  const live = nav.displayed;
+  await nav.inspect(address);
+  const selected = nav.displayed!.current.edges[0]!;
+  nav.select(selected);
+  const parent = nav.displayed;
+  for (let n = 0; n < 3; n++) {
+    nav.showNetwork();
+    expect(nav.displayed).toBe(parent);
+    nav.showInteractive();
+    expect(nav.displayed?.selected).toBe(selected);
+  }
+  expect(open).toHaveBeenCalledTimes(1);
+  nav.showNetwork();
+  open.mockResolvedValueOnce(child);
+  await nav.follow([edge]);
+  expect(nav.interactive).toBe(false);
+  expect(nav.displayed?.current.id).toBe(child.id);
+  expect(nav.ordinal).toBe(child.index);
+  nav.showInteractive();
+  nav.back();
+  expect(nav.displayed?.current).toBe(parent?.current);
+  expect(nav.displayed?.selected).toBe(edge);
+  nav.back();
+  expect(nav.displayed).toBe(live);
+  expect(nav.canBack).toBe(false);
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
+test('switching to Network cancels an in-flight visit and discards even a successful late reply', async () => {
+  const { nav, open } = fixture();
+  expect(nav.interactive).toBe(true);
+  const live = nav.displayed;
+  const gate = Promise.withResolvers<RecordNode>();
+  open.mockReturnValueOnce(gate.promise);
+  const visit = nav.inspect(child);
+  expect(nav.pending).toBe('inspect');
+  nav.showNetwork();
+  expect(open.mock.calls[0]![1].aborted).toBe(true);
+  expect(nav.pending).toBeUndefined();
+  gate.resolve(child);
+  await visit;
+  expect(nav.interactive).toBe(false);
+  expect(nav.displayed).toBe(live);
+  expect(nav.canBack).toBe(false);
+});
+
+test('a cancelled family lookup cannot reopen the inspector or replace its current visit', async () => {
+  const { nav, open } = fixture();
+  await nav.inspect(address);
+  const parent = nav.displayed;
+  nav.showNetwork();
+  const gate = Promise.withResolvers<RecordNode>();
+  open.mockReturnValueOnce(gate.promise);
+  const pending = nav.inspect(child);
+  expect(nav.interactive).toBe(false);
+  nav.showInteractive();
+  expect(open.mock.calls.at(-1)![1].aborted).toBe(true);
+  nav.showNetwork();
+  gate.resolve(child);
+  await pending;
+  expect(nav.interactive).toBe(false);
+  expect(nav.displayed).toBe(parent);
+  expect(nav.pending).toBeUndefined();
+  nav.back();
+  expect(nav.displayed).toBe(nav.scene);
 });
 
 test('a later State ID wins over a stale failure and searching the confirmed ID is free', async () => {
@@ -231,6 +312,7 @@ test('a later State ID wins over a stale failure and searching the confirmed ID 
   await old;
   expect(nav.failure).toBeUndefined();
   const confirmed = nav.displayed;
+  expect(nav.interactive).toBe(true);
   expect(confirmed?.current.id).toBe(child.id);
   expect(await nav.search(structuredClone(child.state))).toBe(true);
   expect(nav.displayed).toBe(confirmed);
@@ -259,14 +341,14 @@ test('abandoning a search cannot abort a newer inspection or leave a stale error
   expect(nav.failure).toBeUndefined();
 });
 
-test('closing Interactive drops the history and rejects a late reply, even after reopening', async () => {
+test('Escape drops the history and rejects a late reply, even after reopening', async () => {
   const { nav, open } = fixture();
   await nav.inspect(address);
   const gate = Promise.withResolvers<RecordNode>();
   open.mockReturnValueOnce(gate.promise);
   const lookup = nav.follow([edge]);
   nav.close();
-  nav.reset(true);
+  nav.showInteractive();
   gate.resolve(child);
   await lookup;
   expect(nav.interactive).toBe(true);
@@ -531,16 +613,16 @@ test('an inspected preview is local to its board and cannot change the live sele
   expect(nav.displayed?.selected).toBe(edge);
 });
 
-test('closing Interactive aborts a speculative read without opening a position', async () => {
+test('switching to Network aborts a speculative read without opening a position', async () => {
   const { nav, archive } = fixture();
   const lookup = vi.spyOn(archive, 'at');
   const preview = nav.reader!.prefetch(address);
   const request = lookup.mock.calls[0]![2]!;
   const signal = request instanceof AbortSignal ? request : request.signal!;
   expect(signal.aborted).toBe(false);
-  nav.reset(true);
+  nav.showInteractive();
   expect(signal.aborted).toBe(false);
-  nav.close();
+  nav.showNetwork();
   expect(signal.aborted).toBe(true);
   expect(await preview).toBeUndefined();
   expect(nav.displayed).toBe(nav.scene);
@@ -560,13 +642,67 @@ test('a live index error stays with that board and does not cover an inspected v
   expect(nav.liveIssue).toBe('This position is missing from the index.');
 });
 
+test('confirmed draws and visits keep their direction through previews and delayed replies', async () => {
+  const { nav, open } = fixture();
+  expect(nav.arrival).toBeUndefined();
+  nav.install({ source: 'live', current: child, stack, canUndo: true }, child.index, undefined, {
+    direction: 'forward',
+    draws: [edge.piece],
+  });
+  expect(nav.arrival).toEqual({ direction: 'forward', draws: [edge.piece] });
+  nav.install({ source: 'live', current: root, stack: [], canUndo: false }, root.index);
+  expect(nav.arrival).toBeUndefined();
+
+  const gate = Promise.withResolvers<RecordNode>();
+  open.mockReturnValueOnce(gate.promise);
+  const pending = nav.follow([edge]);
+  expect(nav.arrival).toBeUndefined();
+  gate.resolve(child);
+  await pending;
+  expect(nav.arrival).toEqual({ direction: 'forward', draws: [edge.piece] });
+  nav.install({ source: 'live', current: root, stack: [], canUndo: false }, 0, undefined, {
+    direction: 'forward',
+    draws: ['T', 'S'],
+  });
+  expect(nav.arrival).toEqual({ direction: 'forward', draws: [edge.piece] });
+  nav.back();
+  expect(nav.arrival).toEqual({ direction: 'back', draws: [edge.piece] });
+});
+
+test('Back retraces the exact indexed route even after exploring a different position', async () => {
+  const { nav, open } = fixture();
+  const second = root.edges[1]!;
+  const next = placement(child.id, draw(child.state, second.piece)!, second.move);
+  const path = [edge, next];
+  const draws = path.map((e) => e.piece);
+  open.mockResolvedValueOnce({
+    ...child,
+    id: next.to,
+    state: next.after,
+    group: projectPartition(next.after),
+    depth: 2,
+  });
+  await nav.follow(path);
+  expect(nav.arrival).toEqual({ direction: 'forward', draws });
+  const route = nav.displayed;
+  await nav.inspect(address);
+  expect(nav.arrival).toBeUndefined();
+  nav.back();
+  expect(nav.displayed).toBe(route);
+  expect(nav.arrival).toBeUndefined();
+  nav.back();
+  expect(nav.displayed).toBe(nav.scene);
+  expect(nav.arrival).toEqual({ direction: 'back', draws });
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
 test('a late worker reply updates the suspended game without replacing the inspection', async () => {
   const { nav } = fixture();
   nav.close();
   await nav.inspect(address);
   const shown = nav.displayed;
-  expect(nav.canBack).toBe(false);
-  nav.back();
+  expect(nav.canBack).toBe(true);
+  nav.showNetwork();
   expect(nav.displayed).toBe(shown);
 
   const live = { source: 'live' as const, current: child, stack, canUndo: true };
@@ -575,8 +711,8 @@ test('a late worker reply updates the suspended game without replacing the inspe
   expect(nav.displayed).toBe(shown);
   expect(nav.scene).toBe(live);
   expect(nav.ordinal).toBe(0);
-  expect(nav.canBack).toBe(false);
-  nav.close();
+  expect(nav.canBack).toBe(true);
+  nav.back();
   expect(nav.displayed).toBe(live);
   expect(nav.ordinal).toBe(child.index);
   expect(nav.canBack).toBe(true);

@@ -1,6 +1,34 @@
 import { expect, type Page } from '@playwright/test';
 import { available } from '../../src/engine/pieces';
 import { stateFromId } from '../../src/engine/state-id';
+import { button } from './fixtures';
+
+// This is the demonstrated position after I → S → J, independent of the runtime defaults.
+export const OPENING_ID = '4MKPH5S';
+
+// Counts exclude the current board. Every full bag has the same number of
+// ordered prefixes. How many states they share depends on the starting board.
+export const THREE_DRAWS = {
+  fullBagPaths: 7 + 42 + 210,
+  emptyBoardStates: 7 + 42 + 195,
+};
+
+export async function openAtlas(page: Page, url = '/') {
+  await page.goto(url);
+  await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', OPENING_ID);
+}
+
+/** Tests starting from a fresh bag use the same reset and depth controls as visitors. */
+export async function openEmptyBoard(page: Page, url = '/') {
+  await openAtlas(page, url);
+  await button(page, 'Show 1 draw').click();
+  await button(page, 'Restart').click();
+  // Leave the pointer clear of the controls before testing hover or switching to touch.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', '3Z');
+  await expect(page.locator('.choice')).toHaveCount(7);
+  await expect(button(page, 'Play')).toBeEnabled();
+}
 
 /** Read the actual paint, ignoring the translucent landing preview and
  * the four spawn rows. The archive permits at most twelve occupied rows. */

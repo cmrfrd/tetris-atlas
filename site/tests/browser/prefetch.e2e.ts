@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { button, enabledPosition, holdRequests, setConnection, test, waitForLayer } from './fixtures';
-import { checkIndexedBoard } from './board';
+import { checkIndexedBoard, openEmptyBoard, THREE_DRAWS } from './board';
 
 const bundles = '**/atlas/layer-*.bin';
 const directories = '**/atlas/pages-*.bin';
@@ -8,12 +8,7 @@ const choice = (page: Page, path: string) => page.locator(`.choice[data-path="${
 
 async function paused(page: Page, connection?: { saveData: boolean; effectiveType: string }) {
   await setConnection(page, connection);
-  await page.goto('/');
-  // The controls mount before the game worker delivers its first scene.
-  await expect(page.locator('#board'), 'first game scene').toHaveAttribute('data-state', /.+/);
-  await expect(button(page, 'Restart')).toBeEnabled();
-  if (await page.evaluate(() => !matchMedia('(prefers-reduced-motion: reduce)').matches))
-    await button(page, 'Restart').click();
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   const files: string[] = [];
   page.on('request', (request) => {
@@ -97,7 +92,7 @@ test('prefetch follows just the aimed depth-three landing and works offline afte
 }) => {
   const files = await paused(page);
   await button(page, 'Show 3 draws').click();
-  await expect(page.locator('.choice')).toHaveCount(259);
+  await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
   const branch = choice(page, 'IJL');
   const target = await branch.getAttribute('data-target');
   await Promise.all([waitForLayer(page), branch.focus()]);

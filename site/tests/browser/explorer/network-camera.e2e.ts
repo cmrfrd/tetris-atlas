@@ -102,6 +102,8 @@ test(
     await button(page, 'Network view').click();
     await expect(page.locator('.atlas .cycle-guide')).toBeVisible();
     await expect(page.locator('.atlas .spoke[data-preview]')).toHaveCount(0);
+    await expect(marker(page)).toHaveAttribute('data-state', '9CQZ');
+    await page.keyboard.press('Escape');
     await expect(marker(page)).toHaveAttribute('data-state', start);
     for (const { piece, columns, remaining } of firstBag) {
       await page.keyboard.press(piece);

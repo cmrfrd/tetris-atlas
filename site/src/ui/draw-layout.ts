@@ -4,6 +4,7 @@ const TURN = 2 * Math.PI;
 const RADII = { 1: [1], 2: [0.48, 1], 3: [0.32, 0.64, 1] };
 
 interface Point {
+  angle: number;
   x: number;
   y: number;
   size: number;
@@ -36,7 +37,7 @@ export function adjacentBranch(branches: Branch[], current: Branch, key: string)
  * wrapping around the center, including when that draw refills the bag. */
 export function drawLayout(
   node: Vertex,
-  replies: ReadonlyMap<string, Edge[]>,
+  replies: ReadonlyMap<string, Edge[]> | undefined,
   depth: DrawDepth,
   width: number,
   height: number,
@@ -50,6 +51,7 @@ export function drawLayout(
   const radiusY = single ? spacing : Math.min(height * 0.435, width * 0.62);
   const gap = Math.min(radiusX, radiusY) / depth;
   const root = {
+    angle: 0,
     x: 0,
     y: 0,
     size: single ? Math.min(130, spacing * 0.57 * scale) : Math.min(112, gap * 0.72),
@@ -67,6 +69,7 @@ export function drawLayout(
     edges.forEach((edge, i) => {
       const theta = angle + (i + 0.5) * pitch;
       const branch: Branch = {
+        angle: theta,
         parent: parent ?? root,
         edge,
         path: [...(parent?.path ?? []), edge],
@@ -76,7 +79,7 @@ export function drawLayout(
         size,
       };
       branches.push(branch);
-      const next = replies.get(edge.to);
+      const next = replies?.get(edge.to);
       if (next && level + 1 < depth) {
         const sector = Math.min(pitch, Math.PI / 2);
         visit(next, branch, theta - sector / 2, sector);
@@ -84,5 +87,5 @@ export function drawLayout(
     });
   }
   visit(node.edges, undefined, -Math.PI / 2 - Math.PI / node.edges.length, TURN);
-  return { root, branches };
+  return { root, branches, radiusX, radiusY, gap, radii: RADII[depth] };
 }

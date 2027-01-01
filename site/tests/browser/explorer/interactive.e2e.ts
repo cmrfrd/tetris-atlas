@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { button, indexResponse, test } from '../fixtures';
 import { PIECE_COLOR } from '../../../src/ui/tokens';
-import { checkIndexedBoard } from '../board';
+import { checkIndexedBoard, openAtlas, OPENING_ID, THREE_DRAWS } from '../board';
 import {
   neighborhood,
   hoverTarget,
@@ -10,9 +10,31 @@ import {
   openNetwork,
   standalone,
   start,
+  tabKey,
 } from './support';
 
-test('Interactive opens on the empty board with one action per legal draw', async ({ page }) => {
+test('Interactive opens paused at the shared destinations with real draw history', async ({ page }) => {
+  await openAtlas(page);
+  const graph = neighborhood(page);
+  await expect(graph).toHaveAttribute('data-depth', '3');
+  await expect(graph).toHaveAttribute('data-merged', 'true');
+  await expect(button(page, 'Play')).toBeEnabled();
+  await expect(page.locator('.bag-name')).toHaveText('L O T Z');
+  await expect(graph.locator('.choice[data-direct]')).toHaveCount(4);
+  await expect(graph.locator('.choice[data-paths="2"]')).toHaveCount(6);
+  await expect(graph.locator('.choice[data-paths="6"]')).toHaveCount(4);
+  await expect(page.locator('iframe, .draw-motion')).toHaveCount(0);
+  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
+  for (const id of ['KPH7S', '297X', start]) {
+    await button(page, 'Back one piece').click();
+    await expect(graph).toHaveAttribute('data-state', id);
+    expect(await checkIndexedBoard(page)).toBe(id);
+  }
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+  await expect(button(page, 'Show 3 draws')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Restart returns to the empty board with one action per legal draw', async ({ page }) => {
   await openExplorer(page);
   const header = page.locator('header');
   await expect(header.getByRole('button')).toHaveCount(2);
@@ -79,7 +101,7 @@ test('offline file works without a network or a position archive', async ({ page
   await expect(button(page, 'Copy state ID')).toHaveText('3Z');
   await expect(page.locator('.board-residue')).toHaveText('0 ≡ 0 (mod 10)');
   await button(page, 'Show 3 draws').click();
-  await expect(page.locator('.choice')).toHaveCount(259);
+  await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
   await button(page, 'Play').click();
   await expect(neighborhood(page)).not.toHaveAttribute('data-state', start);
   await button(page, 'Pause').click();
@@ -87,7 +109,7 @@ test('offline file works without a network or a position archive', async ({ page
   await expect(page.locator('.choice').last()).toHaveAttribute('data-path', /^.{3}$/);
   await button(page, 'Restart').click();
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
-  await expect(page.locator('.choice')).toHaveCount(259);
+  await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
   await button(page, 'Network view').click();
   const old = await marker(page).getAttribute('data-state');
   await page.keyboard.press('J');
@@ -237,7 +259,10 @@ test(
   },
 );
 
-test('choosing a successor highlights its board without outlining the arrow', async ({ page }) => {
+test('choosing a successor highlights its board without outlining the arrow', async ({
+  page,
+  browserName,
+}) => {
   await openExplorer(page);
 
   const choice = page.locator('.choice[data-piece="J"]');
@@ -256,8 +281,10 @@ test('choosing a successor highlights its board without outlining the arrow', as
   const next = page.locator('.choice').first();
   await page.mouse.move(0, 0);
   await next.focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Shift+Tab');
+  const tab = await tabKey(page, browserName);
+  await page.keyboard.press(tab);
+  await expect(button(page, 'Return to graph')).toBeFocused();
+  await page.keyboard.press('Shift+' + tab);
   await expect(next).toBeFocused();
   await expect(next).toHaveCSS('outline-style', 'none');
   await expect(next.locator('.cutout')).not.toHaveCSS('fill', inactive);

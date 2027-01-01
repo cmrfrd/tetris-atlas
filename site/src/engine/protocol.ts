@@ -1,9 +1,9 @@
 import type { Piece } from './pieces';
 import type { DrawDepth, Edge, Vertex } from './routes';
-import type { IndexedStart, Snapshot } from './session';
+import type { SessionStart, Snapshot } from './session';
 
 export type PlayCommand =
-  | { type: 'start'; token: number; at?: IndexedStart | 'random' }
+  | { type: 'start'; token: number; at?: SessionStart }
   | { type: 'draw'; token: number; pieces: Piece[] }
   | { type: 'back'; token: number };
 

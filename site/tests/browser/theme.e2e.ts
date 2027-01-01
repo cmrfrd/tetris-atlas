@@ -1,16 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { PALETTES, PIECE_COLOR, THEME_KEY } from '../../src/ui/tokens';
-import { checkIndexedBoard } from './board';
+import { checkIndexedBoard, openAtlas, openEmptyBoard } from './board';
 import { button, enabledPosition, indexResponse, test } from './fixtures';
 
 const option = (page: Page, name: string) => page.getByRole('menuitemradio', { name, exact: true });
 const rgb = (hex: string) => 'rgb(' + Uint8Array.fromHex(hex.slice(1)).join(', ') + ')';
-
-async function open(page: Page) {
-  await page.goto('/');
-  await expect(button(page, 'Play')).toBeEnabled();
-  await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
-}
 
 async function choose(page: Page, name: 'Light' | 'Dark' | 'System') {
   await button(page, 'Theme').click();
@@ -40,7 +34,7 @@ test('System follows the device, overrides survive reload before first paint, an
     });
   });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await open(page);
+  await openAtlas(page);
   await expectScheme(page, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-first-paper', rgb(PALETTES.dark.paper));
   await page.emulateMedia({ colorScheme: 'light' });
@@ -67,7 +61,7 @@ test('System follows the device, overrides survive reload before first paint, an
 test('the theme menu supports keyboard selection without sending shortcuts to the game', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   const trigger = button(page, 'Theme');
   await trigger.hover();
   await expect(page.getByRole('tooltip')).toHaveText('Theme');
@@ -94,11 +88,11 @@ test('the preference syncs between tabs and ignores invalid stored data', async 
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript((key) => localStorage.setItem(key, 'obsolete'), THEME_KEY);
-  await open(page);
+  await openAtlas(page);
   await expectScheme(page, 'dark');
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'light' });
-  await open(other);
+  await openAtlas(other);
   await expectScheme(other, 'light');
   await choose(other, 'Light');
   await expectScheme(page, 'light');
@@ -120,7 +114,7 @@ test('blocked storage leaves the small-screen theme menu and playback usable', a
     });
   });
   await page.emulateMedia({ colorScheme: 'light' });
-  await open(page);
+  await openEmptyBoard(page);
   await button(page, 'Theme').click();
   await expect(page.getByRole('menu')).toBeInViewport({ ratio: 0.99 });
   await option(page, 'Dark').click();
@@ -140,7 +134,7 @@ test(
   { tag: '@indexed' },
   async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await open(page);
+    await openEmptyBoard(page);
     const rank = enabledPosition(page);
     await expect(rank).toHaveValue('1');
     const manifest = await indexResponse(page);

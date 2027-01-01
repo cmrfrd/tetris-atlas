@@ -44,15 +44,14 @@ test(
     ] as const) {
       await page.setViewportSize({ width, height });
       await expect(shelf).toBeInViewport({ ratio: 0.99 });
+      await expect(map).toBeInViewport({ ratio: 0.99 });
       if (clearance) {
-        await expect(map).toHaveCSS('display', 'none');
         await expect(shelf).toHaveCSS('height', '26px');
         await expect(page.locator('.detail')).toHaveCSS('padding-bottom', clearance + 'px');
         for (const selector of ['.view-controls', '.depth-selector'])
           await expect(page.locator(selector)).toHaveCSS('top', '4px');
         await expect(page.locator('.collection-heading')).toHaveCSS('padding-bottom', '1px');
       } else {
-        await expect(map).toBeVisible();
         await expect(shelf).not.toHaveCSS('height', '26px');
       }
     }

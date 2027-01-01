@@ -16,7 +16,7 @@ export const PREVIEW_IMAGE = 'social-preview.png';
 export const sharing = {
   title: 'Can Tetris Last Forever? — Tetris Atlas',
   description:
-    'Start with an empty board and explore a verified strategy for every possible seven-bag order.',
+    'Explore a verified strategy that plays forever from an empty board for every seven-bag order.',
   imageAlt:
     'Tetris can last forever. Explore the proof. A pink I piece drops into a gap in the Tetris Atlas board to clear two rows.',
 };

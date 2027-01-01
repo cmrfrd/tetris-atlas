@@ -16,7 +16,7 @@ const LABEL_SCALE = 1.28;
 const BOARD_SCALE = 2;
 
 type Mode = 'network' | 'inspector';
-type Command = 'fit' | 'in' | 'out';
+type Command = 'fit' | 'in' | 'out' | ZoomTransform;
 type Move = (command: Command, smooth?: boolean) => void;
 
 // Touch browsers sometimes redirect a tap to a larger neighboring SVG target.
@@ -24,7 +24,7 @@ type Move = (command: Command, smooth?: boolean) => void;
 function preciseTaps(svg: SVGSVGElement) {
   let exact: Element | null = null;
   const target = (el: Element | null) =>
-    el?.closest('[data-node], [role="button"], .marker') ?? null;
+    el?.closest('[data-node], [role="button"], .marker, [data-move]') ?? null;
   function remember(event: PointerEvent) {
     exact = null;
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
@@ -67,8 +67,8 @@ export class Camera extends Model {
   svg = ref<SVGSVGElement>((element) => this.mount(element));
   private _move?: Move;
 
-  adjust(command: Command) {
-    this._move?.(command);
+  adjust(command: Command, smooth = true) {
+    this._move?.(command, smooth);
   }
 
   // D3 owns the transform until the SVG detaches. A new game position
@@ -100,21 +100,29 @@ export class Camera extends Model {
           this.detail =
             !close || scale < LABEL_SCALE ? 'overview' : scale < BOARD_SCALE ? 'labels' : 'boards';
           element.style.setProperty('--map-text', `${Math.min(labelSize, 17 / scale)}px`);
+        } else {
+          this.detail = event.transform.k >= BOARD_SCALE ? 'boards' : 'overview';
         }
         surface.attr('transform', event.transform.toString());
       })
       .on('end', ({ sourceEvent, transform }) => {
-        if (!network || !this.game.navigation.archive || !sourceEvent || transform.k < max) return;
-        if (sourceEvent.type !== 'wheel' || sourceEvent.deltaY >= 0 || element.closest('[inert]'))
+        if (sourceEvent?.type !== 'wheel' || element.closest('[inert]')) return;
+        if (!network) {
+          if (sourceEvent.deltaY > 0 && transform.k <= fit / ZOOM_STEP)
+            this.game.navigation.showNetwork();
           return;
+        }
+        if (sourceEvent.deltaY >= 0 || transform.k < max) return;
         const [x, y] = transform.invert(pointer(sourceEvent, element));
         const dot = diagram.dots.find((d) => Math.hypot(d.x - x, d.y - y) <= 10);
-        const live = this.game.navigation.scene;
-        if (!dot || !live) return;
-        const { current } = live;
+        const shown = this.game.navigation.displayed;
+        if (!dot || !shown) return;
+        const { current } = shown;
         const successor = current.edges.find((edge) => projectPartition(edge.after) === dot.id);
-        if (successor) return this.game.follow(successor);
-        this.game.inspectPartition(dot.id);
+        if (this.game.navigation.archive) {
+          if (successor) return this.game.follow(successor);
+          this.game.inspectPartition(dot.id);
+        } else if (projectPartition(current.state) === dot.id) this.game.inspectCurrent();
       });
 
     viewport.call(pan).on('dblclick.zoom', null);
@@ -145,6 +153,7 @@ export class Camera extends Model {
       h = 0;
     let centerY = 0;
     const position: Move = (command, smooth = true) => {
+      if (typeof command !== 'string') return go(command, smooth);
       const old = target ?? zoomTransform(element);
       let k = fit;
       let x = network ? 0 : w / 2;
@@ -156,9 +165,9 @@ export class Camera extends Model {
         );
         if (Math.abs(k - fit) < 1e-5) k = fit;
         if (k > fit) {
-          const live = this.game.navigation.scene;
-          if (network && old.k <= fit && live) {
-            const current = diagram.dots[projectPartition(live.current.state)]!;
+          const shown = this.game.navigation.displayed;
+          if (network && old.k <= fit && shown) {
+            const current = diagram.dots[projectPartition(shown.current.state)]!;
             x = current.x;
             y = current.y;
           } else [x, y] = old.invert([w / 2, h / 2]);
@@ -203,7 +212,7 @@ export class Camera extends Model {
 export function GraphCamera() {
   const { adjust, mode } = Camera.get();
   const { inspectCurrent } = Explorer.get();
-  const { scene, close } = Navigation.get();
+  const { scene, showNetwork } = Navigation.get();
   const detail = mode === 'inspector';
   const action = detail ? 'Return to graph' : 'Inspect current board';
   return (
@@ -212,7 +221,7 @@ export function GraphCamera() {
         aria-label={action}
         aria-pressed={detail}
         disabled={!scene}
-        onClick={detail ? close : inspectCurrent}
+        onClick={detail ? showNetwork : inspectCurrent}
       >
         <ScanSearch />
       </Action>
