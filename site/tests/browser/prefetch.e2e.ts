@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test';
-import { button, enabledPosition, holdRequests, setConnection, test, waitForLayer } from './fixtures';
+import {
+  button,
+  enabledPosition,
+  freezeMotion,
+  holdRequests,
+  setConnection,
+  test,
+  waitForLayer,
+} from './fixtures';
 import { checkIndexedBoard, openEmptyBoard, THREE_DRAWS } from './board';
 
 const bundles = '**/atlas/layer-*.bin';
@@ -38,9 +46,7 @@ test('a manual draw without hover starts its lookup while the piece is still fal
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const files = await paused(page);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await freezeMotion(page);
   await Promise.all([waitForLayer(page), page.keyboard.press('i')]);
   await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
   await expect(page.locator('.choice[aria-current=step]')).toHaveAttribute('data-piece', 'I');

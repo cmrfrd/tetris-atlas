@@ -1,9 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { button, holdRequests, positionInput, test } from '../fixtures';
+import { button, freezeMotion, holdRequests, positionInput, test } from '../fixtures';
 import { checkIndexedBoard, THREE_DRAWS } from '../board';
 import { BEAT, LAND } from '../../../src/ui/timeline';
 import {
-  freezeMotion,
   marker,
   neighborhood,
   openExplorer,

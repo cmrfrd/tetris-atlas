@@ -100,30 +100,3 @@ export async function nextSamples(page: Page, ...samples: number[]) {
     });
   }, samples);
 }
-
-// The browser can acknowledge emulation before it delivers the change to the viewer.
-export async function enableMotion(page: Page) {
-  const changed = page.evaluate(() => {
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches)
-      return new Promise<void>((resolve) =>
-        reduced.addEventListener('change', () => resolve(), { once: true }),
-      );
-  });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await changed;
-  // WebKit can notify the test's MediaQueryList before the application's.
-  // Let both observers and the initial layout settle before freezing time.
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-  });
-}
-
-export async function freezeMotion(page: Page) {
-  await enableMotion(page);
-  await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 1000));
-}

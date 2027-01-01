@@ -2,12 +2,10 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { projectPartition } from '../../../src/engine/network';
 import { available } from '../../../src/engine/pieces';
 import { stateFromId, stateId } from '../../../src/engine/state-id';
-import { button, holdRequests, positionInput, test } from '../fixtures';
+import { button, enableMotion, freezeMotion, holdRequests, positionInput, test } from '../fixtures';
 import { checkIndexedBoard, THREE_DRAWS } from '../board';
 import {
-  enableMotion,
   firstBag,
-  freezeMotion,
   marker,
   neighborhood,
   openExplorer,
