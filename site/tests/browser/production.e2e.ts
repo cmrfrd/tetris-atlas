@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { button, enabledPosition, holdRequests, test } from './fixtures';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
 import type { Manifest } from '../../src/engine/archive-format';
-import { checkIndexedBoard, openEmptyBoard, OPENING_ID, THREE_DRAWS } from './board';
+import { checkIndexedBoard, openEmptyBoard, THREE_DRAWS } from './board';
 
 // Depth three has hundreds of interactive SVG buttons. Query the controls
 // in their own region to avoid traversing that tree for every playback step.
@@ -81,7 +81,7 @@ test.describe('Link previews', () => {
   });
 });
 
-test('the opening is paused on mobile and Play makes no more graph requests', async ({
+test('mobile starts empty and autoplays without loading position data until paused', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -95,22 +95,12 @@ test('the opening is paused on mobile and Play makes no more graph requests', as
   const graph = page.locator('.neighborhood');
   const board = page.locator('#board');
   await expect(board).toBeInViewport();
-  await expect(graph).toHaveAttribute('data-state', OPENING_ID);
+  await expect(board).toHaveAttribute('data-state', '3Z');
+  await expect(graph).toHaveAttribute('data-state', '3Z');
   await expect(graph).toHaveAttribute('data-merged', 'true');
-  await expect(graph.locator('.choice[data-paths="6"]')).toHaveCount(4);
-  await expect(enabledPosition(page)).toHaveValue('3');
-  await expect(button(page, 'Play')).toBeEnabled();
-  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
-  expect(requests).toEqual([
-    '/atlas/index.json',
-    expect.stringMatching(/^\/atlas\/pages-/),
-    expect.stringMatching(/^\/atlas\/layer-/),
-  ]);
-  const openingReads = requests.length;
-  await button(page, 'Play').click();
   await expect(button(page, 'Pause to browse')).toBeVisible();
-  await expect(board).not.toHaveAttribute('data-state', OPENING_ID);
-  expect(requests).toHaveLength(openingReads);
+  await expect(board).not.toHaveAttribute('data-state', '3Z');
+  expect(requests).toEqual(['/atlas/index.json']);
   await button(page, 'Pause to browse').click();
   await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await expect(page.locator('.neighborhood')).toHaveAttribute(
@@ -118,7 +108,7 @@ test('the opening is paused on mobile and Play makes no more graph requests', as
     (await board.getAttribute('data-state'))!,
   );
   await expect(button(page, 'Play')).toBeEnabled();
-  expect(requests.slice(openingReads).some((path) => path.startsWith('/atlas/layer-'))).toBe(true);
+  expect(requests.some((path) => path.startsWith('/atlas/layer-'))).toBe(true);
 });
 
 test('the shipped files cover distant positions and search using same-origin static reads', async ({
@@ -308,11 +298,9 @@ test('a dropped index request and a transient gateway failure recover on their o
     ++bundleRequests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
   );
   await page.goto('/');
-  await expect(enabledPosition(page)).toHaveValue('3');
+  await expect(enabledPosition(page)).toHaveValue('1');
   expect(indexRequests).toBe(2);
   expect(bundleRequests).toBe(2);
-  await button(page, 'Restart').click();
-  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Next page').click();
   await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);
@@ -352,12 +340,10 @@ test('a damaged directory on a phone can be retried without covering the positio
   const controls = (await page.locator('.collection').boundingBox())!;
   expect(banner.y + banner.height).toBeLessThanOrEqual(controls.y);
   await expect(button(page, 'Retry')).toBeInViewport();
-  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
+  expect(await checkIndexedBoard(page)).toBe('3Z');
   await button(page, 'Retry').click();
-  await expect(enabledPosition(page)).toHaveValue('3');
-  await expect(message).toHaveCount(0);
-  await button(page, 'Restart').click();
   await expect(enabledPosition(page)).toHaveValue('1');
+  await expect(message).toHaveCount(0);
   await button(page, 'Next page').click();
   await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);

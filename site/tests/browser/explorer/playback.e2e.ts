@@ -3,7 +3,7 @@ import { button, test } from '../fixtures';
 import { stateId } from '../../../src/engine/state-id';
 import { BAG_ORDER } from '../../../src/engine/pieces';
 import { RETURN_TO_EMPTY } from '../../fixture';
-import { checkIndexedBoard, OPENING_ID } from '../board';
+import { checkIndexedBoard } from '../board';
 import {
   neighborhood,
   firstBag,
@@ -41,8 +41,6 @@ test('a failed draw disables both diagrams and shortcuts until reload', async ({
   await failure.dispose();
   await button(page, 'Reload').click();
   await expect(button(page, 'Step forward')).toBeEnabled();
-  await expect(neighborhood(page)).toHaveAttribute('data-state', OPENING_ID);
-  await button(page, 'Restart').click();
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
   await expect(page.locator('.choice[data-direct][aria-disabled=false]')).toHaveCount(7);
   await button(page, 'Play I').click();
@@ -158,20 +156,21 @@ test('Step forward highlights only the sampled piece during the fall and after l
   await expect(page.locator('#board')).toHaveAttribute('aria-label', /J at column/);
 });
 
-test('animated playback pauses, steps and restarts without leaving a trail', async ({ page }) => {
+test('autoplay starts empty, advances without input and stays paused after Restart', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await openExplorer(page);
-  const home = await marker(page).getAttribute('data-state');
-  for (let n = 0; n < 3; n++) await button(page, 'Speed up').click();
-  await button(page, 'Play').click();
-  await expect(marker(page)).not.toHaveAttribute('data-state', home!);
+  await page.goto('/');
+  await expect(marker(page)).toHaveAttribute('data-state', start);
+  await expect(button(page, 'Pause')).toBeEnabled();
+  await expect(marker(page)).not.toHaveAttribute('data-state', start);
   await button(page, 'Pause').click();
   await expect(button(page, 'Step forward')).toBeEnabled();
   const paused = await marker(page).getAttribute('data-state');
   await page.waitForTimeout(560);
   await expect(marker(page)).toHaveAttribute('data-state', paused!);
   await button(page, 'Restart').click();
-  await expect(marker(page)).toHaveAttribute('data-state', home!);
+  await expect(marker(page)).toHaveAttribute('data-state', start);
+  await expect(button(page, 'Play')).toBeEnabled();
+  await expect(button(page, 'Back one piece')).toBeDisabled();
 });
 
 test('pausing a falling piece freezes the marker and board at the same instant', async ({

@@ -10,12 +10,10 @@ import { matchesBoard, settle, type Block } from './stack';
 export const HISTORY_LIMIT = 112;
 const RANDOM_WALK_DRAWS = 2 * BAG_SIZE;
 
-interface IndexedStart {
+export interface IndexedStart {
   state: State;
   stack: Block[];
 }
-
-export type SessionStart = IndexedStart | 'random' | { draws: readonly Piece[] };
 
 interface Position extends IndexedStart {
   lastDraw?: Piece;
@@ -47,11 +45,11 @@ export class Session {
 
   constructor(
     private readonly family: Family,
-    start?: SessionStart,
+    start?: IndexedStart | 'random',
   ) {
     if (start === 'random') {
       this.history = [randomStart(family)];
-    } else if (start && 'state' in start) {
+    } else if (start) {
       const { board, remaining } = start.state;
       if (!remaining || !nodeValid(start.state) || !matchesBoard(start.stack, board))
         throw new Error('invalid indexed position');
@@ -59,8 +57,6 @@ export class Session {
       this.history = [start];
     } else {
       this.history = [{ state: initState(), stack: [] }];
-      // Replaying a prefix preserves piece colors and lets Back reach the empty board.
-      for (const piece of start?.draws ?? []) this.advance(piece);
     }
   }
 

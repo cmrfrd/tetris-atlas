@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { button, indexResponse, test } from '../fixtures';
 import { PIECE_COLOR } from '../../../src/ui/tokens';
-import { checkIndexedBoard, openAtlas, OPENING_ID, THREE_DRAWS } from '../board';
+import { checkIndexedBoard, openAtlas, openJoinedBoard, JOIN_ID, THREE_DRAWS } from '../board';
 import {
   neighborhood,
   hoverTarget,
@@ -13,8 +13,19 @@ import {
   tabKey,
 } from './support';
 
-test('Interactive opens paused at the shared destinations with real draw history', async ({ page }) => {
+test('reduced motion opens Interactive paused on the empty board with a full bag', async ({ page }) => {
   await openAtlas(page);
+  await expect(button(page, 'Play')).toBeEnabled();
+  await expect(button(page, 'Back one piece')).toBeDisabled();
+  await expect(neighborhood(page)).toHaveAttribute('data-depth', '3');
+  await expect(neighborhood(page)).toHaveAttribute('data-merged', 'true');
+  await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
+  await expect(marker(page)).toHaveAttribute('data-state', start);
+  expect(await checkIndexedBoard(page)).toBe(start);
+});
+
+test('playing I, S, J reaches the shared destinations with real draw history', async ({ page }) => {
+  await openJoinedBoard(page);
   const graph = neighborhood(page);
   await expect(graph).toHaveAttribute('data-depth', '3');
   await expect(graph).toHaveAttribute('data-merged', 'true');
@@ -24,7 +35,7 @@ test('Interactive opens paused at the shared destinations with real draw history
   await expect(graph.locator('.choice[data-paths="2"]')).toHaveCount(6);
   await expect(graph.locator('.choice[data-paths="6"]')).toHaveCount(4);
   await expect(page.locator('iframe, .draw-motion')).toHaveCount(0);
-  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
+  expect(await checkIndexedBoard(page)).toBe(JOIN_ID);
   for (const id of ['KPH7S', '297X', start]) {
     await button(page, 'Back one piece').click();
     await expect(graph).toHaveAttribute('data-state', id);

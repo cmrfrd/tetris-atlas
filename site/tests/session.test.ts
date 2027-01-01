@@ -248,35 +248,6 @@ test('a bad reload discards the previous family and session until both are resto
   });
 });
 
-test('an opening prefix sends one complete scene and retains each real draw for undo', () => {
-  const { send, posted } = testHost(gaps);
-  send({ type: 'load' });
-  send({ type: 'start', token: 1, at: { draws: ['I', 'S', 'J'] }, depth: 3 });
-  expect(posted).toHaveLength(2);
-  const scene = posted[1]!;
-  if (scene.type !== 'scene') throw new Error('expected the complete opening');
-  expect(scene.current.id).toBe('4MKPH5S');
-  expect(scene.expansion?.depth).toBe(3);
-  expect(scene.expansion?.replies?.size).toBeGreaterThan(0);
-  expect(scene.snapshot.stack.map((block) => block.piece)).toEqual(['I', 'S', 'J']);
-  expect(matchesBoard(scene.snapshot.stack, scene.current.state.board)).toBe(true);
-  for (const [i, id] of ['KPH7S', '297X', '3Z'].entries()) {
-    send({ type: 'back', token: i + 2 });
-    expect(posted.at(-1)).toMatchObject({
-      type: 'scene',
-      current: { id },
-      snapshot: { canUndo: i < 2 },
-    });
-  }
-});
-
-test('an illegal opening prefix fails without displaying a partial board', () => {
-  const { send, posted } = testHost(gaps);
-  send({ type: 'load' });
-  send({ type: 'start', token: 1, at: { draws: ['I', 'I'] } });
-  expect(posted).toEqual([{ type: 'ready' }, { type: 'failed', reason: 'play' }]);
-});
-
 test('the worker sends a consistent board and legal choices on start, draw and undo', () => {
   const { send, posted } = testHost(gaps);
   send({ type: 'draw', token: 0, pieces: ['I'] });

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { button, positionInput, test } from '../fixtures';
-import { checkIndexedBoard, openAtlas, OPENING_ID, THREE_DRAWS } from '../board';
+import { checkIndexedBoard, openJoinedBoard, JOIN_ID, THREE_DRAWS } from '../board';
 import { TIP_LENGTH } from '../../../src/ui/state-rings';
 import { neighborhood, openExplorer, openMerged, start, trackGraphReads } from './support';
 
@@ -191,7 +191,7 @@ test('merged arrows point to the right board and stop outside its opaque surface
   page,
 }) => {
   await openMerged(page);
-  for (const id of [start, OPENING_ID]) {
+  for (const id of [start, JOIN_ID]) {
     if (id !== start) await choice(page, id).click();
     await expect(neighborhood(page)).toHaveAttribute('data-state', id);
     if (id === start) await expectRing(page, 3, 210, 195);
@@ -303,7 +303,7 @@ test('keyboard exploration retains the incoming prefix, isolates shortcuts and r
 test('second-ring joins keep one set of outgoing edges through the refill, including clear previews', async ({
   page,
 }) => {
-  await openAtlas(page);
+  await openJoinedBoard(page);
   await expectRing(page, 3, 24, 4);
   await expect(page.locator('.choice[data-paths="6"]')).toHaveCount(4);
   await choice(page, 'D74MKPKCR').click();
@@ -367,14 +367,14 @@ test(
   { tag: '@indexed' },
   async ({ page }) => {
     await openMerged(page);
-    await findState(page, OPENING_ID);
+    await findState(page, JOIN_ID);
     await choice(page, '6KNXPKPKC8').click();
     await expect(picker(page).getByRole('button', { name: /^Inspect / })).toHaveCount(6);
     await picker(page).locator('[data-route=TOL]').click();
     await expect(neighborhood(page)).toHaveAttribute('data-state', '6KNXPKPKC8');
     expect(await checkIndexedBoard(page)).toBe('6KNXPKPKC8');
     await button(page, 'Previous inspected position').click();
-    await expect(neighborhood(page)).toHaveAttribute('data-state', OPENING_ID);
+    await expect(neighborhood(page)).toHaveAttribute('data-state', JOIN_ID);
     await page.keyboard.press('Escape');
     await button(page, 'Interactive').click();
     await expect(neighborhood(page)).toHaveAttribute('data-state', start);
@@ -479,7 +479,7 @@ test.describe('touch paths', () => {
   });
 
   test('tap to compare all six orders, dismiss and choose one in landscape', async ({ page }) => {
-    await openAtlas(page);
+    await openJoinedBoard(page);
     const target = choice(page, '6KNXPKPKC8');
     await target.tap();
     await expect(picker(page)).toBeInViewport({ ratio: 0.99 });
@@ -487,7 +487,7 @@ test.describe('touch paths', () => {
     await expect(page.locator('.path-preview')).toHaveCount(0);
     await page.touchscreen.tap(3, 3);
     await expect(picker(page)).toHaveCount(0);
-    await expect(neighborhood(page)).toHaveAttribute('data-state', OPENING_ID);
+    await expect(neighborhood(page)).toHaveAttribute('data-state', JOIN_ID);
     await target.tap();
     await expect(picker(page)).toBeVisible();
     await page.setViewportSize({ width: 568, height: 320 });

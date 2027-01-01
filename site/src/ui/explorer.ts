@@ -12,8 +12,7 @@ import { Navigation, type Traversal, type Visit } from './navigation';
 import { LAND, turnTiming } from './timeline';
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
-// Four pieces remain. Their 24 three-draw orders converge on four boards.
-const OPENING: readonly Piece[] = ['I', 'S', 'J'];
+const FIRST_LOOK = 950;
 const PLAY_DELAY = 120;
 const STALL_MS = 30_000;
 
@@ -25,7 +24,7 @@ export class Explorer extends Model {
   drawDepth: DrawDepth = 3;
   mergePaths = true;
   bagPreview?: Edge;
-  playing = false;
+  playing = true;
   moving = false;
   busy = true;
   reduced = false;
@@ -94,7 +93,7 @@ export class Explorer extends Model {
         if (data.request === this._expansion) this._onBranches?.(data.replies);
         break;
       case 'ready':
-        this.request({ type: 'start', token: ++this._token, at: { draws: OPENING } });
+        this.request({ type: 'start', token: ++this._token });
         break;
       case 'scene':
         this.install(data);
@@ -142,6 +141,7 @@ export class Explorer extends Model {
       (this.playing ? current.edges[randomIndex(current.edges.length)] : undefined);
     this._motion = 0;
     const { stack, canUndo, lastDraw } = snapshot;
+    const firstScene = !this.navigation.scene;
     this.navigation.install(
       { source: 'live', current, stack, selected, lastDraw, canUndo, expansion },
       position?.index,
@@ -149,7 +149,7 @@ export class Explorer extends Model {
       arrival,
     );
     this.busy = this.moving = false;
-    this.schedule();
+    this.schedule(firstScene ? FIRST_LOOK : undefined);
   }
 
   private start(from?: 'random' | Visit) {

@@ -286,14 +286,13 @@ test(
 );
 
 test(
-  'playing from the shared opening mutes browsing and pausing restores the current page',
+  'autoplay starts from empty and pausing restores the current page',
   { tag: '@indexed' },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
-    await expect(enabledPosition(page)).toHaveValue('3');
-    await button(page, 'Play').click();
+    await expect(neighborhood(page)).toHaveAttribute('data-state', start);
     const browser = page.getByRole('region', { name: 'Position browser' });
     await expect(browser.getByText('Pause to browse')).toBeVisible();
     await expect(button(page, 'Pause')).toBeVisible();

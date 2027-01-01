@@ -37,8 +37,8 @@ test('a manual draw without hover starts its lookup while the piece is still fal
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const files = await paused(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   await Promise.all([waitForLayer(page), page.keyboard.press('i')]);

@@ -1,9 +1,9 @@
 # Tetris Atlas
 
 Explore a seven-bag strategy one draw at a time. The game on the left
-opens paused after three draws. The graph on the right shows where each
-possible draw can take it. The player chooses the placement after seeing the current
-piece, with no hold or preview. This is a
+starts playing from an empty board. The graph on the right shows where
+each possible draw can take it. The player chooses the placement after
+seeing the current piece, with no hold or preview. This is a
 [weak solution](https://en.wikipedia.org/wiki/Solved_game#Weak_solution)
 for survival under these rules. The strategy works from the empty board
 for every legal bag order. See [what was checked](docs/design.md#evidence-and-limits).
@@ -24,9 +24,10 @@ index.
 
 For a previously built graph, `bun run dev` is all you need to restart.
 Editing the viewer, replaying a game or changing the layout reuses the
-archive. The opening loads the manifest and the current position’s index
-page and graph slice. Playback computes the arrows locally. Hovering over
-an indexed position starts a page read immediately.
+archive. Autoplay loads only the graph manifest and computes the moves
+locally. Pausing in Interactive loads the current position’s index page
+and graph slice. Hovering over an indexed position starts a page read
+immediately.
 Moving to another position cancels any pending preview.
 
 To build the portable viewer, run `bun run build` and open
@@ -138,11 +139,14 @@ System follows your device, including changes while the game is running.
 The viewer remembers an override in this browser when storage is available.
 Switching themes keeps your position, playback and camera intact.
 
-The explorer opens paused in **Interactive**, three draws into a game
-after **I → S → J**. With three draws visible and **Merge paths** on,
-24 different draw orders lead to just four boards in the outer ring.
-Select one to see the six ways to reach it. **Play** continues from here,
-**Back one piece** retraces the opening, and **Restart** starts from empty.
+The explorer opens in **Interactive** with three draws visible and
+**Merge paths** on. The first game plays automatically from the empty
+board unless your device requests reduced motion. **Pause** lets you
+choose a draw. **Restart** returns to the empty board and waits for you.
+
+To explore a shared destination, select **Restart** and play **I → S → J**.
+The 24 possible orders for the next three draws lead to just four states
+in the outer ring. Select one to see the six ways to reach it.
 
 The center board matches the game on the left. Each colored arrow shows
 where one possible draw leads. During playback, the highlighted bag letter,

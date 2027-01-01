@@ -33,7 +33,7 @@ The header’s **ⓘ** explains the game, how the strategy was built and what
 survival from the empty board means. The **?** beside the view switch
 explains the active diagram. Both work with hover, keyboard focus or touch.
 
-**Interactive** opens paused with three rings and shared paths merged.
+**Interactive** opens with three rings and shared paths merged.
 The center matches the well.
 One arrow leads to a successor for each piece still available. The arrow
 is a single filled SVG path. Its endpoints use the intersections of the
@@ -325,12 +325,11 @@ would require index reads. These codes work directly from the state.
 
 ### Playback and starting positions
 
-On first load the viewer asks the worker to play **I → S → J** from empty
-before sending the first scene. The [session](../src/engine/session.ts)
-uses the same legal moves, colors and undo history as a manual draw.
-The remaining L, O, T and Z give 24 three-draw paths to four states.
-That makes shared destinations visible immediately, even offline.
-**Back one piece** can retrace the opening all the way to empty.
+The first [session](../src/engine/session.ts) starts at the empty board
+with a full bag and no undo history. The viewer briefly holds that board
+before dropping a random first piece. Autoplay uses the same draw loop
+from the first piece onward. With reduced motion the game waits for **Play**
+or a manual draw. The optional position index never gates playback.
 
 **Step forward** and the right arrow key outside the diagram sample uniformly from the outgoing
 edges of the displayed board. Each remaining piece has one edge. A preview
