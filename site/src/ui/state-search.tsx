@@ -9,7 +9,7 @@ import { Navigation } from './navigation';
 /** Resolve the entire position before changing the inspected board or bag. */
 export class StateSearch extends Component {
   navigation = get(Navigation);
-  open = false;
+  private readonly _popup = Popover.createHandle();
   private invalid = false;
 
   private reset() {
@@ -25,7 +25,7 @@ export class StateSearch extends Component {
       this.invalid = true;
       return;
     }
-    if (await this.navigation.search(state)) this.open = false;
+    if (await this.navigation.search(state)) this._popup.close();
   }
 
   protected new() {
@@ -34,7 +34,6 @@ export class StateSearch extends Component {
 
   render() {
     const {
-      open,
       invalid,
       submit,
       reset,
@@ -45,13 +44,7 @@ export class StateSearch extends Component {
       ? 'Enter a valid State ID, such as 3Z.'
       : failure?.lookup.kind === 'search' && failure.message;
     return (
-      <Popover.Root
-        open={open}
-        onOpenChange={(value) => {
-          reset();
-          this.open = value;
-        }}
-      >
+      <Popover.Root handle={this._popup} onOpenChange={reset}>
         <Popover.Trigger
           aria-label="Find by State ID"
           className="find-state"
