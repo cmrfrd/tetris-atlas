@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { button, holdRequests, positionInput, test } from '../fixtures';
 import { checkIndexedBoard, THREE_DRAWS } from '../board';
+import { BEAT, LAND } from '../../../src/ui/timeline';
 import {
   freezeMotion,
   marker,
@@ -10,6 +11,11 @@ import {
   start,
   standalone,
 } from './support';
+
+// The first frame establishes time zero. Stop on the frame that finishes
+// a no-clear drop, before a fast worker can advance the inspector animation.
+const FRAME_MS = 16;
+const DROP_END = (1 + Math.ceil((LAND + BEAT.rest) / FRAME_MS)) * FRAME_MS;
 
 const motion = (page: Page) => page.locator('.draw-motion');
 const center = (page: Page) => neighborhood(page).locator('.center-board');
@@ -51,7 +57,7 @@ test('a draw starts at the exact landing, travels to the center, then reveals th
   await landing.dispatchEvent('click');
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
   await expect(motion(page)).toHaveCount(0);
-  await page.clock.runFor(260);
+  await page.clock.runFor(DROP_END);
   const card = motion(page).locator('.arrival');
   await expect(motion(page)).toHaveAttribute('data-order', 'J');
   await expect(motion(page)).toHaveAttribute('data-to', '99Z');
@@ -295,7 +301,7 @@ test('a zoomed draw recenters from the actual screen point and a camera gesture 
   const from = await point(target(page, '99Z'));
   await freezeMotion(page);
   await page.keyboard.press('J');
-  await page.clock.runFor(260);
+  await page.clock.runFor(DROP_END);
   await expect(motion(page)).toHaveCount(1);
   expect(distance(await point(motion(page).locator('.arrival')), from)).toBeLessThan(1);
   await expect(world).toHaveAttribute('transform', 'translate(0,0) scale(1)');
