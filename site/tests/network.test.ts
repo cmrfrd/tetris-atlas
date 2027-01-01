@@ -14,8 +14,40 @@ import {
 } from '../src/engine/network';
 import { available, FULL_BAG, pieceMask, PIECES } from '../src/engine/pieces';
 import { stateFromId, stateId } from '../src/engine/state-id';
+import { arrow } from '../src/ui/arrows';
 import { diagram, networkFrame, phase, RIM } from '../src/ui/network-layout';
+import { openFan, straighten } from '../src/ui/zoom-geometry';
 import { loadGame } from './fixture';
+
+test('a bent arrow starts at the rotated network outline and straightens around its own axis', () => {
+  const origin = { x: 50, y: 30 };
+  const local = [
+    [0, 2],
+    [20, 5],
+    [20, 8],
+    [30, 0],
+    [20, -2],
+    [20, 1],
+    [0, -2],
+  ] as const;
+  const border = local.map(([x, y]) => ({ x: origin.x - y, y: origin.y + x }));
+  const morph = straighten(border, origin, Math.PI / 2);
+  const flat = arrow(3, 42, true);
+  const points = (t: number) =>
+    morph(flat, 3, 42, t)
+      .slice(1, -1)
+      .split('L')
+      .map((pair) => pair.split(',').map(Number));
+  const rotated = points(0);
+  expect(rotated).toHaveLength(local.length);
+  for (const [i, [x, y]] of local.entries()) {
+    expect(rotated[i]![0]!).toBeCloseTo(x);
+    expect(rotated[i]![1]!).toBeCloseTo(y);
+  }
+  expect(points(0.5)[3]).toEqual([36, 0]);
+  expect(points(0.5)[0]).toEqual([1.5, 2.3]);
+  expect(morph(flat, 3, 42, 1)).toBe(flat.d);
+});
 
 test('each spoke starts at its first dot and covers one bag size and class', () => {
   const counts = [1, 7, 21, 35, 35, 21, 7];
@@ -77,6 +109,54 @@ test('Cycle partitions the wheel into five clockwise bags sharing the same spoke
   }
   expect(positions.size).toBe(diagram.dots.length);
   expect(bags.map((sets) => sets.size)).toEqual([127, 127, 127, 127, 127]);
+});
+
+test('every family opens clockwise without swapping arrows, even across the angle seam', () => {
+  const turn = Math.PI * 2;
+  const point = (id: number) => diagram.dots[id]!;
+  const center = { x: 32, y: 15 };
+  for (const links of diagram.outgoing) {
+    // Exercise circular, wide and tall arrangements of the first ring.
+    for (const stretch of [1, 2.4, 0.55]) {
+      const fan = openFan(
+        point,
+        center,
+        links.map((link, i) => {
+          const angle = (i / links.length - 0.25) * turn;
+          return {
+            link,
+            dest: { x: center.x + stretch * Math.cos(angle), y: center.y + Math.sin(angle) },
+          };
+        }),
+      );
+      const angles = fan.map(({ source, turn }) => source.angle + turn);
+      for (const [i, ray] of fan.entries()) {
+        const {
+          source,
+          target,
+          spoke: { dest, link },
+        } = ray;
+        expect(source.radius).toBeGreaterThan(0);
+        expect(target.radius).toBeGreaterThan(0);
+        expect(Math.cos(angles[i]!) * target.radius).toBeCloseTo(dest.x - center.x);
+        expect(Math.sin(angles[i]!) * target.radius).toBeCloseTo(dest.y - center.y);
+        expect(Math.cos(source.angle) * source.radius).toBeCloseTo(
+          point(link.to).x - point(link.from).x,
+        );
+        expect(Math.sin(source.angle) * source.radius).toBeCloseTo(
+          point(link.to).y - point(link.from).y,
+        );
+        if (i === 0) continue;
+        // Every intermediate angle gap is a convex combination of these two gaps.
+        expect(source.angle).toBeGreaterThan(fan[i - 1]!.source.angle);
+        expect(angles[i]!).toBeGreaterThan(angles[i - 1]!);
+      }
+      expect(fan.at(-1)!.source.angle - fan[0]!.source.angle).toBeLessThan(turn);
+      expect(angles.at(-1)! - angles[0]!).toBeLessThan(turn);
+      const longest = (offset: number) => Math.max(...fan.map((r) => Math.abs(r.turn + offset)));
+      expect(longest(0)).toBeLessThanOrEqual(Math.min(longest(turn), longest(-turn)) + 1e-10);
+    }
+  }
 });
 
 test('the network follows native placements through line clears and refills', () => {

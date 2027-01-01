@@ -45,6 +45,7 @@ export function Transport() {
       <div className="player" data-playing={playing} role="group" aria-label="Playback">
         <Action
           onClick={() => back()}
+          data-undo=""
           disabled={!canBack || busy || !!error}
           aria-label={browsing ? 'Previous inspected position' : 'Back one piece'}
           hint={browsing ? 'Back to previous position · ←' : 'Back one piece · ←'}

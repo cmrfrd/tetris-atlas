@@ -8,12 +8,13 @@ import { randomIndex } from '../engine/random';
 import type { DrawDepth, Edge, Vertex } from '../engine/routes';
 import AtlasWorker from '../engine/worker.ts?worker&inline';
 import { Clock } from './clock';
-import { Navigation, type Visit } from './navigation';
+import { Navigation, type Traversal, type Visit } from './navigation';
 import { LAND, turnTiming } from './timeline';
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
+// Four pieces remain. Their 24 three-draw orders converge on four boards.
+const OPENING: readonly Piece[] = ['I', 'S', 'J'];
 const PLAY_DELAY = 120;
-const FIRST_LOOK = 950;
 const STALL_MS = 30_000;
 
 /** Playback owns the worker and clock. Navigation owns the board the viewer sees. */
@@ -21,9 +22,10 @@ export class Explorer extends Model {
   navigation = new Navigation();
   error = '';
   speed = 1;
-  drawDepth: DrawDepth = 1;
+  drawDepth: DrawDepth = 3;
+  mergePaths = true;
   bagPreview?: Edge;
-  playing = true;
+  playing = false;
   moving = false;
   busy = true;
   reduced = false;
@@ -31,14 +33,13 @@ export class Explorer extends Model {
   route?: readonly Piece[];
 
   private _worker?: Worker;
-  private _preferred?: Piece;
   private _token = 0;
   private _expansion = 0;
   private _onBranches?: (replies?: Map<string, Edge[]>) => void;
-  private _starting?: { position?: RecordNode; replacing?: Visit };
+  private _starting?: { position?: RecordNode; replacing?: Visit; preferred?: Piece };
+  private _traversal?: Traversal;
   private _clock?: Clock;
   private _timeout?: number;
-  private _first = true;
   private _motion = 0;
   private _draw = new Set<(time: number, fraction: number) => void>();
 
@@ -57,6 +58,13 @@ export class Explorer extends Model {
     this._clock?.stop();
     this._clock = undefined;
     this.busy = true;
+    const undo = command.type === 'back' && this.navigation.scene?.lastDraw;
+    this._traversal =
+      command.type === 'draw'
+        ? { direction: 'forward', draws: command.pieces }
+        : undo
+          ? { direction: 'back', draws: [undo] }
+          : undefined;
     const depth = this.navigation.interactive ? this.drawDepth : 1;
     this._worker!.postMessage({ ...command, depth } satisfies ToWorker);
     this.watch();
@@ -86,7 +94,7 @@ export class Explorer extends Model {
         if (data.request === this._expansion) this._onBranches?.(data.replies);
         break;
       case 'ready':
-        this.request({ type: 'start', token: ++this._token });
+        this.request({ type: 'start', token: ++this._token, at: { draws: OPENING } });
         break;
       case 'scene':
         this.install(data);
@@ -116,7 +124,7 @@ export class Explorer extends Model {
       return this.fail('This position has no reply.');
 
     // Keep the previous board intact until the worker has validated the new start.
-    const { position, replacing } = this._starting ?? {};
+    const { position, replacing, preferred } = this._starting ?? {};
     if (position && position.id !== current.id)
       return this.fail('The Atlas returned a different board.');
     this._starting = undefined;
@@ -124,19 +132,21 @@ export class Explorer extends Model {
       this.route = undefined;
       this.playing = false;
     }
-    const next = this.route?.[0] ?? this._preferred;
+    const arrival = this._traversal;
+    this._traversal = undefined;
+    const next = this.route?.[0] ?? (arrival?.direction === 'back' ? arrival.draws[0] : preferred);
     // A paused step ends on the settled board. Only playback or a deliberate
     // preview (including undo) should introduce another piece.
     const selected =
       current.edges.find((edge) => edge.piece === next) ??
       (this.playing ? current.edges[randomIndex(current.edges.length)] : undefined);
-    this._preferred = undefined;
     this._motion = 0;
     const { stack, canUndo, lastDraw } = snapshot;
     this.navigation.install(
       { source: 'live', current, stack, selected, lastDraw, canUndo, expansion },
       position?.index,
       replacing,
+      arrival,
     );
     this.busy = this.moving = false;
     this.schedule();
@@ -145,10 +155,10 @@ export class Explorer extends Model {
   private start(from?: 'random' | Visit) {
     this.route = undefined;
     const indexed = from === 'random' ? undefined : from;
-    this._preferred = indexed?.selected?.piece;
     const { displayed } = this.navigation;
     this._starting = {
       position: indexed?.current,
+      preferred: indexed?.selected?.piece,
       replacing: displayed?.source === 'index' ? displayed : undefined,
     };
     this.request({
@@ -174,7 +184,7 @@ export class Explorer extends Model {
 
   inspectCurrent() {
     this.pause();
-    this.navigation.reset(true);
+    this.navigation.showInteractive();
   }
 
   follow(edge: Edge) {
@@ -186,7 +196,7 @@ export class Explorer extends Model {
     if (inspectOnly) {
       // Inspecting a successor may pause an in-flight piece without playing it.
       if (!navigation.archive || navigation.awaitingPosition || this.busy || this.error) return;
-      const opening = navigation.follow(path);
+      const opening = navigation.follow(path, true);
       if (opening) this.pause();
       return;
     }
@@ -198,9 +208,9 @@ export class Explorer extends Model {
   }
 
   inspectPartition(to: number) {
-    const { scene, index, archive, inspect } = this.navigation;
-    if (!scene) return;
-    const from = projectPartition(scene.current.state);
+    const { displayed, index, archive, inspect } = this.navigation;
+    if (!displayed) return;
+    const from = projectPartition(displayed.current.state);
     if (from === to) return this.inspectCurrent();
     if (index.status === 'standalone') return this.travel(routeTo(from, to));
     if (archive?.groups[to]?.count) {
@@ -215,7 +225,6 @@ export class Explorer extends Model {
     if (navigation.browsing) return navigation.back();
     this.pause();
     this.route = undefined;
-    this._preferred = navigation.scene?.lastDraw;
     this.request({ type: 'back', token: ++this._token });
   }
 
@@ -250,7 +259,7 @@ export class Explorer extends Model {
         ? edges[randomIndex(edges.length)]
         : edges.find((edge) => edge.piece === piece);
     if (!selected) return;
-    if (browsing) return this.follow(selected);
+    if (browsing) return void this.navigation.follow([selected]);
 
     this.pause();
     this.navigation.cancel();
@@ -322,8 +331,7 @@ export class Explorer extends Model {
   private schedule(wait?: number) {
     if (!this.playing || !this.navigation.scene?.selected) return;
     const { selected } = this.navigation.scene;
-    wait ??= this._first ? FIRST_LOOK : turnTiming(selected, this.reduced ? 1 : this.speed).wait;
-    this._first = false;
+    wait ??= turnTiming(selected, this.reduced ? 1 : this.speed).wait;
     this._clock = new Clock(wait, () => this.speed, undefined, this.advance);
     this._clock.start();
   }
@@ -371,7 +379,7 @@ export class Explorer extends Model {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat)
       return;
     if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-    if (event.key === 'Escape' && this.navigation.interactive) {
+    if (event.key === 'Escape' && (this.navigation.interactive || this.navigation.browsing)) {
       this.navigation.close();
       event.preventDefault();
       return;

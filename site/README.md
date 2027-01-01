@@ -1,8 +1,8 @@
 # Tetris Atlas
 
-Explore a seven-bag strategy from the empty board. The board on the left
-plays a live game. The graph on the right shows where each possible draw
-can take it. The player chooses the placement after seeing the current
+Explore a seven-bag strategy one draw at a time. The game on the left
+opens paused after three draws. The graph on the right shows where each
+possible draw can take it. The player chooses the placement after seeing the current
 piece, with no hold or preview. This is a
 [weak solution](https://en.wikipedia.org/wiki/Solved_game#Weak_solution)
 for survival under these rules. The strategy works from the empty board
@@ -24,8 +24,9 @@ index.
 
 For a previously built graph, `bun run dev` is all you need to restart.
 Editing the viewer, replaying a game or changing the layout reuses the
-archive. Autoplay reads the manifest once and computes the current arrows
-locally. Hovering over an indexed position starts a page read immediately.
+archive. The opening loads the manifest and the current position’s index
+page and graph slice. Playback computes the arrows locally. Hovering over
+an indexed position starts a page read immediately.
 Moving to another position cancels any pending preview.
 
 To build the portable viewer, run `bun run build` and open
@@ -137,12 +138,17 @@ System follows your device, including changes while the game is running.
 The viewer remembers an override in this browser when storage is available.
 Switching themes keeps your position, playback and camera intact.
 
-The explorer opens in **Interactive**. The center board matches the game
-on the left. Each colored arrow shows where one possible draw leads.
-The game starts playing unless you prefer reduced motion. In Interactive,
-the highlighted bag letter, bold arrow and tinted landing mark the piece
-in play. While paused, hovering over a bag piece highlights the same
-arrow and landing as hovering over its board. Select either to play that draw.
+The explorer opens paused in **Interactive**, three draws into a game
+after **I → S → J**. With three draws visible and **Merge paths** on,
+24 different draw orders lead to just four boards in the outer ring.
+Select one to see the six ways to reach it. **Play** continues from here,
+**Back one piece** retraces the opening, and **Restart** starts from empty.
+
+The center board matches the game on the left. Each colored arrow shows
+where one possible draw leads. During playback, the highlighted bag letter,
+bold arrow and tinted landing mark the piece in play. While paused,
+hovering over a bag piece highlights the same arrow and landing as
+hovering over its board. Select either to play that draw.
 Each preview shows the piece where it lands. A shaded band marks each
 row that will clear. The game board keeps its landing ghost. A legal landing
 that reaches above the ceiling stays in place until its rows clear.
@@ -154,9 +160,29 @@ identifies alternate paths to the same state. Select a board to take the entire
 path. Back steps through each draw in the live game. You can change the
 depth while playing. Each new board keeps the selected number of rings.
 
-Choose **Network** at the top left to see the five-bag cycle. Choose
-**Interactive** in the same spot to pause on the current board. Returning
-to Network keeps your pan and zoom.
+At depth 2 or 3, **Merge paths** is on by default. Draw orders share a
+destination when the board after line clears and the remaining bag both
+match. Turn it off to see each draw order separately.
+
+A numbered board or hollow indigo dot marks a shared state. Zoom in to
+see the boards. Hover over an arrow for the landing, or over the destination
+for the draw orders, State ID, remaining bag and cell class. Select a shared
+state to compare the steps, then choose the order to follow. The chosen board
+moves to the center. Follow the boards still in reach as they move inward
+and their new neighbors appear. **Back** reverses the motion, even partway
+through a move. In a live game it undoes one piece. When browsing indexed
+positions, it returns to the previous inspection, including the full path
+you chose.
+
+The small diagram below the view switch previews the other view. Select
+**Network** at the top left to see the five-bag cycle. Choose **Interactive**
+or the diagram beneath it to pause on the current board. This preview
+shows one landing for each piece left in the bag.
+The marker opens into that board and its colored arrows spread out into
+individual landings. Switching views preserves the State ID, inspection
+history and network camera. In Interactive, hover over a landing or focus
+it to trace the same draws on the small map. Select the map to fit the
+whole network.
 
 Follow the 635 dots clockwise. Each color covers seven draws from one bag.
 A hollow dot starts each bag. Deeper shading and a bold label mark the
@@ -183,8 +209,9 @@ in 8. Zoom closer to see the boards you can reach with the next draw.
   arrow to preview a placement, or choose it to play the move.
 - **Use the camera** in the bottom right of each view. The four buttons
   toggle inspection, zoom out, zoom in and fit the whole diagram.
-  Drag to pan. Pinch or scroll to zoom. During play the marker moves
-  and the camera stays where you put it.
+  Drag to pan. Pinch or scroll to zoom. Scroll all the way in over the marker
+  to inspect that board, or all the way out in Interactive to see its family.
+  During play the marker moves and the camera stays where you put it.
 - **Inspect a position.** Select the marker to open the current board.
   With the index, choose another dot to pause on the first board that
   matches its remaining pieces and cell class.
@@ -224,8 +251,9 @@ in 8. Zoom closer to see the boards you can reach with the next draw.
   While a position loads, the board, bag and page stay on the last
   confirmed position. Press Back to cancel the request without losing
   your place. If a read fails, choose **Retry** to reopen that destination.
-  **Network** or Escape restores the paused game. **Play** starts a new
-  game at the selection. Undo stops at that board.
+  Switching to **Network** keeps the selection. Escape from either view
+  restores the paused game in Network. **Play** starts a new game at the
+  selection. Undo stops at that board.
 
 ### Game controls
 
@@ -259,12 +287,14 @@ An unavailable position index alone still allows ordinary play.
 Tab into the Interactive diagram once at any depth. Left and right cycle
 through possible draws from the same board. Up returns to the preceding
 draw and down previews the next one. Enter or Space follows the focused path.
-Tab or Shift+Tab leaves the diagram.
+At a shared state, use Up and Down to compare paths in the picker, Enter to
+choose one or Escape to return to the board. Tab or Shift+Tab leaves the diagram.
 
 Outside the diagram, Space toggles playback. Left arrow goes back and right arrow
 draws a random piece. A piece letter chooses that draw. Brackets adjust speed.
-Escape leaves inspection.
-Reduced-motion preferences start the game paused and skip animated drops.
+Escape leaves inspection and returns to the game in Network.
+Reduced-motion preferences start the game paused and skip animated drops
+and view transitions.
 
 ### Follow a loop
 
@@ -373,7 +403,7 @@ all current choices over ten bags and replay those bags after undo.
 `bun test` includes [fast-check](https://fast-check.dev/) properties for hard
 drops, State IDs, graph records, run boundaries and navigation. A separate cell
 simulation checks the drop, row clears and the cells left in the visual stack.
-Random sequences of jumps, cancellations, misses, Back and Escape check the
+Random sequences of jumps, view switches, cancellations, misses, Back and Escape check the
 visible position and controls against a history of confirmed visits.
 Unit tests cover every bag mask deterministically.
 

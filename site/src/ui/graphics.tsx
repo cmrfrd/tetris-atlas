@@ -58,53 +58,56 @@ export const Silhouette = memo(function Silhouette(props: Preview & { size: numb
         width={2 * halfWidth}
         height={2 * halfHeight}
       />
-      <path d={fill(cells)} fill="currentColor" />
-      {placed?.piece && (
-        <>
-          <path
-            d={fill(placed.cells)}
-            fill={PIECE_COLOR[placed.piece]}
-            data-placed={placed.piece}
-          />
-          <path
-            d={outline(placed.cells)}
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth=".18"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-      <path
-        d={`M0 -${height}V0H${COLUMNS}V-${height}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth=".31"
-      />
-      <path
-        d={`M0 -${height}h${COLUMNS}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth=".18"
-        strokeDasharray=".2 .55"
-      />
-      {preview &&
-        !!move?.fullRows &&
-        Array.from({ length: height }, (_, row) =>
-          move.fullRows & (1 << row) ? (
-            <rect
-              key={row}
-              data-clear-row={row}
-              x="0"
-              y={-row - 1 + ROW_INSET}
-              width={COLUMNS}
-              height={1 - 2 * ROW_INSET}
-              fill="var(--clearing)"
-              fillOpacity=".68"
-              stroke="transparent"
+      <g className="board-ink">
+        <path d={fill(cells)} fill="currentColor" />
+        {placed?.piece && (
+          <>
+            <path
+              d={fill(placed.cells)}
+              fill={PIECE_COLOR[placed.piece]}
+              data-placed={placed.piece}
             />
-          ) : null,
+            <path
+              d={outline(placed.cells)}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth=".18"
+              strokeLinecap="round"
+            />
+          </>
         )}
+        <path
+          className="well-rim"
+          d={`M0 -${height}V0H${COLUMNS}V-${height}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth=".31"
+        />
+        <path
+          d={`M0 -${height}h${COLUMNS}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth=".18"
+          strokeDasharray=".2 .55"
+        />
+        {preview &&
+          !!move?.fullRows &&
+          Array.from({ length: height }, (_, row) =>
+            move.fullRows & (1 << row) ? (
+              <rect
+                key={row}
+                data-clear-row={row}
+                x="0"
+                y={-row - 1 + ROW_INSET}
+                width={COLUMNS}
+                height={1 - 2 * ROW_INSET}
+                fill="var(--clearing)"
+                fillOpacity=".68"
+                stroke="transparent"
+              />
+            ) : null,
+          )}
+      </g>
     </g>
   );
 });

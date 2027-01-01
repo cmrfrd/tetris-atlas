@@ -77,6 +77,7 @@ const Spokes = memo(function Spokes({ draw, preview }: { draw: number; preview?:
     <g
       key={residue}
       className="class-set"
+      onPointerDown={(e) => e.currentTarget.toggleAttribute('data-touch', e.pointerType === 'touch')}
       role="group"
       tabIndex={0}
       aria-label={`Cell class ${residue} across all bags`}

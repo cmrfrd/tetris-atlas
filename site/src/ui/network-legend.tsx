@@ -4,7 +4,7 @@ import { sectorColor } from './network-key';
 import { PIECE_COLOR } from './tokens';
 
 const entries = [
-  ['current', 'Current position', 'The exact board you’re playing.'],
+  ['current', 'Current position', 'The board shown in the game view.'],
   ['family', 'Board family', 'Same remaining pieces and cell class.'],
   ['refill', 'Bag refill', 'All seven pieces are available again.'],
   ['draw', 'Possible draw', 'Each colored arrow plays one piece.'],

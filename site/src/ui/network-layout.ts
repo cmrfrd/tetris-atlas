@@ -7,9 +7,9 @@ import {
   network,
   type Arc,
 } from '../engine/network';
-import { BAG_ORDER, BAG_SIZE, FULL_BAG, pieceMask, piecesLeft } from '../engine/pieces';
+import { BAG_ORDER, BAG_SIZE, FULL_BAG, pieceMask, piecesLeft, type Piece } from '../engine/pieces';
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -34,6 +34,7 @@ const HEAD_LENGTH = 10;
 const HEAD_RADIUS = 5.5;
 const DOT_GAP = 3;
 const PREVIEW_RADIUS = 10;
+export const TIP_INSET = PREVIEW_RADIUS + DOT_GAP;
 
 /** Leave room for the view switch and camera when the graph fills the corners. */
 export function networkFrame(width: number, height: number) {
@@ -56,8 +57,8 @@ const phases = Array.from({ length: PERIOD }, (_, draw) => ({
   left: piecesLeft(draw),
   residue: classAfter(draw),
 }));
-const phasesById = cycle.map(({ id, edges }) =>
-  phases.find((p) => p.left === edges.length && p.residue === classOf(id))!,
+const phasesById = cycle.map(
+  ({ id, edges }) => phases.find((p) => p.left === edges.length && p.residue === classOf(id))!,
 );
 
 export function phase(id: number) {
@@ -75,12 +76,14 @@ function cycleGeometry() {
   // The same remaining pieces line up at the same radius in every bag.
   const radii = new Float64Array(GROUPS);
   const inner: number[] = [];
+  // Removing the first available piece puts its destination furthest out
+  // among the legal draws. The rays open clockwise, as in the inspector.
   const order = (mask: number) =>
     BAG_ORDER.reduce((n, p) => 2 * n + Number(!!(pieceMask(p) & mask)), 0);
   for (let left = 1; left <= BAG_SIZE; left++) {
     const spoke = network
       .filter((g) => g.edges.length === left)
-      .sort((a, b) => order(a.remaining) - order(b.remaining));
+      .sort((a, b) => order(b.remaining) - order(a.remaining));
     const start = RADIUS - (ROW_STEP * (spoke.length - 1)) / 2;
     inner[left] = start;
     spoke.forEach(({ id }, i) => {
@@ -104,6 +107,15 @@ function cycleGeometry() {
 // The main view, inset and camera share one set of coordinates.
 export const diagram = cycleGeometry();
 
+/** A draw has exactly one destination family, even when the bag refills. */
+export function projectRoute(group: number, path: readonly { piece: Piece }[]) {
+  return path.map(({ piece }) => {
+    const link = diagram.outgoing[group]!.find((edge) => edge.piece === piece)!;
+    group = link.to;
+    return link;
+  });
+}
+
 /** Trace only the live choices. The marker and outline share the
  * same centerline, measured once per available move. */
 export function liveLink(link: Link) {
@@ -113,7 +125,7 @@ export function liveLink(link: Link) {
   const at = (distance: number) => path.getPointAtLength(distance);
   // The same outline stays visible when a dot becomes a board preview.
   // Allow room for its corners even on a diagonal approach.
-  const tip = length - PREVIEW_RADIUS - DOT_GAP;
+  const tip = length - TIP_INSET;
   const base = tip - HEAD_LENGTH;
   const steps = Math.ceil(base / 8);
   const samples = Array.from({ length: steps + 1 }, (_, i) => {
@@ -121,23 +133,25 @@ export function liveLink(link: Link) {
     const p = at(s),
       q = at(s + 1);
     const angle = Math.atan2(q.y - p.y, q.x - p.x);
-    return (r: number) =>
-      `${(p.x - r * Math.sin(angle)).toFixed(2)},${(p.y + r * Math.cos(angle)).toFixed(2)}`;
+    return (r: number) => ({ x: p.x - r * Math.sin(angle), y: p.y + r * Math.cos(angle) });
   });
   const end = samples[steps]!;
   const head = at(tip);
-  const outline = (radius: number) =>
-    [
+  const outline = (radius: number) => {
+    const border = [
       ...samples.map((f) => f(radius)),
       end(HEAD_RADIUS),
-      `${head.x},${head.y}`,
+      head,
       end(-HEAD_RADIUS),
       ...samples.map((f) => f(-radius)).reverse(),
-    ].join('L');
+    ];
+    const d = border.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join('L');
+    return { d: `M${d}Z`, border };
+  };
   const normal = outline(3.3);
   const bold = outline(4.5);
   return {
     point: (t: number) => at(t * length),
-    arrow: (selected: boolean) => `M${selected ? bold : normal}Z`,
+    arrow: (selected: boolean) => (selected ? bold : normal),
   };
 }

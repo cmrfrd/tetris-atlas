@@ -3,7 +3,7 @@ import { enabledPosition, setConnection, test } from './fixtures';
 import { HISTORY_LIMIT } from '../../src/engine/session';
 import { stateId } from '../../src/engine/state-id';
 import { loadGame } from '../fixture';
-import { checkIndexedBoard } from './board';
+import { checkIndexedBoard, openEmptyBoard } from './board';
 
 const DRAW_P95_MS = 100;
 const WORKER_BYTES = 32 * 1024 * 1024;
@@ -54,8 +54,7 @@ test('the production game worker plays past the undo window with bounded memory 
 }) => {
   test.skip(browserName !== 'chromium', 'Worker heap inspection uses Chromium DevTools.');
   await page.route('**/atlas/index.json', (route) => route.fulfill({ status: 204 }));
-  await page.goto('/');
-  await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', '3Z');
+  await openEmptyBoard(page);
   const heap = await watchWorker(page);
   const samples = [await heap()];
   const timings: number[] = [];
@@ -106,7 +105,7 @@ async function inspectSequence(page: Page, preview: 'cold' | 'short' | number[])
   const ids = game.map(({ columns, remaining }) =>
     stateId({ board: new Uint32Array(columns), remaining }),
   );
-  await page.goto('/');
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await page.getByRole('button', { name: 'Find by State ID' }).press('Enter');
   const field = page.getByRole('textbox', { name: 'State ID' });
@@ -216,7 +215,7 @@ test('Interactive prefetch shortens indexed selections without extra transfers',
 test('indexed navigation releases old views after Back', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Page heap inspection uses Chromium DevTools.');
   await setConnection(page, { saveData: true, effectiveType: '4g' });
-  await page.goto('/');
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   const initial = await checkIndexedBoard(page);
   const client = await page.context().newCDPSession(page);

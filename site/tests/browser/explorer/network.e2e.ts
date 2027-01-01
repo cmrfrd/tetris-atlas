@@ -14,6 +14,7 @@ import {
   network,
   openExplorer,
   openNetwork,
+  outlinedSpokes,
   start,
   trackGraphReads,
 } from './support';
@@ -298,7 +299,9 @@ test('Cycle aligns each class number with the right spoke and keeps the rim clea
           const targets = Array.from(g.querySelectorAll('.class-target'));
           const boxes = targets.map((node) => node.getBoundingClientRect());
           const tools = Array.from(
-            document.querySelectorAll('.network .camera, .field .view-controls'),
+            document.querySelectorAll(
+              '.network .camera, .field .view-controls, .interactive-preview',
+            ),
             (n) => n.getBoundingClientRect(),
           );
           const clear = (a: DOMRect, b: DOMRect) =>
@@ -325,30 +328,24 @@ test('Cycle compares one cell class without changing the live draw or looking up
   const current = guide.locator('.spoke[aria-current=true]');
   const ink = await current.locator('.class-mark').evaluate((node) => getComputedStyle(node).fill);
   const reads = trackGraphReads(page);
-  const outlined = () =>
-    guide
-      .locator('.spoke:not([aria-current])')
-      .evaluateAll((spokes) =>
-        spokes
-          .filter((s) => getComputedStyle(s.querySelector('.class-mark')!).stroke !== 'none')
-          .map((s) => Number(s.getAttribute('data-draw'))),
-      );
   const rim = (draw: number) => guide.locator(`.spoke[data-draw="${draw}"] .class-target`);
   await hoverTarget(rim(7));
   await expect(page.getByRole('tooltip')).toHaveText('Cell class 4 · Bag 1 · 1 piece left');
-  expect(await outlined()).toEqual([2, 7, 12, 17, 22, 27, 32]);
+  expect(await outlinedSpokes(page)).toEqual([2, 7, 12, 17, 22, 27, 32]);
+  // Mouse focus must not leave the clicked class lit after the pointer moves.
+  await rim(7).click();
   await hoverTarget(rim(11));
   await expect(page.getByRole('tooltip')).toHaveText('Cell class 0 · Bag 2 · 4 pieces left');
-  expect(await outlined()).toEqual([6, 11, 16, 21, 26, 31]);
+  expect(await outlinedSpokes(page)).toEqual([6, 11, 16, 21, 26, 31]);
   await expect(current.locator('.class-mark')).toHaveCSS('fill', ink);
   await page.mouse.move(1, 1);
   await expect(page.getByRole('tooltip')).toHaveCount(0);
-  expect(await outlined()).toEqual([]);
+  expect(await outlinedSpokes(page)).toEqual([]);
   await page.keyboard.press('Tab');
   await guide.getByRole('group', { name: 'Cell class 6 across all bags' }).focus();
-  expect(await outlined()).toEqual([5, 10, 15, 20, 25, 30, 35]);
+  expect(await outlinedSpokes(page)).toEqual([5, 10, 15, 20, 25, 30, 35]);
   await page.keyboard.press('Tab');
-  expect(await outlined()).toEqual([3, 8, 13, 18, 23, 28, 33]);
+  expect(await outlinedSpokes(page)).toEqual([3, 8, 13, 18, 23, 28, 33]);
   await expect(current).toHaveAttribute('data-draw', '1');
   await expect(marker(page)).toHaveAttribute('data-state', start);
   expect(reads).toEqual([]);

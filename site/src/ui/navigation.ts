@@ -38,14 +38,20 @@ export interface Visit extends BoardView {
   current: RecordNode;
 }
 
+export interface Traversal {
+  direction: 'forward' | 'back';
+  /** Draws in play order, including when retracing the path. */
+  draws: readonly Piece[];
+}
+
 interface DrawPath {
   stack: Block[];
   first: Edge;
-  lastDraw: Piece;
+  draws: Piece[];
 }
 
 type Destination =
-  | { kind: 'inspect'; target: Position; remember: boolean; path?: DrawPath }
+  | { kind: 'inspect'; target: Position; interactive: boolean; path?: DrawPath }
   | { kind: 'search'; target: State; path?: never };
 
 type Lookup = Destination | { kind: 'random' };
@@ -72,19 +78,23 @@ function visit(node: RecordNode, path?: DrawPath): Visit {
     source: 'index',
     current: { ...node, edges },
     stack: path?.stack ?? [{ piece: null, cells: occupied(node.state.board) }],
-    lastDraw: path?.lastDraw,
+    lastDraw: path?.draws.at(-1),
   };
 }
 
-/** The worker owns the live game. A visit overlays it until Back, Escape or Play.
- * A request never changes the displayed board or evicts a history entry. */
+/** Both views show the same confirmed board. Back, Escape and Play own the
+ * visit history. Changing the camera or starting a read never consumes it. */
 export class Navigation extends Model {
   displayed?: Scene | Visit;
+  // Set on confirmed draws and their reversals. A jump has no connecting path.
+  arrival?: Traversal;
   interactive = true;
   index: IndexState = { status: 'loading' };
   private request?: SelectionRequest;
   private suspended?: Scene;
-  private previous: ('live' | Visit)[] = [];
+  // Keep the chosen route on its history entry. Searching or browsing by
+  // ordinal has no intervening draws and therefore no motion to replay.
+  private previous: { origin: 'live' | Visit; draws?: readonly Piece[] }[] = [];
   // Numbering the current live board must not repaint it or disturb a falling piece.
   private location: LiveLocation = {};
   private _indexRequest?: AbortController;
@@ -141,13 +151,16 @@ export class Navigation extends Model {
 
   /** Accept the worker reply without canceling any newer selection. A game start
    * replaces the visit it was issued from, never a subsequent inspection. */
-  install(scene: Scene, ordinal?: number, replacing?: Visit) {
+  install(scene: Scene, ordinal?: number, replacing?: Visit, arrival?: Traversal) {
     if (replacing && this.displayed === replacing) {
       this.previous = [];
       this.suspended = undefined;
     }
     if (this.suspended) this.suspended = scene;
-    else this.displayed = scene;
+    else {
+      this.displayed = scene;
+      this.arrival = arrival;
+    }
     this.location = { ordinal };
   }
 
@@ -174,27 +187,45 @@ export class Navigation extends Model {
     if (this.request?.lookup.kind === 'search') this.cancel();
   }
 
-  close() {
-    this.reset(false);
+  /** Switch perspectives without abandoning the current visit or its history. */
+  showInteractive() {
+    this.cancel();
+    this.interactive = true;
   }
 
-  reset(interactive = this.interactive) {
+  showNetwork() {
     this.cancel();
+    this.reader?.cancel();
+    this.interactive = false;
+  }
+
+  /** Escape leaves the inspection entirely and returns to the paused game. */
+  close() {
+    this.showNetwork();
+    this.restoreGame();
+  }
+
+  private restoreGame() {
     this.previous = [];
-    if (this.suspended) this.displayed = this.suspended;
+    if (this.suspended) {
+      this.displayed = this.suspended;
+      this.arrival = undefined;
+    }
     this.suspended = undefined;
-    this.interactive = interactive;
-    if (!interactive) this.reader?.cancel();
   }
 
   back() {
     if (this.pending === 'inspect') return this.cancel();
     const prior = this.previous.at(-1);
     if (!prior) return;
-    if (prior === 'live') return this.reset();
     this.cancel();
-    this.previous = this.previous.slice(0, -1);
-    this.displayed = prior;
+    const { origin, draws } = prior;
+    if (origin === 'live') this.restoreGame();
+    else {
+      this.previous = this.previous.slice(0, -1);
+      this.displayed = origin;
+    }
+    this.arrival = draws && { direction: 'back', draws };
   }
 
   select(selected: Edge) {
@@ -204,7 +235,7 @@ export class Navigation extends Model {
   }
 
   inspect(target: { group: number; index: number }) {
-    return this.open({ kind: 'inspect', target, remember: this.interactive });
+    return this.open({ kind: 'inspect', target, interactive: true });
   }
 
   /** Both live commands and indexed visits must start here and follow connected draws. */
@@ -217,12 +248,12 @@ export class Navigation extends Model {
     return edges.length > 0;
   }
 
-  follow(edges: readonly Edge[]) {
+  follow(edges: readonly Edge[], interactive = this.interactive) {
     if (!this.accepts(edges)) return;
     const last = edges.at(-1)!;
     const stack = edges.reduce(settle, this.displayed!.stack);
-    const path = { first: edges[0]!, lastDraw: last.piece, stack };
-    return this.open({ kind: 'inspect', target: last.after, path, remember: this.interactive });
+    const path = { first: edges[0]!, draws: edges.map((edge) => edge.piece), stack };
+    return this.open({ kind: 'inspect', target: last.after, path, interactive });
   }
 
   async search(state: State) {
@@ -270,7 +301,6 @@ export class Navigation extends Model {
     this.request = { status: 'pending', lookup };
     this._selection = new AbortController();
     const { signal } = this._selection;
-    if (lookup.kind === 'inspect') this.interactive = true;
     let node: RecordNode | undefined;
     try {
       // Sampling an absolute rank makes every indexed board equally likely.
@@ -309,19 +339,20 @@ export class Navigation extends Model {
       return;
     }
 
-    // A jump from Network starts a fresh trail. From Interactive, remember
-    // the parent only after the destination and its colors are known.
-    let entry: Visit | 'live';
+    // Keep the map on screen until the requested board has been verified.
+    // A view switch alone never adds a duplicate entry to Back.
+    if (lookup.kind === 'inspect') this.interactive = lookup.interactive;
+    let origin: Visit | 'live';
     if (prior.source === 'live') {
       this.suspended = prior;
-      entry = 'live';
+      origin = 'live';
     } else {
       const first = lookup.path?.first;
-      entry = first ? { ...prior, selected: first } : prior;
+      origin = first ? { ...prior, selected: first } : prior;
     }
-    if (lookup.kind === 'search' || lookup.remember) {
-      this.previous = [...this.previous.slice(1 - HISTORY_LIMIT), entry];
-    }
+    const draws = lookup.path?.draws;
+    this.previous = [...this.previous.slice(1 - HISTORY_LIMIT), { origin, draws }];
+    this.arrival = draws && { direction: 'forward', draws };
     this.displayed = next;
   }
 

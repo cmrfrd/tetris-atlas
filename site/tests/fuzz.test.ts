@@ -169,7 +169,7 @@ test('run lengths advance layer rows and global pages independently', () => {
 });
 
 test('only confirmed visits enter history under mixed navigation and cancellations', async () => {
-  const action = fc.constantFrom('visit', 'back', 'miss', 'cancel', 'close');
+  const action = fc.constantFrom('visit', 'back', 'miss', 'cancel', 'close', 'switch');
   const { manifest, pages } = singlePosition();
   const archive = new Archive(manifest, async (name) => (name === 'pages' ? pages : first));
   const current = vertex(first);
@@ -200,9 +200,12 @@ test('only confirmed visits enter history under mixed navigation and cancellatio
             expect(nav.browsing).toBe(true);
             nav.back();
             await pending;
+          } else if (step === 'switch') {
+            if (nav.interactive) nav.showNetwork();
+            else nav.showInteractive();
           } else {
             nav.close();
-            nav.reset(true);
+            nav.showInteractive();
             history.length = 1;
           }
           await nav.set();

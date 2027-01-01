@@ -24,8 +24,8 @@ function EdgeTip({ edge }: { edge: Edge }) {
 
 function GroupTip({ id, remaining }: { id: number; remaining: number }) {
   const { active } = NetworkFocus.get();
-  const { scene, archive, index, indexNotice } = Navigation.get();
-  const current = id === active ? scene?.current : undefined;
+  const { displayed, archive, index, indexNotice } = Navigation.get();
+  const current = id === active ? displayed?.current : undefined;
   const pieces = `${available(remaining).join(' ')} available`;
   const { bag, draw, residue } = phase(id);
   const count = archive?.groups[id]?.count;

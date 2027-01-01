@@ -2,6 +2,7 @@ import { get, Model } from '@expressive/mvc';
 import { cycle, projectPartition } from '../engine/network';
 import type { Edge, Vertex } from '../engine/routes';
 import { Explorer } from './explorer';
+import { DrawTree } from './draw-tree';
 import { diagram, liveLink } from './network-layout';
 import type { LegendItem } from './network-legend';
 
@@ -25,12 +26,13 @@ export class NetworkFocus extends Model {
       view();
     };
   });
+  tree = get(DrawTree, true, false);
   emphasis?: LegendItem;
   hover?: Hover;
 
   get active() {
-    const { scene } = this.game.navigation;
-    return scene ? projectPartition(scene.current.state) : 0;
+    const { displayed } = this.game.navigation;
+    return displayed ? projectPartition(displayed.current.state) : 0;
   }
 
   get links() {
@@ -40,13 +42,13 @@ export class NetworkFocus extends Model {
   }
 
   get group() {
-    const { interactive, scene } = this.game.navigation;
+    const { interactive, displayed } = this.game.navigation;
     const hover = this.hover;
     if (
       !interactive &&
       hover &&
-      (!hover.current || hover.current === scene?.current) &&
-      (!hover.edge || scene?.current.edges.includes(hover.edge))
+      (!hover.current || hover.current === displayed?.current) &&
+      (!hover.edge || displayed?.current.edges.includes(hover.edge))
     )
       return cycle[hover.group];
   }

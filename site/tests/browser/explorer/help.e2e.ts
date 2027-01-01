@@ -10,6 +10,7 @@ import {
   openNetwork,
   standalone,
   start,
+  tabKey,
 } from './support';
 
 test('the author credit fits beside or below the title without covering header controls', async ({
@@ -251,12 +252,14 @@ test('button hints follow hover and keyboard focus without blocking the controls
   await expect(neighborhood(page)).toBeVisible();
 });
 
-test('game actions and help buttons explain their context', async ({ page }) => {
+test('game actions and help buttons explain their context', async ({ page, browserName }) => {
   await openExplorer(page);
   await expect(page.locator('.controls')).toContainText('Bag state');
   await expect(page.locator('.transport')).toContainText('Playback');
   await expect(page.locator('.new-game')).toContainText('Restart');
-  await button(page, 'How to read the bag').focus();
+  await button(page, 'Copy game state ID').focus();
+  await page.keyboard.press(await tabKey(page, browserName));
+  await expect(button(page, 'How to read the bag')).toBeFocused();
   const bagHelp = page.getByRole('dialog', { name: 'How to read the bag' });
   await expect(bagHelp).toContainText('Faded pieces');
   await expect(bagHelp).toContainText('Click a piece to play it.');

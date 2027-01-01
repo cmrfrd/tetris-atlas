@@ -43,7 +43,7 @@ test(
 );
 
 test(
-  'exploring another board leaves playback paused at the same marker',
+  'switching views preserves the indexed board, ordinal and history until Escape',
   { tag: '@indexed' },
   async ({ page }) => {
     await openExplorer(page);
@@ -68,11 +68,17 @@ test(
     await expect(neighborhood(page)).toHaveAttribute('data-state', branch!);
     await checkIndexedBoard(page);
     await button(page, 'Network view').click();
-    await expect(marker(page)).toHaveAttribute('data-state', saved!);
-    await expect(page.locator('#board')).toHaveAttribute('data-state', saved!);
+    await expect(marker(page)).toHaveAttribute('data-state', branch);
+    await expect(page.locator('#board')).toHaveAttribute('data-state', branch);
     await expect(button(page, 'Play')).toBeEnabled();
     await button(page, 'Interactive').click();
-    await expect(neighborhood(page)).toHaveAttribute('data-state', saved!);
+    await expect(neighborhood(page)).toHaveAttribute('data-state', branch);
+    await expect(rank).toHaveValue('103');
+    await button(page, 'Previous inspected position').click();
+    await expect(rank).toHaveValue('2');
+    await page.keyboard.press('Escape');
+    await expect(marker(page)).toHaveAttribute('data-state', saved!);
+    await expect(page.locator('#board')).toHaveAttribute('data-state', saved!);
     await expect(button(page, 'Previous inspected position')).toHaveCount(0);
   },
 );
@@ -199,8 +205,11 @@ test(
     });
     await button(page, 'Next board in group').click();
     await expect(rank).toHaveValue('2');
-    await checkIndexedBoard(page);
+    const second = await checkIndexedBoard(page);
     await button(page, 'Network view').click();
+    await expect(board).toHaveAttribute('data-state', second);
+    await expect(marker(page)).toHaveAttribute('data-state', second);
+    await page.keyboard.press('Escape');
     await expect(board).toHaveAttribute('data-state', saved);
     await expect(page.locator('.detail')).toHaveCount(0);
   },
@@ -253,10 +262,13 @@ test(
     await expect(page.locator('.detail')).toHaveAttribute('data-live', 'false');
     await expect(button(page, 'Show current board')).toHaveCount(0);
     await button(page, 'Network view').click();
-    await expect(marker(page)).toHaveAttribute('data-state', start);
+    await expect(marker(page)).toHaveAttribute('data-state', '297X');
     await button(page, 'Interactive').click();
-    await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+    await expect(neighborhood(page)).toHaveAttribute('data-state', '297X');
     await checkIndexedBoard(page);
+    await button(page, 'Previous inspected position').click();
+    await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+    await expect(button(page, 'Back one piece')).toBeDisabled();
     await button(page, 'Network view').click();
     await expect(marker(page)).toHaveAttribute('data-state', start);
   },

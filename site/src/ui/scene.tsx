@@ -104,7 +104,7 @@ function Selection() {
 
 function Notice() {
   const { error } = Explorer.get();
-  const { scene, pending, failure } = Navigation.get();
+  const { scene, pending, failure, retry, interactive } = Navigation.get();
   const sampling = pending === 'random';
   if (error) {
     return (
@@ -120,6 +120,15 @@ function Notice() {
         {failure.message}
       </span>
     );
+  if (!interactive && failure?.lookup.kind === 'inspect')
+    return (
+      <span className="detail-issue" role="status">
+        {failure.message}
+        <button onClick={() => void retry()}>Retry</button>
+      </span>
+    );
+  if (!interactive && pending === 'inspect')
+    return <div className="loading" role="status">Opening position…</div>;
   if (!scene || sampling)
     return (
       <div className="loading" role="status">

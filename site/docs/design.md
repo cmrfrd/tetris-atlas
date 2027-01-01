@@ -33,13 +33,14 @@ The header’s **ⓘ** explains the game, how the strategy was built and what
 survival from the empty board means. The **?** beside the view switch
 explains the active diagram. Both work with hover, keyboard focus or touch.
 
-**Interactive** opens on the empty board. The center matches the well.
+**Interactive** opens paused with three rings and shared paths merged.
+The center matches the well.
 One arrow leads to a successor for each piece still available. The arrow
 is a single filled SVG path. Its endpoints use the intersections of the
 line between board centers with the two thumbnail rectangles, leaving
 room for the tip even on diagonal branches or tall stacks.
 
-Each thumbnail shows the landing before compaction. Translucent gray
+A landing thumbnail shows the placement before compaction. Translucent gray
 bands mark the rows in the move’s clear mask. The game keeps the
 landing ghost, and Network thumbnails show settled destinations.
 The [board painter](../src/ui/board-view.ts) uses one landing for the
@@ -56,23 +57,88 @@ one, two and three. A prefix can cross a refill. On demand the worker
 expands each settled State ID once per request using the same player as
 the live session. It never supplies future draws to the placement rule.
 Separate paths to one state retain their different landing previews.
+Hover and playback dim the board artwork and arrows. Every thumbnail keeps
+an opaque background so a crossing line cannot be mistaken for a piece.
+
+[Merge paths](../src/ui/state-rings.ts) is on by default at depths two and
+three. It groups paths by the exact State ID after clears and bag refill.
+The rings have different bag sizes, so no state can belong to two of them.
+A shared board shows the settled cells and its number of incoming draw
+orders. Each source and piece has one arrow, even when several orders
+reach that source.
+Small nodes switch from dots to board drawings as the camera zooms in.
+On dense rings, each tiny dot’s tap area expands up to one pixel on
+either side, stopping halfway to the next dot.
+An arrow previews its own landing. On a shared node the picker shows
+each order and all of its pre-clear landings. No order plays until selected.
+
 The diagram has one Tab stop, identified by the draw path. Left and right
 cycle through siblings. Up visits the parent and down visits its first child.
 At the root or deepest ring, an arrow with no destination keeps focus in
 place. After reducing depth, Tab returns to the closest visible prefix.
-Enter or Space selects the focused path.
-Hover or focus highlights the paths that meet there. Selecting a path
+Enter or Space selects the focused path or opens the picker at a shared node.
+The picker keeps the keyboard prefix, including when two routes share
+an ending. Up and Down compare orders. Escape returns focus to the node.
+Hover or focus highlights the paths that meet there. On other paths,
+the boards and letter badges keep a solid background as their colors dim,
+so no line shows through a board or letter. Selecting a path
 in a live game records every draw for undo. When browsing, the destination
 opens as one inspection and Back restores the previous inspected board.
 Only the active root and depth can receive replies. Changing depth leaves
 playback running. At depth two or three the worker sends each new board
 and its rings in one update. Neither view needs archive pages for playback.
 
+[Moving to a selected board](../src/ui/draw-motion.tsx) starts after the
+worker or archive confirms the destination. The previous diagram remains
+visible while an indexed position waits for its expansion. Short waits
+use the same delayed loading message as the rest of the viewer.
+The inspector retains at most two worker expansions by board
+and depth so Back can reuse the parent’s rings. Pressing Back before the
+first frame cancels the pending move without displaying the child. A marker
+traces multi-draw routes. The chosen landing becomes the center and its next
+choices open around it.
+
+[Matching the two diagrams](../src/ui/draw-transition.ts) uses play order
+in both directions. After taking I, the old I → S → O landing becomes S → O.
+Both paths must end at the same State ID. In the expanded tree each path
+keeps its own landing. In the merged view, matching happens before grouping
+so a shared state moves once even when its first listed path starts with a
+different piece. Each incoming link follows its endpoints. At depth one
+only the selected board carries over.
+
+Shared boards travel along the inspector’s elliptical rings. The previous
+SVG group stays inert for the duration of the move. Both diagrams hide
+the stationary copies of each moving tile until it arrives. Back follows
+the same curves in reverse, including an immediate reversal partway through
+a draw. An immediate reversal also restores the original pan and zoom.
+A live Back uses the last piece. Each indexed history entry keeps
+the order used to reach its destination. Searches and unrelated jumps have
+no intervening draws.
+
+A manual selection begins at the current camera coordinates and fits the
+new diagram. The animation never advances the game, edits history or
+fetches another position. A camera gesture can finish it immediately.
+Reduced motion, offscreen targets and playback above 2× skip the effect.
+Fast playback keeps the selected draw highlight.
+
 The top-left button switches between Interactive and Network. Opening
-Interactive from Network pauses playback. The network stays mounted
-and inert during inspection, preserving pan and zoom. The back button
-under Playback retraces inspected positions. Leaving Interactive restores
-the suspended game unless a new game has already started.
+Interactive from Network pauses playback. Both views show the same
+confirmed State ID, including after a jump to an indexed position. The
+network stays mounted and inert during inspection, preserving pan and zoom.
+Back under Playback retraces visits across both views. Escape leaves the
+visit history and returns to the suspended game in Network.
+
+Both views reserve the same square below the switch for a preview, at every
+draw depth. It stays visible as the main diagram zooms. On small screens
+the position details sit beside that square.
+The lower-left overview in a zoomed network still fits the whole graph.
+
+In Network, the [miniature under Interactive](../src/ui/overview.tsx) shows
+the confirmed board and its first ring of landings before clears. It uses
+the same layout and silhouettes as Interactive. The outgoing moves are
+already available, so the miniature needs no additional archive reads or
+worker requests. It shares the button’s action, tooltip and keyboard focus.
+Opening it preserves the chosen draw depth.
 
 **Network** shows a single five-bag cycle. Each dot groups boards with
 the same remaining pieces and cell class. There are 127 nonempty sets
@@ -95,16 +161,22 @@ Each colored sector covers seven clockwise draws. Boundaries fall halfway
 between spokes so the full bag and its six smaller bag sizes share one
 sector. Dots, background links and rim numbers share the sector color.
 Live choices keep their piece colors. The active sector has a deeper tint
-and a bold bag number. The inset repeats the sectors without text.
+and a bold bag number. The small network map repeats the sectors without text. Its
+filled marker tracks the displayed family. A hollow ring marks the paused
+game when it belongs to another family. Hover over a landing or focus
+it to trace that draw path on the inset. A shared destination highlights
+all matching paths. A row in the picker highlights only that draw order. Select the inset to return to a fitted view of the cycle.
 
 Each spoke connects a row of dots to its cell class on the rim. The first
 bag reads 0, 4, 8, 2, 6, 0, 4 from the full bag down to one piece left.
 The filled number marks the current spoke. Hovering over a dot outlines
 only its own number. Hovering over a number, tapping it or tabbing to its class
-highlights all seven matching spokes across the five bags. Comparison
+highlights all seven matching spokes across the five bags. A tap can
+focus a class without triggering hover. Only touch uses that focus as
+a highlight, so a mouse click cannot pin a second class. Comparison
 uses the layout alone and leaves the game and camera in place.
 
-The center shows the live cell class and next draw within the cycle,
+The center shows the current cell class and next draw within the cycle,
 both derived from the position. An indexed board can enter anywhere on
 the wheel without a move history. The Network **?** includes a legend.
 Hover, focus or tap an entry to highlight the current position, board
@@ -113,7 +185,7 @@ families, refills, draws, bags or cell classes.
 The [Cycle layout](../src/ui/network-layout.ts) uses the same radius for
 a given set of remaining pieces in all five bags. The main view, inset and
 camera share one set of coordinates. At closer zoom, each group shows the remaining
-pieces and cell class. The next zoom level uses the live successors as
+pieces and cell class. The next zoom level uses the displayed successors as
 board thumbnails without fetching archive pages. The colored arrows
 and moving marker use the same curves. A target dot takes its draw, while
 other dots stay clickable above passing arrows. Previews open on pointer
@@ -121,13 +193,30 @@ motion so a passing dot under a stationary pointer cannot trigger a lookup.
 On touchscreens the camera records the actual SVG target under the finger
 and uses it if the browser sends the click to a neighboring target.
 Panning and pinch zoom still use the normal gesture handlers.
-The marker previews the current vertex directly from the game, so the
+The marker previews the displayed vertex directly, so the
 thumbnail and State ID match the position a click will open even without
 an index. Starting playback or changing the position dismisses that preview.
 
 The bottom-right camera offers inspection, zoom out, zoom in and fit in
 each view. The camera stays put during playback. Interactive measures
-the viewport with the camera before first paint.
+the viewport with the camera before first paint. At the innermost scroll
+limit, scrolling over the marker opens its exact position. At the outermost
+scroll limit in Interactive, the same gesture in reverse shows its family.
+
+[Family zoom](../src/ui/family-zoom.tsx) projects the family through the
+current network camera and pairs each piece with its first-ring landing.
+The endpoint on the map represents the family **after** line clears.
+The landing in Interactive shows how that board is reached, **before** the
+highlighted rows clear. The [angle calculation](../src/ui/zoom-geometry.ts)
+keeps both sets of arrows in clockwise order and chooses a common turn
+that minimizes the longest arc. The network moves as a single layer.
+Only the center board and at most seven landings animate individually.
+If a piece is partway down, the pin follows its exact progress on the
+edge until it meets the center board. The arrows stay anchored to the
+family. The remaining rings fade with the diagram, reusing its released SVG on
+the way out. A new input or resize ends the transition immediately.
+Reduced motion, an offscreen family or restoring a different game skips it.
+
 The position browser uses the same three columns in both rows. The title
 and **Find by State ID** sit above the page arrows. The position number and
 dots share the center of the diagram. On smaller screens the controls
@@ -236,6 +325,13 @@ would require index reads. These codes work directly from the state.
 
 ### Playback and starting positions
 
+On first load the viewer asks the worker to play **I → S → J** from empty
+before sending the first scene. The [session](../src/engine/session.ts)
+uses the same legal moves, colors and undo history as a manual draw.
+The remaining L, O, T and Z give 24 three-draw paths to four states.
+That makes shared destinations visible immediately, even offline.
+**Back one piece** can retrace the opening all the way to empty.
+
 **Step forward** and the right arrow key outside the diagram sample uniformly from the outgoing
 edges of the displayed board. Each remaining piece has one edge. A preview
 or an undo never fixes the next draw. Choosing a specific piece or arrow
@@ -276,14 +372,18 @@ repaints the current frame without starting a game or reading another page.
 [Explorer](../src/ui/explorer.ts) owns the worker, playback clock and live
 commands. Its [navigation model](../src/ui/navigation.ts) holds the live
 snapshot and any inspected board. The well, bag, diagram and position
-browser all read the same confirmed position. The network marker stays
-on the live game so returning to Network restores the suspended draw.
+browser all read the same confirmed position. The network marker and
+its outgoing arrows follow that selection. The suspended game retains its
+own stack, chosen draw and playback clock until Back, Escape or Play.
 Function components subscribe to the model that owns each field directly.
 Reading through another model's subscription on every parent render can
 retain observers long after the visitor has left a board.
 
 An indexed move, page jump or State ID search opens one destination.
 Only a successful read can replace the selection or add to Back history.
+Selecting another family leaves Network visible until its record arrives.
+A failed read offers Retry in the original view. Switching views cancels
+an outstanding request and keeps the last confirmed record.
 Random uses the same cancellation rules and starts a new game once its
 record arrives. The worker checks the start before it replaces the board.
 Numbering a live board updates only its entry in the browser. Its board
@@ -392,8 +492,7 @@ With an index, opening a different group pauses the game. In standalone mode, th
 explorer follows a shortest sequence of legal draws to the selected bag
 and cell class. The normal player chooses
 each placement. The route specifies no particular board.
-Interactive keeps up to 32
-previous selections. Back restores the last board, its colors and the
+The two views share up to 32 previous selections. Back restores the last board, its colors and the
 selected draw without a network request. Searching for the currently
 verified State ID also needs no read. An unverified live board still needs
 an exact match in the index. During a pending inspection the last board,

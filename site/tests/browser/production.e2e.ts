@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { button, enabledPosition, holdRequests, test } from './fixtures';
 import { PREVIEW_IMAGE, sharing, SITE_URL } from '../../server/site';
 import type { Manifest } from '../../src/engine/archive-format';
-import { checkIndexedBoard } from './board';
+import { checkIndexedBoard, openEmptyBoard, OPENING_ID, THREE_DRAWS } from './board';
 
 // Depth three has hundreds of interactive SVG buttons. Query the controls
 // in their own region to avoid traversing that tree for every playback step.
@@ -10,14 +10,6 @@ const playback = (page: Page, name: string) =>
   page.locator('.game').getByRole('button', { name, exact: true });
 const manifest = '**/atlas/index.json';
 const layers = '**/atlas/layer-*.bin';
-
-async function open(page: Page) {
-  await page.goto('/');
-  await expect(page.locator('#board')).toBeInViewport();
-  await expect(page.locator('.neighborhood')).toHaveAttribute('data-state', '3Z');
-  await expect(page.locator('.choice')).toHaveCount(7);
-  await expect(button(page, 'Play')).toBeEnabled();
-}
 
 async function jump(page: Page, value: string) {
   await enabledPosition(page).fill(value);
@@ -89,7 +81,7 @@ test.describe('Link previews', () => {
   });
 });
 
-test('a first visit animates on mobile without downloading the graph during play', async ({
+test('the opening is paused on mobile and Play makes no more graph requests', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -100,12 +92,25 @@ test('a first visit animates on mobile without downloading the graph during play
     if (url.pathname.startsWith('/atlas/')) requests.push(url.pathname);
   });
   await page.goto('/');
-  await expect(button(page, 'Pause to browse')).toBeVisible();
+  const graph = page.locator('.neighborhood');
   const board = page.locator('#board');
-  await expect(board).toHaveAttribute('data-state', /.+/);
-  const initial = await board.getAttribute('data-state');
-  await expect(board).not.toHaveAttribute('data-state', initial!);
-  expect(requests).toEqual(['/atlas/index.json']);
+  await expect(board).toBeInViewport();
+  await expect(graph).toHaveAttribute('data-state', OPENING_ID);
+  await expect(graph).toHaveAttribute('data-merged', 'true');
+  await expect(graph.locator('.choice[data-paths="6"]')).toHaveCount(4);
+  await expect(enabledPosition(page)).toHaveValue('3');
+  await expect(button(page, 'Play')).toBeEnabled();
+  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
+  expect(requests).toEqual([
+    '/atlas/index.json',
+    expect.stringMatching(/^\/atlas\/pages-/),
+    expect.stringMatching(/^\/atlas\/layer-/),
+  ]);
+  const openingReads = requests.length;
+  await button(page, 'Play').click();
+  await expect(button(page, 'Pause to browse')).toBeVisible();
+  await expect(board).not.toHaveAttribute('data-state', OPENING_ID);
+  expect(requests).toHaveLength(openingReads);
   await button(page, 'Pause to browse').click();
   await expect(enabledPosition(page)).toHaveValue(/^\d+$/);
   await expect(page.locator('.neighborhood')).toHaveAttribute(
@@ -113,7 +118,7 @@ test('a first visit animates on mobile without downloading the graph during play
     (await board.getAttribute('data-state'))!,
   );
   await expect(button(page, 'Play')).toBeEnabled();
-  expect(requests.some((path) => path.startsWith('/atlas/layer-'))).toBe(true);
+  expect(requests.slice(openingReads).some((path) => path.startsWith('/atlas/layer-'))).toBe(true);
 });
 
 test('the shipped files cover distant positions and search using same-origin static reads', async ({
@@ -128,7 +133,7 @@ test('the shipped files cover distant positions and search using same-origin sta
     expect(response.request().headers().range).toBeUndefined();
     files.push(url.pathname);
   });
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '210005');
   await expect(enabledPosition(page)).toHaveValue('210005');
@@ -166,7 +171,7 @@ test('a slow index cannot block the board, a complete bag, or switching views on
     });
   });
   try {
-    await open(page);
+    await openEmptyBoard(page);
     await expect(button(page, 'Random')).toBeDisabled();
     for (const [i, piece] of [...'LZTJSIO'].entries()) {
       await button(page, 'Play ' + piece).click();
@@ -219,7 +224,7 @@ test('only a loaded index can open a distant group during startup or retry', asy
   }
 
   try {
-    await open(page);
+    await openEmptyBoard(page);
     await checkSuspended('Loading position index');
     first.resolve();
     await expect(button(page, 'Retry')).toBeVisible();
@@ -238,6 +243,8 @@ test('only a loaded index can open a distant group during startup or retry', asy
   await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe('9CQZ');
   await button(page, 'Network view').click();
+  await expect(marker).toHaveAttribute('data-state', '9CQZ');
+  await page.keyboard.press('Escape');
   await expect(marker).toHaveAttribute('data-state', '3Z');
   await expect(button(page, 'Back one piece')).toBeDisabled();
 });
@@ -246,10 +253,12 @@ test('autoplay keeps rendering through a refill after losing the network', async
   page,
   context,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Show 3 draws').click();
-  await expect(page.locator('.choice')).toHaveCount(259);
+  const graph = page.locator('.neighborhood');
+  await expect(graph).toHaveAttribute('data-merged', 'true');
+  await expect(graph.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
   await context.setOffline(true);
   const reads: string[] = [];
   page.on('request', (request) => {
@@ -273,12 +282,15 @@ test('autoplay keeps rendering through a refill after losing the network', async
   await playback(page, 'Pause').click();
   await expect(playback(page, 'Step forward')).toBeEnabled();
   const before = await checkIndexedBoard(page);
+  await expect(graph).toHaveAttribute('data-merged', 'true');
+  await expect(graph.locator('.choice[data-paths]').first()).toBeAttached();
   await playback(page, 'Step forward').click();
   await expect(page.locator('#board')).not.toHaveAttribute('data-state', before);
   await checkIndexedBoard(page);
   await context.setOffline(false);
   await playback(page, 'Restart').click();
   await expect(page.locator('#board')).toHaveAttribute('data-state', '3Z');
+  await expect(graph.locator('.choice')).toHaveCount(THREE_DRAWS.emptyBoardStates);
   await expect(enabledPosition(page)).toHaveValue('1');
 });
 
@@ -295,10 +307,12 @@ test('a dropped index request and a transient gateway failure recover on their o
   await page.route(layers, (route) =>
     ++bundleRequests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
   );
-  await open(page);
-  await expect(enabledPosition(page)).toHaveValue('1');
+  await page.goto('/');
+  await expect(enabledPosition(page)).toHaveValue('3');
   expect(indexRequests).toBe(2);
   expect(bundleRequests).toBe(2);
+  await button(page, 'Restart').click();
+  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Next page').click();
   await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);
@@ -309,7 +323,7 @@ test('reconnecting loads the index at the current board without restarting the g
   context,
 }) => {
   await page.route(manifest, (route) => route.abort());
-  await open(page);
+  await openEmptyBoard(page);
   await expect(page.getByText('Position index unavailable.')).toBeVisible();
   await context.setOffline(true);
   await button(page, 'Play I').click();
@@ -331,17 +345,19 @@ test('a damaged directory on a phone can be retried without covering the positio
     (route) => route.fulfill({ status: 200, body: 'damaged' }),
     { times: 1 },
   );
-  await open(page);
+  await page.goto('/');
   const message = page.locator('.detail-issue');
   await expect(message).toContainText('Couldn’t read this part of the graph.');
   const banner = (await message.boundingBox())!;
   const controls = (await page.locator('.collection').boundingBox())!;
   expect(banner.y + banner.height).toBeLessThanOrEqual(controls.y);
   await expect(button(page, 'Retry')).toBeInViewport();
-  expect(await checkIndexedBoard(page)).toBe('3Z');
+  expect(await checkIndexedBoard(page)).toBe(OPENING_ID);
   await button(page, 'Retry').click();
-  await expect(enabledPosition(page)).toHaveValue('1');
+  await expect(enabledPosition(page)).toHaveValue('3');
   await expect(message).toHaveCount(0);
+  await button(page, 'Restart').click();
+  await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Next page').click();
   await expect(enabledPosition(page)).toHaveValue('201');
   await checkIndexedBoard(page);
@@ -351,7 +367,7 @@ test('State ID search retains the query and current board across a connection lo
   page,
   context,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Find by State ID').click();
   const field = page.getByRole('textbox', { name: 'State ID' });
@@ -373,7 +389,7 @@ test('the verified State ID and Back work offline without additional reads or hi
   page,
   context,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   // This group spans two depths. Finding its last board from scratch would
   // also need a page in the earlier depth, which we have never fetched.
@@ -402,14 +418,16 @@ test('the verified State ID and Back work offline without additional reads or hi
   await button(page, 'Previous inspected position').click();
   await expect(enabledPosition(page)).toHaveValue('1');
   expect(await checkIndexedBoard(page)).toBe(first);
-  await expect(button(page, 'Previous inspected position')).toBeDisabled();
+  await button(page, 'Previous inspected position').click();
+  expect(await checkIndexedBoard(page)).toBe('3Z');
+  await expect(button(page, 'Back one piece')).toBeDisabled();
   expect(files).toEqual([]);
 });
 
 test('position drafts only commit on Enter and cancel without leaving Interactive', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   const field = enabledPosition(page);
   const dots = page.locator('.shelf canvas');
   await expect(field).toHaveValue('1');
@@ -458,7 +476,7 @@ test('a cached directory with the wrong length cannot substitute the empty board
     index.hashes[later] = index.hashes[0]!;
     await route.fulfill({ json: index });
   });
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '2');
   await expect(button(page, 'Retry')).toBeVisible();
@@ -467,7 +485,7 @@ test('a cached directory with the wrong length cannot substitute the empty board
   await expect(button(page, 'Back one piece')).toBeDisabled();
 
   await page.unroute(manifest);
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '2');
   await expect(enabledPosition(page)).toHaveValue('2');
@@ -477,7 +495,7 @@ test('a cached directory with the wrong length cannot substitute the empty board
 test('a pending draw keeps the confirmed board, family and page together until it succeeds', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await jump(page, '201');
   await expect(enabledPosition(page)).toHaveValue('201');
@@ -516,7 +534,7 @@ test('a pending draw keeps the confirmed board, family and page together until i
 test('Back cancels an indexed draw without consuming the previous visit or its bag', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await jump(page, '2');
   await expect(enabledPosition(page)).toHaveValue('2');
   const previous = await checkIndexedBoard(page);
@@ -547,7 +565,7 @@ test('Back cancels an indexed draw without consuming the previous visit or its b
 test('truncated data never replaces the last confirmed position and retry opens the intended board', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await button(page, 'Next board in group').click();
   await expect(enabledPosition(page)).toHaveValue('2');
@@ -588,7 +606,7 @@ test('truncated data never replaces the last confirmed position and retry opens 
 test('a stalled selection times out and a late response cannot undo the next move', async ({
   page,
 }) => {
-  await open(page);
+  await openEmptyBoard(page);
   await expect(enabledPosition(page)).toHaveValue('1');
   await holdRequests(page, layers, 'next', async (started) => {
     await jump(page, '150000');

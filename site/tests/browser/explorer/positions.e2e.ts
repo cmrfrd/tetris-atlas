@@ -220,8 +220,11 @@ test(
     expect(reads.length).toBeGreaterThanOrEqual(3);
     expect(reads.length).toBeLessThan(10);
     expect(Math.max(...reads)).toBeLessThanOrEqual(1024 * 1024);
+    const selected = await checkIndexedBoard(page);
     await button(page, 'Return to the whole network').click();
     await expect(page.locator('.detail')).toHaveCount(0);
+    await expect(marker(page)).toHaveAttribute('data-state', selected);
+    await page.keyboard.press('Escape');
     await expect(marker(page)).toHaveAttribute('data-state', start);
   },
 );
@@ -283,12 +286,14 @@ test(
 );
 
 test(
-  'the muted position browser explains itself on first load and restores the paused page',
+  'playing from the shared opening mutes browsing and pausing restores the current page',
   { tag: '@indexed' },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
+    await expect(enabledPosition(page)).toHaveValue('3');
+    await button(page, 'Play').click();
     const browser = page.getByRole('region', { name: 'Position browser' });
     await expect(browser.getByText('Pause to browse')).toBeVisible();
     await expect(button(page, 'Pause')).toBeVisible();

@@ -134,7 +134,9 @@ export const BoardHeading = memo(function BoardHeading({
     <div className="board-heading" aria-label="Position details" role="group">
       <div className="bag">
         <span className="control-label">
-          Remaining bag
+          <span>
+            <span>Remaining </span>bag
+          </span>
           <Help title="What is the remaining bag?">
             <p>
               These pieces can be drawn next, in any order. Each arrow shows what happens if you
@@ -181,12 +183,30 @@ export const BoardHeading = memo(function BoardHeading({
   );
 });
 
-export function StateFacts({ id, board }: { id: string; board: Board }) {
+export function StateFacts({
+  id,
+  board,
+  remaining,
+}: {
+  id: string;
+  board: Board;
+  remaining?: number;
+}) {
   return (
     <div className="state-facts" data-state-id={id}>
-      <span>State ID {id}</span>
       <span>
-        Cell class <CellClass board={board} />
+        State ID <b>{id}</b>
+      </span>
+      {remaining !== undefined && (
+        <span>
+          Remaining bag <b>{available(remaining).join(' ')}</b>
+        </span>
+      )}
+      <span>
+        Cell class{' '}
+        <b>
+          <CellClass board={board} />
+        </b>
       </span>
     </div>
   );

@@ -3,7 +3,7 @@ import { button, test } from '../fixtures';
 import { stateFromId } from '../../../src/engine/state-id';
 import { available } from '../../../src/engine/pieces';
 import { project } from '../../../src/engine/network';
-import { checkIndexedBoard } from '../board';
+import { checkIndexedBoard, THREE_DRAWS } from '../board';
 import {
   neighborhood,
   firstBag,
@@ -13,13 +13,15 @@ import {
   openExplorer,
   openNetwork,
   start,
+  tabKey,
 } from './support';
 
 test('the inset never blocks a landing on an outer ring', async ({ page }) => {
   await openExplorer(page);
   for (const depth of [2, 3]) {
     await button(page, `Show ${depth} draws`).click();
-    await expect(page.locator('.choice')).toHaveCount(depth === 2 ? 49 : 259);
+    if (depth === 2) await button(page, 'Merge paths').click();
+    await expect(page.locator('.choice')).toHaveCount(depth === 2 ? 49 : THREE_DRAWS.fullBagPaths);
     for (const [width, height] of [
       [1280, 810],
       [1024, 740],
@@ -70,6 +72,7 @@ test('deep previews follow the pointer, flip at the edge and anchor keyboard foc
   await hit('I').hover();
   await expect(card).toHaveCount(0);
   await button(page, 'Show 2 draws').click();
+  await button(page, 'Merge paths').click();
   await hit('IO').hover();
   await expect(card).toContainText('I → O');
   await expect(card).toHaveCSS('pointer-events', 'none');
@@ -111,13 +114,15 @@ test('deep previews follow the pointer, flip at the edge and anchor keyboard foc
 
 test('one Tab stop reaches the whole diagram, and arrows only preview paths inside it', async ({
   page,
+  browserName,
 }) => {
   await openExplorer(page);
   const depth = button(page, 'Show 3 draws');
   const branch = (path: string) => neighborhood(page).locator(`.choice[data-path="${path}"]`);
   const stops = neighborhood(page).locator('.choice[tabindex="0"]');
   await depth.click();
-  await expect(neighborhood(page).locator('.choice')).toHaveCount(259);
+  await button(page, 'Merge paths').click();
+  await expect(neighborhood(page).locator('.choice')).toHaveCount(THREE_DRAWS.fullBagPaths);
   await expect(stops).toHaveCount(1);
   await depth.focus();
   for (const [key, path] of [
@@ -140,11 +145,12 @@ test('one Tab stop reaches the whole diagram, and arrows only preview paths insi
   await expect(page.locator('.path-preview')).toContainText('J → I');
   await expect(neighborhood(page)).toHaveAttribute('data-state', start);
   await expect(button(page, 'Back one piece')).toBeDisabled();
-  await page.keyboard.press('Tab');
+  const tab = await tabKey(page, browserName);
+  await page.keyboard.press(tab);
   await expect(button(page, 'Return to graph')).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+' + tab);
   await expect(branch('JI')).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+' + tab);
   await expect(depth).toBeFocused();
 
   await button(page, 'Show 1 draw').click();
@@ -168,6 +174,7 @@ test('Space follows the focused path even when another path has the same target'
 }) => {
   await openExplorer(page);
   await button(page, 'Show 3 draws').click();
+  await button(page, 'Merge paths').click();
   const path = neighborhood(page).locator('.choice[data-path="ISO"]');
   await path.focus();
   const prior = await neighborhood(page)
@@ -191,7 +198,8 @@ test('draw depth traces convergent paths without playing them and undo visits ea
   await expect(choices).toHaveCount(7 + 42);
   const middle = await route('IO').getAttribute('data-target');
   await button(page, 'Show 3 draws').click();
-  await expect(choices).toHaveCount(7 + 42 + 210);
+  await button(page, 'Merge paths').click();
+  await expect(choices).toHaveCount(THREE_DRAWS.fullBagPaths);
   await expect(route('IOS')).toHaveAttribute('data-target', 'KPKFR');
   await expect(route('ISO')).toHaveAttribute('data-target', 'KPKFR');
   const landing = route('IOS').locator('rect[fill="transparent"]');
@@ -260,11 +268,13 @@ test('a paused bag preview has the same emphasis as hovering its successor at ev
     color: await choice.evaluate((el) => getComputedStyle(el).color),
     fill: await choice.locator('.cutout').evaluate((el) => getComputedStyle(el).fill),
     arrow: await choice.locator('.arrow').getAttribute('d'),
-    other: await other.evaluate((el) => getComputedStyle(el).opacity),
+    other: await other.locator('.board-ink').evaluate((el) => getComputedStyle(el).opacity),
   });
   for (const depth of [1, 2, 3]) {
     await button(page, depth === 1 ? 'Show 1 draw' : `Show ${depth} draws`).click();
-    await expect(neighborhood(page).locator('.choice')).toHaveCount([7, 49, 259][depth - 1]!);
+    await expect(neighborhood(page).locator('.choice')).toHaveCount(
+      [7, 49, THREE_DRAWS.emptyBoardStates][depth - 1]!,
+    );
     await hoverTarget(button(page, 'Play I'));
     await expect(other).toHaveAttribute('data-preview', 'true');
     const inactive = await emphasis();
@@ -279,6 +289,44 @@ test('a paused bag preview has the same emphasis as hovering its successor at ev
   }
 });
 
+test('dimmed piece badges completely hide the arrow behind each letter', async ({ page }) => {
+  await openExplorer(page);
+  for (const piece of 'JLO') await button(page, 'Play ' + piece).click();
+  await button(page, 'Show 2 draws').click();
+  await expect(page.locator('.draw-link').first()).toBeAttached();
+  for (const merged of [true, false]) {
+    if (!merged) await button(page, 'Merge paths').click();
+    await page.locator('.choice[data-path=T]').focus();
+    for (const selector of [
+      '.choice[data-path=I][data-muted] .badge circle',
+      ...(merged ? ['.draw-links .badge[data-lit=false] circle'] : []),
+    ]) {
+      const badge = page.locator(selector).first();
+      await expect(badge).toBeVisible();
+      const box = (await badge.boundingBox())!;
+      // Stay inside the solid disc, away from the antialiased rim. Comparing
+      // two renders of the same letter avoids font and platform baselines.
+      const side = Math.floor(box.width / 2);
+      expect(side).toBeGreaterThan(3);
+      const clip = {
+        x: Math.round(box.x + (box.width - side) / 2),
+        y: Math.round(box.y + (box.height - side) / 2),
+        width: side,
+        height: side,
+      };
+      for (const colorScheme of ['dark', 'light'] as const) {
+        await page.emulateMedia({ colorScheme });
+        const normal = await page.screenshot({ clip });
+        const withoutArrows = await page.screenshot({
+          clip,
+          style: '.choice .arrow, .draw-link { visibility: hidden }',
+        });
+        expect(normal).toEqual(withoutArrows);
+      }
+    }
+  }
+});
+
 test('Interactive emphasizes only the live draw at every depth', async ({ page }) => {
   await openExplorer(page);
   // Inspect the same draw at all three depths, even on a busy runner. The next
@@ -290,15 +338,21 @@ test('Interactive emphasizes only the live draw at every depth', async ({ page }
   const other = neighborhood(page).locator('.choice[data-path=I]');
   for (const depth of [1, 2, 3]) {
     await button(page, depth === 1 ? 'Show 1 draw' : `Show ${depth} draws`).click();
-    await expect(neighborhood(page).locator('.choice')).toHaveCount([7, 49, 259][depth - 1]!);
+    await expect(neighborhood(page).locator('.choice')).toHaveCount(
+      [7, 49, THREE_DRAWS.emptyBoardStates][depth - 1]!,
+    );
     await hoverTarget(button(page, 'Play T'));
     await expect(current).toHaveCount(0);
     await expect(letter).toHaveCount(0);
     await button(page, 'Play').click();
     await expect(current).toHaveAttribute('data-path', 'T');
     await expect(letter).toHaveText('T');
-    await expect(current).toHaveCSS('opacity', '1');
-    await expect(other).not.toHaveCSS('opacity', '1');
+    await expect(current.locator('.board-ink')).toHaveCSS('opacity', '1');
+    await expect(other.locator('.board-ink')).toHaveCSS('opacity', '0.54');
+    await expect(other.locator('.arrow')).toHaveCSS('opacity', '0.54');
+    await expect(other.locator('.badge')).toHaveCSS('opacity', '1');
+    await expect(other).toHaveCSS('opacity', '1');
+    await expect(other.locator('.cutout')).toHaveCSS('opacity', '1');
     const background = await other.locator('.cutout').evaluate((el) => getComputedStyle(el).fill);
     await expect(current.locator('.cutout')).not.toHaveCSS('fill', background);
     await expect(
@@ -307,67 +361,81 @@ test('Interactive emphasizes only the live draw at every depth', async ({ page }
     await button(page, 'Pause').click();
     await expect(current).toHaveCount(0);
     await expect(letter).toHaveCount(0);
-    await expect(other).toHaveCSS('opacity', '1');
+    await expect(other.locator('.board-ink')).toHaveCSS('opacity', '1');
   }
 });
 
-test('fast animated playback paints every ring with the game board through a refill', async ({
-  page,
-}) => {
-  await openExplorer(page);
-  await button(page, 'Show 3 draws').click();
-  await expect(page.locator('.choice')).toHaveCount(259);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (let n = 0; n < 3; n++) await button(page, 'Speed up').click();
-  const roots = await page.evaluate(async () => {
-    const graph = document.querySelector<SVGSVGElement>('.neighborhood')!;
-    const board = document.querySelector<HTMLCanvasElement>('#board')!;
-    const roots: { id: string; counts: number[] }[] = [];
-    const start = performance.now();
-    document.querySelector<HTMLButtonElement>('[aria-label=Play]')!.click();
-    while (roots.length < 9) {
-      await new Promise(requestAnimationFrame);
-      if (performance.now() - start > 15000) throw Error('playback stalled');
-      const id = graph.dataset.state;
-      if (!id || id !== board.dataset.state || graph.dataset.depth !== '3')
-        throw Error('board and graph diverged');
-      const piece = document.querySelector('.draw[aria-pressed=true]')?.textContent;
-      const current = graph.querySelectorAll<SVGGElement>('.choice[aria-current=step]');
-      const letter = document.querySelector('.bag-name [aria-current]')?.textContent?.trim();
-      // A frame can arrive before React commits the Play click. The paused
-      // board must have no highlight, and every frame after that must have one.
-      if (document.querySelector('.player[data-playing=false]')) {
-        if (roots.length || piece || letter || current.length)
-          throw Error('unexpected paused frame');
-        continue;
-      }
-      if (!piece || letter !== piece || current.length !== 1 || current[0]!.dataset.path !== piece)
-        throw Error('the highlighted branch and the falling piece diverged');
-      if (roots.at(-1)?.id === id) continue;
-      const counts = [0, 0, 0];
-      for (const choice of graph.querySelectorAll('.choice')) {
-        const level = choice.getAttribute('data-path')!.length - 1;
-        counts[level] = counts[level]! + 1;
-      }
-      roots.push({ id, counts });
-    }
-    document.querySelector<HTMLButtonElement>('[aria-label=Pause]')!.click();
-    return roots;
-  });
-  for (const { id, counts } of roots) {
-    let n = available(stateFromId(id)!.remaining).length;
-    let width = 1;
-    expect(counts).toEqual(
-      [1, 2, 3].map(() => {
-        width *= n;
-        n = n === 1 ? 7 : n - 1;
-        return width;
-      }),
+for (const merged of [false, true]) {
+  const mode = merged ? 'merged' : 'separate';
+  test(`fast animated playback keeps all ${mode} paths in sync through a refill`, async ({
+    page,
+  }) => {
+    await openExplorer(page);
+    await button(page, 'Show 3 draws').click();
+    if (!merged) await button(page, 'Merge paths').click();
+    await expect(page.locator('.choice')).toHaveCount(
+      merged ? THREE_DRAWS.emptyBoardStates : THREE_DRAWS.fullBagPaths,
     );
-  }
-  expect(roots.some((r) => r.counts[0] === 1)).toBe(true);
-  await expect(button(page, 'Show 3 draws')).toHaveAttribute('aria-pressed', 'true');
-});
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (let n = 0; n < 3; n++) await button(page, 'Speed up').click();
+    const roots = await page.evaluate(async (merged) => {
+      const graph = document.querySelector<SVGSVGElement>('.neighborhood')!;
+      const board = document.querySelector<HTMLCanvasElement>('#board')!;
+      const roots: { id: string; counts: number[] }[] = [];
+      const start = performance.now();
+      document.querySelector<HTMLButtonElement>('[aria-label=Play]')!.click();
+      while (roots.length < 9) {
+        await new Promise(requestAnimationFrame);
+        if (performance.now() - start > 15000) throw Error('playback stalled');
+        const id = graph.dataset.state;
+        if (!id || id !== board.dataset.state || graph.dataset.depth !== '3')
+          throw Error('board and graph diverged');
+        if (merged !== graph.hasAttribute('data-merged') || document.querySelector('.draw-motion'))
+          throw Error('fast playback changed modes or started a transition');
+        const piece = document.querySelector('.draw[aria-pressed=true]')?.textContent;
+        const current = graph.querySelectorAll<SVGGElement>('.choice[aria-current=step]');
+        const letter = document.querySelector('.bag-name [aria-current]')?.textContent?.trim();
+        // A frame can arrive before React commits the Play click. The paused
+        // board must have no highlight, and every frame after that must have one.
+        if (document.querySelector('.player[data-playing=false]')) {
+          if (roots.length || piece || letter || current.length)
+            throw Error('unexpected paused frame');
+          continue;
+        }
+        if (
+          !piece ||
+          letter !== piece ||
+          current.length !== 1 ||
+          current[0]!.dataset.path !== piece
+        )
+          throw Error('the highlighted branch and the falling piece diverged');
+        if (roots.at(-1)?.id === id) continue;
+        const counts = [0, 0, 0];
+        for (const choice of graph.querySelectorAll('.choice')) {
+          const level = choice.getAttribute('data-path')!.length - 1;
+          // A single shared board represents all of its distinct draw orders.
+          counts[level] = counts[level]! + Number(choice.getAttribute('data-paths') ?? 1);
+        }
+        roots.push({ id, counts });
+      }
+      document.querySelector<HTMLButtonElement>('[aria-label=Pause]')!.click();
+      return roots;
+    }, merged);
+    for (const { id, counts } of roots) {
+      let n = available(stateFromId(id)!.remaining).length;
+      let width = 1;
+      expect(counts).toEqual(
+        [1, 2, 3].map(() => {
+          width *= n;
+          n = n === 1 ? 7 : n - 1;
+          return width;
+        }),
+      );
+    }
+    expect(roots.some((r) => r.counts[0] === 1)).toBe(true);
+    await expect(button(page, 'Show 3 draws')).toHaveAttribute('aria-pressed', 'true');
+  });
+}
 
 test(
   'an indexed depth-three path crosses the refill and returns to its exact parent',
@@ -379,6 +447,7 @@ test(
     await expect(page.locator('.choice')).toHaveCount(1);
     const root = await checkIndexedBoard(page);
     await button(page, 'Show 3 draws').click();
+    await button(page, 'Merge paths').click();
     await expect(page.locator('.choice')).toHaveCount(1 + 7 + 42);
     const code = firstBag[6]!.piece + 'IJ';
     const path = page.locator(`[data-path="${code}"]`);
@@ -388,7 +457,7 @@ test(
     await expect(neighborhood(page)).toHaveAttribute('data-state', target!);
     expect(await checkIndexedBoard(page)).toBe(target);
     await expect(page.locator('.bag-name')).toHaveText('L O S T Z');
-    await expect(marker(page)).toHaveAttribute('data-state', start);
+    await expect(marker(page)).toHaveAttribute('data-state', target!);
     await button(page, 'Previous inspected position').click();
     await expect(neighborhood(page)).toHaveAttribute('data-state', root);
     await expect(page.locator('.choice')).toHaveCount(50);
@@ -402,7 +471,7 @@ test(
     await expect(neighborhood(page)).toHaveAttribute('data-state', refill!);
     await button(page, 'Pause').click();
     await expect(button(page, 'Show 3 draws')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.choice')).toHaveCount(259);
+    await expect(page.locator('.choice')).toHaveCount(THREE_DRAWS.fullBagPaths);
     expect(await checkIndexedBoard(page)).toBe(refill);
   },
 );
