@@ -32,6 +32,9 @@ clears two lines and returns to the exact root.
 The header’s **ⓘ** explains the game, how the strategy was built and what
 survival from the empty board means. The **?** beside the view switch
 explains the active diagram. Both work with hover, keyboard focus or touch.
+Base UI owns the open state of help and State ID search so Tab can move
+past a popup as soon as it closes. Escape dismisses help without moving
+focus from the page. From an About link it returns focus to the info button.
 
 **Interactive** opens paused with three rings and shared paths merged.
 The center matches the well.

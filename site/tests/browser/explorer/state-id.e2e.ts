@@ -10,6 +10,7 @@ import {
   openExplorer,
   openNetwork,
   start,
+  tabKey,
 } from './support';
 
 // Exercise the real group and ordinal controls rather than relying on a
@@ -320,3 +321,23 @@ test('late clipboard feedback cannot select or label a different board', async (
   await expect(status).toHaveText('Select and copy the ID');
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('297X');
 });
+
+test(
+  'Tab leaves State ID search without submitting a draft or changing the board',
+  { tag: '@indexed' },
+  async ({ page, browserName }) => {
+    await openExplorer(page);
+    const tab = await tabKey(page, browserName);
+    await button(page, 'Find by State ID').click();
+    const field = page.getByRole('textbox', { name: 'State ID' });
+    await expect(field).toBeFocused();
+    await field.fill('297X');
+    await page.keyboard.press(tab);
+    await expect(button(page, 'Find')).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(field).toHaveCount(0);
+    await expect(button(page, 'Next page')).toBeFocused();
+    await expect(positionInput(page)).toHaveValue('1');
+    expect(await checkIndexedBoard(page)).toBe(start);
+  },
+);

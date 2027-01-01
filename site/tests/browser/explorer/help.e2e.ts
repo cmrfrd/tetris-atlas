@@ -333,3 +333,58 @@ test('each position detail explains its meaning without changing the board or le
   await expect(dialog).toHaveCount(0);
   await expect(neighborhood(page)).toHaveAttribute('data-state', id);
 });
+
+test('Tab leaves a keyboard-opened help popup and Shift+Tab returns to its trigger', async ({
+  page,
+  browserName,
+}) => {
+  await openExplorer(page);
+  const tab = await tabKey(page, browserName);
+  const help = button(page, 'What is draw depth?');
+  const popup = page.getByRole('dialog', { name: 'What is draw depth?' });
+  await page.keyboard.press(tab);
+  await help.focus();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press(tab);
+  await expect(button(page, 'Show 1 draw')).toBeFocused();
+  await expect(popup).toHaveCount(0);
+  await page.keyboard.press('Shift+' + tab);
+  await expect(help).toBeFocused();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await expect(help).toBeFocused();
+  await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+});
+
+test('About links stay keyboard-accessible through the last link and release focus on Tab', async ({
+  page,
+  browserName,
+}) => {
+  await openExplorer(page);
+  const tab = await tabKey(page, browserName);
+  await page.keyboard.press(tab);
+  await button(page, 'About Tetris Atlas').focus();
+  const popup = page.getByRole('dialog', { name: 'About Tetris Atlas' });
+  await expect(popup).toBeVisible();
+  const links = popup.getByRole('link');
+  await expect(links).toHaveCount(4);
+  for (const link of await links.all()) {
+    await page.keyboard.press(tab);
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press(tab);
+  await expect(popup).toHaveCount(0);
+  await expect(page.locator('.game-id .help')).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  const about = button(page, 'About Tetris Atlas');
+  await about.focus();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press(tab);
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await expect(about).toBeFocused();
+  await expect(neighborhood(page)).toHaveAttribute('data-state', start);
+});
